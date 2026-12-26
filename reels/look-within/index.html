@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Look Within</title>
+  <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+// 9:16 looping reel. SFX only. Drawing helpers live in reels/ink.js.
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { clamp, lerp } from "/core/runtime/motion.js";
+import { bind, paintGrain, ease, pulse, place, ink, oval, dot, marker, feature, cup, slate, white, red } from "/reels/ink.js";
+
+const dark = "#1B1B1C";
+const DUR = 22.4;
+
+const says = [
+  { start: 0.25, end: 3.9,  lines: ["LOOK", "WITHIN."] },
+  { start: 4.3,  end: 6.2,  lines: ["STAY", "OPEN."] },
+  { start: 6.5,  end: 8.0,  lines: ["LET", "GO."] },
+  { start: 14.6, end: 17.6, lines: ["BE", "EMPTY."] }
+];
+const KNOCKS = [2.0, 2.24, 2.48], REPLY = [18.0, 18.24, 18.48];
+const BUMPS = [15.6, 16.15, 16.7];
+// One theft per trip. x,y is where the feature sits on the head.
+const trips = [
+  { start: 6.4,  end: 7.9,  kind: "brow",  side: -1, x: -108, y: -8 },
+  { start: 7.9,  end: 9.1,  kind: "brow",  side: 1,  x: 108,  y: -8 },
+  { start: 9.1,  end: 11.1, kind: "mouth", side: 0,  x: 0,    y: 158 },
+  { start: 11.1, end: 12.1, kind: "eye",   side: -1, x: -95,  y: 62 },
+  { start: 12.3, end: 13.4, kind: "eye",   side: 1,  x: 95,   y: 62 }
+];
+const GRAB = 0.42, SNAP = 0.62;
+const at = (trip, u) => lerp(trip.start, trip.end, u);
+const creak = t => [0, 0.17, 0.3, 0.4, 0.48, 0.55].map((d, i) => ({ t: t + d, sfx: "keystroke", gain: 0.3 + i*0.05 }));
+
+const events = [
+  { t: 0.9, sfx: "data_tick", gain: 0.5 }, { t: 1.4, sfx: "data_tick", gain: 0.5 },
+  ...[...KNOCKS, ...REPLY].map(t => ({ t, sfx: "stamp", gain: 0.7 })),
+  { t: 3.1, sfx: "marker", gain: 0.8 }, { t: 3.38, sfx: "marker", gain: 0.8 },
+  ...creak(4.2), { t: 5.0, sfx: "pop", gain: 0.7 }, { t: 5.85, sfx: "data_tick", gain: 0.5 },
+  ...trips.flatMap(trip => {
+    const steps = [0.08, 0.17, 0.26, 0.35, 0.7, 0.78, 0.86, 0.94].map((u, i) => (
+      { t: at(trip, u), sfx: "click", gain: 0.24, pan: 0.5*trip.side*(i % 2 ? 1 : 0.6) }));
+    return [...steps, { t: at(trip, GRAB), sfx: trip.kind === "mouth" ? "riser" : "marker", gain: 0.6 },
+      { t: at(trip, SNAP), sfx: "pop", gain: 0.95, pan: 0.4*trip.side }];
+  }),
+  { t: 13.72, sfx: "sub_drop", gain: 0.95 },
+  ...BUMPS.map(t => ({ t, sfx: "click", gain: 0.95 })), { t: 17.35, sfx: "stamp", gain: 0.3 },
+  ...creak(18.95), { t: 19.65, sfx: "chime", gain: 0.6 },
+  { t: 20.15, sfx: "whoosh", gain: 0.6 }, { t: 20.75, sfx: "riser", gain: 0.7 }
+].sort((a, b) => a.t - b.t);
+
+const captions = says.map(({ start, end, lines }) => ({ start, end, text: lines.join(" ") }));
+const stage = new ExplainerStage({
+  id: "look-within", title: "Look Within", fps: 30, duration: DUR, bg: slate, captions,
+  chapters: captions.map(({ start, end, text }) => ({ start, end, title: text })), events
+});
+stage.meta.bgm = "none";
+bind(stage.ctx);
+const c = stage.ctx;
+const { cos, sin } = Math;
+
+const cover = new URLSearchParams(window.location.search).get("cover") === "1";
+const HEAD = { x: 540, y: 880 };
+const DOOR = { x: 0, y: -138, w: 112, h: 190 };
+// The whole frame fits inside the doorway at this scale, which is what makes the loop close.
+const NEST = 0.0925;
+const jolt = (t, hits, amount) => hits.reduce((n, h) => n + (t >= h ? amount*Math.exp(-(t-h)*16) : 0), 0);
+
+function thief(x, y, t, moving, carry, alpha) {
+  const step = moving*sin(t*30), bob = -6*Math.abs(step);
+  place(x, y, 1, 0.07*step, () => {
+    c.globalAlpha *= alpha;
+    // Slate underlay keeps the little body readable over the big face.
+    const body = `M0 ${-50+bob} L0 ${-26+bob} L${-10-9*step} 0 M0 ${-26+bob} L${10+9*step} 0`;
+    const arms = carry ? `M0 ${-44+bob} L-22 ${-84+bob} M0 ${-44+bob} L22 ${-84+bob}`
+                       : `M0 ${-44+bob} L-17 ${-26+bob} M0 ${-44+bob} L17 ${-26+bob}`;
+    ink(`${body} ${arms}`, 17, slate);
+    ink(`${body} ${arms}`, 7);
+    oval(0, -70+bob, 21, 21, 7);
+    if (carry) feature(carry.kind, carry.side, 0, -112+bob-(carry.kind === "eye" ? 18 : 0), { size: 0.85, angle: 0.12*step });
+  });
+}
+
+function doorway(t, open, inside) {
+  const { x, y, w, h } = DOOR, l = x-w/2, top = y-h/2;
+  const frame = new Path2D(); frame.rect(l, top, w, h);
+  if (open > 0) {
+    c.save();
+    c.clip(frame);
+    c.fillStyle = inside ? slate : dark;
+    c.fillRect(l, top, w, h);
+    if (inside) place(x, y, NEST, 0, () => { c.translate(-540, -960); world(t-DUR); });
+    c.restore();
+  }
+  // The outline draws itself on before the door exists.
+  const drawn = ease(t, 3.1, 3.7), run = 2*(w+h);
+  c.save();
+  if (drawn < 1) c.setLineDash([run*drawn, run]);
+  ink(frame, 7, red);
+  c.restore();
+  if (drawn < 1) return;
+  const a = open*2.05, edge = l+w*cos(a), flare = 20*sin(a);
+  ink(`M${l} ${top} L${edge} ${top-flare} L${edge} ${top+h+flare} L${l} ${top+h} Z`, 7, red, slate);
+  dot(lerp(l, edge, 0.8), y+8, 6, red);
+}
+
+function world(t) {
+  const lift = ease(t, 14.9, 15.45) - ease(t, 16.95, 17.35);
+  const knock = ease(t, 17.5, 17.9) - ease(t, 18.7, 19.2);
+  const bump = BUMPS.reduce((n, h) => n + pulse(t, h-0.16, 0.32), 0);
+  const hx = HEAD.x + 5*sin(t*1.3) + jolt(t, REPLY, -7);
+  const hy = HEAD.y + 5*sin(t*2.1) + jolt(t, KNOCKS, 13) + jolt(t, [13.72], 26) - 6*bump;
+
+  // Shoulders, then table.
+  ink(`M205 1530 C205 1270 330 1215 470 1200 L${hx-52} ${hy+240} L${hx+52} ${hy+240} L610 1200 C750 1215 875 1270 875 1530`, 13, white, slate);
+  oval(hx, hy, 270, 268, 14);
+
+  place(hx, hy, 1, 0, () => {
+    const open = ease(t, 4.2, 4.85) - ease(t, 13.5, 13.72) + ease(t, 18.95, 19.6);
+    const inside = t > 18;
+    if (t > 3.1) doorway(t, open, inside);
+
+    const trip = trips.find(p => t >= p.start && t < p.end);
+    const u = trip ? (t-trip.start)/(trip.end-trip.start) : 0;
+    const walk = trip ? ease(u, 0.02, GRAB) - ease(u, SNAP+0.04, 0.96) : 0;
+    const sill = DOOR.y + DOOR.h/2 - 4;
+    // Stand beside a brow or eye, and just above the mouth.
+    const tx = trip ? trip.x - trip.side*(trip.kind === "eye" ? 34 : 0) : 0;
+    const ty = trip ? trip.y + (trip.kind === "mouth" ? -26 : trip.kind === "eye" ? 48 : 62) : 0;
+    const fx = lerp(0, tx, walk), fy = lerp(sill, ty, walk);
+
+    const alarm = ease(t, 2.0, 2.2);
+    const peek = ease(t, 2.7, 2.95);
+    const blink = pulse(t, 0.86, 0.15) + pulse(t, 1.36, 0.15) + pulse(t, 5.82, 0.16);
+    const glance = 0.9*(pulse(t, 2.05, 0.3) - pulse(t, 2.35, 0.35));
+    for (const p of trips) {
+      if (t >= at(p, SNAP)) continue;
+      const tug = p === trip ? ease(u, GRAB, SNAP) : 0;
+      const look = trip ? clamp((fx-p.x)/150, -1, 1) : glance - p.side*0.45*peek;
+      const up = trip ? clamp((p.y-fy)/110, -1, 1) : peek;
+      feature(p.kind, p.side, p.x + 7*tug*sin(t*70), p.y - (p.kind === "mouth" ? 0 : 16*tug) - (p.kind === "brow" ? 16*alarm : 0), {
+        blink, look, up, worry: alarm*(p.kind === "mouth" ? 0.75 : 0.6), tug: 95*tug
+      });
+    }
+    const out = ease(t, 4.95, 5.2);
+    if (out > 0 && t < 13.45) {
+      // Fade only at the sill, so each trip visibly ends back in the dark.
+      const alpha = trip ? clamp(walk*9 + (u < 0.5 ? 1-ease(t, 6.5, 6.6)*0.9 : 0)) : t < 6.5 ? out : 0;
+      thief(fx, fy, t, trip && (u < GRAB || u > SNAP) ? 1 : 0, trip && u >= SNAP ? trip : null, alpha);
+    }
+  });
+
+  ink("M-60 1500 Q540 1488 1140 1502 L1140 2000 L-60 2000 Z", 13, white, slate);
+  const cx = lerp(745, hx+20, lift), cy = lerp(1570, 1200 - 50*bump, lift);
+  // Left hand never leaves the table.
+  ink("M248 1330 C190 1430 210 1530 330 1548", 13);
+  oval(352, 1550, 36, 25, 12);
+  const rest = { x: 895, y: 1560 };
+  let gx = lerp(rest.x, cx+92, lift), gy = lerp(rest.y, cy-72, lift);
+  const rap = REPLY.reduce((n, h) => n + pulse(t, h-0.1, 0.2), 0);
+  gx = lerp(gx, hx+128-46*rap, knock); gy = lerp(gy, hy-118, knock);
+  const raise = Math.max(lift, knock);
+  cup(cx, cy, t);
+  ink(`M832 1330 Q${lerp(935, 985, raise)} ${lerp(1440, 1330, raise)} ${gx+16} ${gy+14}`, 33, slate);
+  ink(`M832 1330 Q${lerp(935, 985, raise)} ${lerp(1440, 1330, raise)} ${gx+16} ${gy+14}`, 13);
+  oval(gx, gy, 34, 29, 12);
+}
+
+// The reel is 9:16 only. Other aspects get the portrait frame centered.
+stage.start((t, st) => {
+  c.save();
+  c.lineJoin = c.lineCap = "round";
+  c.fillStyle = slate;
+  c.fillRect(0, 0, st.W, st.H);
+  const fit = Math.min(st.W/1080, st.H/1920);
+  c.translate((st.W-1080*fit)/2, (st.H-1920*fit)/2);
+  c.scale(fit, fit);
+
+  // ?cover=1: still for the Instagram cover, kept inside the 3:4 grid crop (y 240-1680).
+  if (cover) {
+    place(540, 700, 1.36, 0, () => { c.translate(-540, -612); world(11.76); });
+    marker(st, "LOOK", 540, 365, 860, 140, white, 9);
+    marker(st, "WITHIN.", 540, 562, 860, 168, red, 9);
+    c.restore();
+    return;
+  }
+
+  // Zoom about the one point that the doorway maps onto itself, ending on frame 0.
+  const z = (1/NEST)**ease(t, 20.0, DUR-0.1);
+  const dx = HEAD.x + 5*sin(t*1.3) + DOOR.x, dy = HEAD.y + 5*sin(t*2.1) + DOOR.y;
+  const fx = (dx-540*NEST)/(1-NEST), fy = (dy-960*NEST)/(1-NEST);
+  c.save();
+  // Push in for the robbery, once the words have cleared.
+  const push = 1 + 0.62*(ease(t, 7.9, 8.7) - ease(t, 13.9, 14.5));
+  c.translate(540, 860); c.scale(push, push); c.translate(-540, -860);
+  c.translate(fx, fy); c.scale(z, z); c.translate(-fx, -fy);
+  world(t);
+  c.restore();
+
+  const say = says.find(s => t >= s.start && t < s.end);
+  if (say) {
+    c.globalAlpha = 1-ease(t, say.end-0.2, say.end);
+    marker(st, say.lines[0], 540, 285, 860, 125, white, t-say.start);
+    marker(st, say.lines[1], 540, 460, 860, 150, red, t-say.start-0.25);
+  }
+  c.restore();
+  paintGrain(st);
+});
+</script>
+</body>
+</html>

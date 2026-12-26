@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Freedom Means Choosing Dinner Forever</title>
+</head>
+<body>
+<script type="module">
+import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, grey, floorLine, clockFace, cloud, pizza, keys, hits, sin, cos, abs, max, TAU } from "/reels/story.js";
+
+const broccoli = (x, y, s = 1, color = white) => place(x, y, s, 0, () => { ink("M-12 0 L-8 -44 M12 0 L8 -44", 9, color); cloudy(0, -72, 46, 34, color); });
+const cloudy = (x, y, rx, ry, color) => cloud(x, y, rx, ry, color, 8);
+const FOOD = [
+  (x, y, s) => pizza(x, y, 52*s),
+  (x, y, s) => place(x, y, s, 0, () => { ink("M-50 -8 Q-46 -48 0 -48 Q46 -48 50 -8 Z M-54 8 L54 8 M-50 24 Q-48 44 -30 44 L30 44 Q48 44 50 24 Z", 9, white, slate); ink("M-50 0 q12 12 25 0 t25 0 t25 0 t25 0", 7, red); }),
+  (x, y, s) => place(x, y, s, 0, () => { ink("M-54 -4 L54 -4 Q46 46 0 46 Q-46 46 -54 -4 Z", 9, white, slate); ink("M-36 -8 q10 -34 20 0 t20 0 t20 0 M22 -10 L52 -58 M34 -8 L66 -50", 7, red); }),
+  (x, y, s) => place(x, y, s, 0, () => { ink("M-50 14 Q0 -40 40 0 L62 -22 L62 34 L40 12 Q0 50 -50 14 Z", 9, white, slate); dot(-26, 8, 6); }),
+  (x, y, s) => broccoli(x, y+48*s, s),
+  (x, y, s) => place(x, y, s, 0, () => { ink("M-40 -10 L0 56 L40 -10 Z", 9, white, slate); oval(0, -26, 42, 30, 9, red); }),
+  (x, y, s) => place(x, y, s, 0, () => { ink("M-54 30 Q-54 -40 0 -40 Q54 -40 54 30 Z", 9, white, slate); ink("M-36 0 l1 1 M-10 -16 l1 1 M20 -10 l1 1 M30 12 l1 1", 9, red); }),
+  (x, y, s) => place(x, y, s, 0, () => { oval(0, 4, 54, 40, 9); oval(6, 4, 20, 17, 7, red, red); })
+];
+const table = (y = 1330) => { ink(`M90 ${y} L990 ${y} L990 ${y+34} L90 ${y+34} Z`, 12, white, slate); ink(`M150 ${y+34} L150 1592 M930 ${y+34} L930 1592`, 12); };
+const plate = (x, y) => oval(x, y, 120, 24, 9);
+const parent = (x, y, s, o = {}) => { man(x, y, s, o); place(x, y-395*s, s, 0, () => ink("M-96 -18 Q-104 -112 0 -108 Q104 -112 96 -18 Q60 -64 0 -58 Q-60 -64 -96 -18 Z", 9, white, slate)); };
+const kid = (x, y, o) => man(x, y, 0.62, o);
+
+story({
+  id: "dinner-forever", title: "Freedom Means Choosing Dinner Forever",
+  cover: { scene: 5, u: 2, text: "FREEDOM MEANS/CHOOSING DINNER/*FOREVER." },
+  scenes: [
+    { len: 3.4, text: "FREEDOM COMES WITH/365 DINNER DECISIONS/*EVERY YEAR.", sfx: [[1, "data_tick", 0.6], ...hits(8, 1.5, 0.2, "paper_flip", 0.4)],
+      draw(u) {
+        floorLine();
+        man(540, 1540, 1.2, { worry: 0.6, up: -0.4, look: 0.4*sin(u*2.6), blink: pulse(u, 0.97, 0.15), hands: [[-150, -194], [150, -194]] });
+        table(); plate(540, 1312); label("?", 540, 1262-10*sin(u*4), { h: 84, color: red });
+        ink("M330 1300 L330 1230 M314 1230 L314 1200 M330 1230 L330 1200 M346 1230 L346 1200 M314 1230 L346 1230 M750 1300 L750 1200 Q776 1216 762 1256 L750 1258", 8);
+        range(28, i => { const x = 120+(i%14)*64.5, y = 700+(i/14|0)*72; ink(`M${x-22} ${y-22} l44 0 l0 44 l-44 0 Z`, 6, grey); if (u > 0.2+i*0.09) label("?", x, y, { h: 26, color: red }); });
+      } },
+    { len: 3, text: "AS A CHILD YOU/*WANTED TO GROW UP.", sfx: [[0.8, "chime", 0.5], [1.5, "pop", 0.5]],
+      draw(u) {
+        floorLine();
+        man(700, 1590, 1.7, { look: -0.4, up: 0.2, hands: [[-80, -190], [80, -190]] });
+        ink("M686 1106 L714 1106 L724 1240 L700 1272 L676 1240 Z", 8, red, slate);
+        kid(300, 1590-24*abs(sin(u*6))*during(u, 1.2, 2.4), { look: 0.7, up: 1, wide: 0.7, hands: [[-62, -165], [70, -300]] });
+      } },
+    { len: 3, text: "NO RULES. NO BEDTIME./*TOTAL FREEDOM.", sfx: [[0.1, "riser", 0.6], [0.9, "whoosh", 0.7], [1.6, "chime", 0.7], [2, "whoosh", 0.5]],
+      draw(u) {
+        range(6, i => { const x = 1200-((u*520+i*330) % 1500); cloudy(x, 760+(i*233)%760, 90+20*(i%3), 40, grey); });
+        const y = 1230+40*sin(u*3), x = 520+30*sin(u*2);
+        ink(`M${x-70} ${y-6} Q${x-230} ${y-60+26*sin(u*13)} ${x-350} ${y+10+30*sin(u*13+1)} L${x-330} ${y+120+20*sin(u*13)} Q${x-200} ${y+70} ${x-70} ${y+34} Z`, 10, red, slate);
+        // Superman pose: he lies along the wind, key held out in front.
+        place(x, y, 1, 0, () => { ink("M-190 34 L-120 8 M-190 -6 L-120 8 L40 0 M10 0 L190 -26", 11); oval(196, -28, 15, 14, 9); });
+        // Only the head comes from the standing figure.
+        c.save(); c.beginPath(); c.rect(0, 0, 1080, y+106); c.clip();
+        man(x+70, y+395*0.9+10, 0.9, { look: 0.7, wide: 0.6, hands: [] });
+        c.restore();
+        keys(x+236, y-20, 1.2, -1.2);
+      } },
+    { len: 2.4, text: "THEN YOU/*GROW UP.", sfx: [[0.4, "pop", 0.9], [0.8, "pop", 0.9], [1.2, "pop", 0.9], [1.7, "sub_drop", 0.6]],
+      draw(u) {
+        floorLine();
+        const g = [0.4, 0.8, 1.2].reduce((n, at) => n+bounce(u, at)/3, 0);
+        man(540, 1590, lerp(0.62, 1.55, g), { wide: 0.6*during(u, 0.4, 1.7), worry: 0.6*ease(u, 1.7, 1.9), bags: ease(u, 1.7, 1.9) });
+        range(6, i => ink(`M880 ${1540-i*150} l${i%2 ? 30 : 54} 0`, 8, grey)); ink("M934 1592 L934 760", 8, grey);
+      } },
+    { len: 3, text: "YOU CAN EAT/*WHATEVER YOU WANT.", sfx: [...hits(8, 0.2, 0.13, "pop", 0.5), [1.3, "chime", 0.8]],
+      draw(u) {
+        floorLine();
+        range(3, r => { ink(`M60 ${880+r*170} L1020 ${880+r*170}`, 12); range(6, i => { const k = bounce(u, 0.1+0.05*(i+r*2)); if (k > 0.02) FOOD[(i*3+r) % 8](140+i*160, 826+r*170, 0.86*k); }); });
+        man(540, 1690, 1.05, { wide: 0.9, look: 0.8*sin(u*3), up: 0.4, hands: [[-120, -350], [120, -350]] });
+      } },
+    { len: 3.6, text: "BUT YOU HAVE TO DECIDE./*EVERY. SINGLE. DAY.", sfx: [[0.2, "riser", 0.5], [1, "riser", 0.6], ...hits(12, 0.5, 0.24, "data_tick", 0.55)],
+      draw(u) {
+        floorLine();
+        const spin = u*0.9+u*u*0.35, items = range(8, i => { const a = spin+i*TAU/8; return { i, x: 540+390*cos(a), y: 1180+250*sin(a)*0.75+60*cos(a), z: sin(a) }; });
+        const show = p => FOOD[p.i](p.x, p.y, 1.25+0.4*p.z);
+        items.filter(p => p.z < 0).forEach(show);
+        man(540, 1590, 1.2, { worry: 0.8, wide: 0.6, look: 0.9*cos(spin), up: 0.5*sin(spin), hands: [[-80, -400], [80, -400]] });
+        items.filter(p => p.z >= 0).forEach(show);
+      } },
+    { len: 2.8, text: "BREAKFAST. LUNCH./*DINNER. REPEAT.", sfx: hits(16, 0.1, 0.16, "data_tick", 0.6),
+      draw(u) {
+        floorLine();
+        range(3, i => { clockFace(210+330*i, 860, 130, [7, 12, 18][i]+u*(5+i*2), { color: i === 2 ? red : white }); FOOD[[7, 1, 2][i]](210+330*i, 1085, 1); });
+        man(540, 1640, 0.95, { bags: 1, worry: 0.7, look: 0.9*sin(u*7), up: 0.8 });
+      } },
+    { len: 3.2, text: "SUDDENLY CHILDHOOD/DINNER SOUNDS/*AMAZING.", sfx: [[0.9, "stamp", 0.5], [1, "chime", 0.7]],
+      draw(u) {
+        floorLine();
+        const k = ease(u, 0.3, 0.9);
+        parent(790, 1590, 1.35, { look: -0.7, hands: [[lerp(-60, -300, k)*0.62, -330], [62, -165]] });
+        kid(330, 1500, { look: 0.6, up: 0.6, wide: 0.5, hands: [[-110, -400], [110, -400]] });
+        table(1380);
+        const px = lerp(700, 400, k), py = lerp(1130, 1362, ease(u, 0.6, 0.9));
+        plate(px, py); broccoli(px, py-8, 1); oval(px-62, py-12, 26, 16, 7, red);
+      } },
+    { len: 3.2, text: "EAT YOUR/*VEGETABLES.", sfx: [[0.7, "data_tick", 0.6], ...hits(5, 1.4, 0.3, "keystroke", 0.8)],
+      draw(u) {
+        floorLine();
+        // Same table, same broccoli. He's thirty-four.
+        parent(840, 1590, 1.35, { look: -0.7, up: -0.3, hands: [[-84, -300], [84, -300]] });
+        const bite = ease(u, 0.7, 1.3), chew = u > 1.4 ? abs(sin(u*10)) : 0;
+        man(350, 1640, 1.25, { worry: 0.8, look: bite*0.1+0.6*(1-bite), blink: 0.5*bite, mouth: u > 1.3 ? 0.15+0.35*chew : 0, tilt: 0.05*sin(u*4), hands: [[-120, -230], [lerp(100, 44, bite), lerp(-270, -310, bite)]] });
+        table(1380); plate(350, 1362);
+        const fx = 350+1.25*lerp(100, 44, bite), fy = 1640+1.25*lerp(-270, -310, bite);
+        ink(`M${fx} ${fy} l-6 -34`, 8); broccoli(fx-6, fy-20, 0.62, red);
+      } },
+    { len: 4.6, text: "18 YEARS CHASING FREEDOM/JUST TO MISS SOMEONE/DECIDING WHAT'S/*FOR DINNER.", sfx: [[1.4, "data_tick", 0.6], [2.5, "chime", 0.4], [3.3, "pop", 0.4]],
+      draw(u) {
+        floorLine();
+        man(540, 1540, 1.2, { worry: 0.5, look: -0.5*during(u, 1, 2.4), blink: pulse(u, 1.37, 0.15)+0.9*during(u, 3, 4), hands: [[-150, -194], [150, -194]] });
+        table(); plate(540, 1312); broccoli(540, 1304, 1, red);
+        ink("M840 1330 L840 1180 M840 1180 L900 1180 L900 1330", 8, grey);
+        if (u > 2.4) { const f = (u-2.4)/1.6; if (f < 1) oval(600, 1150+130*f*f, 8, 12, 0, white, white); }
+      } }
+  ]
+});
+</script>
+</body>
+</html>

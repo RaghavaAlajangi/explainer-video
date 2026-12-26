@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Advice Works</title>
+</head>
+<body>
+<script type="module">
+import { reel, man, tangle, range, during, steps, c, TAU, clamp, lerp, ease, pulse, ink } from "/reels/reel.js";
+const { sin, exp } = Math;
+const duration = 15, idle = (t, n) => sin(TAU*n*t/duration);
+const PULL = 4.3, FREE = 6.1, REVEAL = 7.9;
+
+reel({
+  id: "how-advice-works", title: "How Advice Works", duration, coverAt: 11.5,
+  says: [
+    { start: 0.2, end: 2.4, lines: ["HOW ADVICE", "WORKS."] },
+    { start: 6.3, end: 7.8, lines: ["", "EASY."] },
+    { start: 11.7, end: duration+1, lines: ["", "DIFFERENT."] }
+  ],
+  events: [
+    { t: 1.2, sfx: "data_tick", gain: 0.5 }, ...steps(2.5, 3.8), { t: 4.05, sfx: "data_tick", gain: 0.6 },
+    { t: PULL, sfx: "riser", gain: 0.7 }, ...range(12, i => ({ t: PULL+0.1+i*0.14, sfx: "marker", gain: 0.5 })),
+    { t: FREE, sfx: "pop", gain: 1 }, { t: FREE+0.1, sfx: "chime", gain: 0.6 }, { t: 6.7, sfx: "click", gain: 0.6 }, { t: 6.95, sfx: "click", gain: 0.6 },
+    { t: REVEAL, sfx: "whoosh", gain: 0.8 }, { t: REVEAL+0.75, sfx: "sub_drop", gain: 1 },
+    { t: 9.8, sfx: "data_tick", gain: 0.8 }, { t: 10.5, sfx: "marker", gain: 0.6 }, { t: 10.9, sfx: "glitch", gain: 0.8 }, { t: 11.0, sfx: "stamp", gain: 0.6 },
+    { t: 13.0, sfx: "data_tick", gain: 0.8 }
+  ],
+  draw(t) {
+    const out = ease(t, REVEAL, REVEAL+0.9), z = lerp(1.5, 1, out);
+    // Until the twist, the crop hides what hangs over his own head.
+    c.beginPath(); c.rect(0, lerp(606, 0, out), 1080, 1920); c.clip();
+    c.translate(540, lerp(606, 0, out)); c.scale(z, z); c.translate(-540, lerp(-1052, 0, out));
+
+    const u = clamp((t-PULL)/(FREE-PULL)), happy = ease(t, FREE, FREE+0.2);
+    man(735, 1560, 0.75, {
+      sit: true, worry: 0.9*(1-happy), up: 0.5*idle(t, 2)*(1-happy) + 0.4*during(t, 4, FREE), look: -0.7*during(t, 3.2, duration+1),
+      blink: pulse(t, 1.15, 0.15) + pulse(t, 9.76, 0.15), wide: 0.4*during(t, PULL, FREE)
+    });
+    tangle(735, 1172 + 4*idle(t, 6), 128, 98, 1-u);
+
+    const x = lerp(-60, 420, ease(t, 2.4, 3.8)), walking = t > 2.4 && t < 3.8;
+    const reach = during(t, 3.9, FREE+0.1, 0.25), tug = u > 0 && u < 1 ? sin(t*22) : 0;
+    const poke = during(t, 10.2, 11.1, 0.25), dust = during(t, 6.5, 7.3) * sin(t*24);
+    const hx = lerp(62, 205-22*tug, reach), hy = lerp(-165, -355+18*tug, reach);
+    if (u > 0 && u < 1) ink(`M${x+hx} ${1560+hy} Q${x+hx-60} 1420 ${x+hx-10} 1556 q-60 30 -${20+130*u} 8`, 6, "#FF625F");
+    const stare = ease(t, 8.9, 9.2);
+    man(x, 1560, 1, {
+      walk: walking ? t*15 : null, look: 0.7*during(t, 2.4, 7.9), up: 0.9*stare, blink: pulse(t, 6.66, 0.7) + pulse(t, 9.76, 0.16) + pulse(t, 12.96, 0.16),
+      worry: 0.5*stare, hands: [[lerp(-62, -30, during(t, 6.5, 7.3))+16*dust, -165-40*during(t, 6.5, 7.3)], [lerp(lerp(hx, 30, during(t, 6.5, 7.3))-16*dust, 96, poke), lerp(hy-40*during(t, 6.5, 7.3), -520, poke)]]
+    });
+    // His own knot: far bigger, and poking it only makes it worse.
+    const worse = ease(t, 10.85, 11.0), shake = t > 10.85 ? 14*exp(-(t-10.85)*5)*sin(t*60) : 0;
+    tangle(x + shake, 850 + 5*idle(t, 5), 250+45*worse, 180+28*worse, 0.9+0.1*worse, 7);
+    ink(`M${x+40} 1010 Q${x+130} 1030 ${x+96} ${1070+14*idle(t, 7)}`, 6, "#FF625F");
+  }
+});
+</script>
+</body>
+</html>

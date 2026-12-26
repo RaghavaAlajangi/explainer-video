@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Invention That Made Us Late</title>
+</head>
+<body>
+<script type="module">
+import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, slate, white, red, grey, floorLine, clockFace, alarm, phone, sun, bed, hits, sin, cos, abs, max, TAU } from "/reels/story.js";
+
+const night = (k = 1) => { c.save(); c.globalAlpha *= k; c.fillStyle = dark; c.fillRect(-100, -100, 1300, 2200); c.restore(); };
+const zzz = (u, k = 1) => { if (k > 0.1) range(3, i => { const f = ((u*0.4+i/3) % 1+1) % 1; label("Z", 700+130*f+14*sin(f*9), 1090-250*f, { h: 34+40*f, color: grey }); }); };
+const WALL = range(15, i => [130+(i%5)*205, 740+(i/5|0)*150]);
+
+story({
+  id: "afraid-of-being-late", title: "The Invention That Made Us Afraid of Being Late",
+  cover: { scene: 7, u: 2, text: "WAKING UP USED TO/*BE FREE." },
+  scenes: [
+    { len: 3.8, text: "WAKING UP WITHOUT/AN ALARM WAS NORMAL FOR/*MOST OF HUMAN HISTORY.", sfx: [[0.8, "marker", 0.25], [2.2, "marker", 0.25]],
+      draw(u) { night(0.6); zzz(u); bed({ blink: 0.95, tilt: 0.12, up: 0.02*sin(u*2) }, 0.04*sin(u*2)); } },
+    { len: 2.8, text: "NO PHONE ALARM./*NO DIGITAL CLOCK.", sfx: [[0.2, "radar_ping", 0.8], [0.45, "radar_ping", 0.8], [0.7, "radar_ping", 0.8], [1.6, "pop", 1], [2.3, "pop", 1]],
+      draw(u) {
+        floorLine(); const a = 1-ease(u, 1.55, 1.65), b = 1-ease(u, 2.25, 2.35), buzz = during(u, 0.1, 1.5);
+        if (a > 0.02) phone(330+7*buzz*sin(u*90), 1130, 1.25*a, 0.03*buzz*sin(u*70), () => { label("7 00", 0, -40, { h: 74, limit: 180 }); alarm(0, 90, 0.7, 0); });
+        if (b > 0.02) place(770, 1200, b, 0, () => { ink("M-170 -100 L170 -100 L170 100 L-170 100 Z M-120 100 L-130 124 M120 100 L130 124", 12, white, dark); label("7 00", 0, 0, { h: 96, color: red, limit: 280 }); });
+        for (const [x, at] of [[330, 1.6], [770, 2.3]]) if (u > at && u < at+0.35) range(8, i => { const r = 80+500*(u-at), g = i*TAU/8; ink(`M${x+r*cos(g)} ${1150+r*sin(g)} l${30*cos(g)} ${30*sin(g)}`, 8, red); });
+      } },
+    { len: 3.2, text: "YOU WOKE UP/*WHEN YOU WOKE UP.", sfx: [[0.6, "riser", 0.3], [1.3, "radar_ping", 0.3], [1.45, "radar_ping", 0.25], [1.9, "chime", 0.6]],
+      draw(u) {
+        const d = ease(u, 0.3, 1.6); night(0.6*(1-d)); sun(870, lerp(1250, 830, d), 74, u);
+        const up = ease(u, 1.7, 2.1);
+        bed({ blink: 0.95*(1-ease(u, 1.6, 1.75)), tilt: 0.12*(1-up), look: 0.5*up, hands: [[-62-60*up, -300-180*up], [62+60*up, -300-180*up]] }, 0.6*up);
+      } },
+    { len: 3, text: "THEN MODERN SCHEDULES/*TOOK OVER.", sfx: [[0.3, "sub_drop", 1], [0.35, "stamp", 0.9], ...hits(6, 0.9, 0.32, "stamp", 0.4)],
+      draw(u) {
+        const k = bounce(u, 0.2); floorLine();
+        range(4, i => { const f = ((u*0.35+i/4) % 1); c.save(); c.globalAlpha = 1-f; oval(880+60*f, 800-190*f, 30+50*f, 26+44*f, 7, grey); c.restore(); });
+        place(560, 1592+900*(1-k), 1, 0, () => { ink("M-430 0 L-430 -520 L-230 -640 L-230 -520 L-30 -640 L-30 -520 L170 -640 L170 -520 L250 -520 L250 -760 L390 -760 L390 0 Z", 13, white, slate); clockFace(-30, -290, 170, u*3, { color: red, w: 14 }); ink("M280 0 L280 -110 L350 -110 L350 0", 10); });
+        range(6, i => { const x = lerp(-100-i*110, 860, ease(u, 0.8+i*0.1, 3.4+i*0.35)); man(x, 1700, 0.42, { walk: u*13+i, look: 0.6, worry: 0.6 }); });
+      } },
+    { len: 3, text: "SUDDENLY 5 MINUTES/*LATE MATTERS.", sfx: [...hits(18, 0.05, 0.15, "click", 0.55), ...hits(9, 0.1, 0.3, "data_tick", 0.6)],
+      draw(u) {
+        floorLine(); range(7, i => { const x = 1200-((u*900+i*190) % 1330); ink(`M${x} ${900+(i*173)%600} l${70+20*(i%3)} 0`, 6, "#5A5A5C"); });
+        const y = 1390-26*abs(sin(u*11));
+        ink(`M760 ${y+110} L${760+60*sin(u*22)} 1590 M810 ${y+110} L${810-60*sin(u*22)} 1590 M660 ${y} L610 ${y+40*sin(u*22)} M910 ${y} L965 ${y-40*sin(u*22)}`, 11, red);
+        clockFace(785, y, 125, 9+u*0.03, { color: red, w: 13 });
+        man(300+20*sin(u*3), 1590, 1.1, { walk: u*22, look: 0.8, worry: 0.8, wide: 0.7, mouth: 0.6, angle: 0.13, hands: [[-90, -240+40*sin(u*22)], [150, -290]] });
+      } },
+    { len: 2.4, text: "SO YOU SET/*AN ALARM.", sfx: [[0.7, "click", 0.9], ...hits(5, 0.9, 0.14, "keystroke", 0.7), [1.8, "chime", 0.5]],
+      draw(u) { floorLine(); ink("M520 1592 L520 1330 L980 1330 L980 1592 M520 1450 L980 1450", 12, white, slate); alarm(750, 1236, 1.15); man(290, 1590, 1.1, { look: 0.7, hands: [[-62, -165], [lerp(62, 330, ease(u, 0.3, 0.7))-60*ease(u, 1.7, 2), -320+12*sin(u*24)*during(u, 0.9, 1.6)]] }); } },
+    { len: 2, text: "THEN/*ANOTHER ALARM.", cont: true, sfx: [[0.4, "stamp", 0.7], [0.9, "chime", 0.5]],
+      draw(u) { floorLine(); ink("M520 1592 L520 1330 L980 1330 L980 1592 M520 1450 L980 1450", 12, white, slate); alarm(lerp(750, 630, ease(u, 0.1, 0.4)), 1236, 1.15); alarm(870, lerp(700, 1236, ease(u, 0.15, 0.4)), 1.15); man(290, 1590, 1.1, { look: 0.7, worry: 0.3, wide: 0.3, hands: [[-62, -165], [62, -165]] }); } },
+    { len: 2.6, text: "THEN BACKUP/*ALARMS.", sfx: hits(15, 0.1, 0.12, "stamp", 0.45),
+      draw(u) { floorLine(); WALL.forEach(([x, y], i) => { const k = bounce(u, 0.08+i*0.12); if (k > 0.02) (i%3 ? clockFace(x, y, 62*k, 7+i*0.3+u*0.2, { color: i%4 ? white : red, w: 8 }) : alarm(x, y+8, 0.8*k, 0, u, i%2 ? red : white)); }); man(540, 1690, 1.15, { worry: 0.6, wide: 0.8, bags: 0.5, look: 0.8*sin(u*6), up: 0.8, hands: [[-110, -350], [110, -350]] }); } },
+    { len: 4.2, text: "NOW YOU NEED AN ALARM/TO WAKE UP FROM THE/STRESS OF/*SETTING ALARMS.", sfx: [...hits(14, 0.2, 0.16, "data_tick", 0.5), [2.5, "data_tick", 0.8], ...hits(14, 2.8, 0.09, "radar_ping", 0.55)],
+      draw(u) {
+        night(); const ring = during(u, 2.8, 4.2), at = [[120, 980], [120, 1190], [120, 1590], [960, 980], [960, 1190], [960, 1590], [330, 1590], [750, 1590], [540, 1660], [330, 760], [540, 730], [750, 760]];
+        bed({ wide: 0.9, bags: 1, worry: 0.7, look: 0.9*Math.sign(sin(u*4.2))*(1-ring), blink: pulse(u, 2.47, 0.16) }, 0.35*ring);
+        at.forEach(([x, y], i) => alarm(x, y, 0.78, ring, u+i*0.13, i%3 ? white : red));
+      } },
+    { len: 4.6, text: "WE INVENTED CLOCKS TO/ORGANISE OUR LIVES./THEN ORGANISED OUR/*LIVES AROUND CLOCKS.", sfx: [...hits(18, 0.1, 0.24, "data_tick", 0.6), [4.2, "stamp", 0.5]],
+      // He runs the second hand like a hamster wheel.
+      draw(u) {
+        const a = -0.5+u*0.7, X = 540, Y = 1150, R = 440;
+        clockFace(X, Y, R, 7+u*0.12, { w: 18 }); 
+        ink(`M${X} ${Y} L${X+R*0.8*sin(a)} ${Y-R*0.8*cos(a)}`, 9, red); oval(X, Y, 20, 20, 9, red);
+        range(3, i => { const b = a-0.32-i*0.9; place(X+R*0.93*sin(b)*0.9, Y-R*0.93*cos(b)*0.9, 0.42, b, () => man(0, 60, 0.9, { walk: u*18+i, look: 0.8, worry: 0.7, color: grey })); });
+        place(X+R*0.8*sin(a), Y-R*0.8*cos(a), 1, a+0.15, () => man(-34, 60, 0.5, { walk: u*20, look: 0.8, worry: 0.8, wide: 0.5, hands: [[-60, -230], [90, -200]] }));
+      } }
+  ]
+});
+</script>
+</body>
+</html>

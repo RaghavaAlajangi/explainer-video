@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What If You Could Never Forget Anything?</title>
+</head>
+<body>
+<script type="module">
+import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, grey, floorLine, keys, hits, sin, cos, abs, max, min, TAU } from "/reels/story.js";
+
+// Memories as photographs. 0-3 are nice, 4-9 are not.
+const SCENES = [
+  () => { oval(0, 0, 34, 33, 6); ink("M-14 -8 l1 1 M14 -8 l1 1 M-14 10 q14 12 28 0", 7); },
+  () => { ink("M-44 40 L-44 0 L0 -36 L44 0 L44 40 Z M-10 40 L-10 14 L12 14 L12 40", 7); },
+  () => { ink("M-44 -26 L10 -26 L10 10 L-18 10 L-30 26 L-30 10 L-44 10 Z M20 -4 L46 -4 L46 28 L36 28 L28 40 L26 28 L4 28", 7); },
+  () => { ink("M-36 34 L36 34 L36 0 L-36 0 Z M0 0 L0 -20", 7); dot(0, -28, 6, red); },
+  () => { ink("M-46 36 L46 36", 5, grey); place(-10, 34, 0.17, 1.4, () => man(0, 0, 1, { mouth: 0.8 })); },
+  () => { man(-26, 44, 0.19, { hands: [[-62, -165], [110, -430]] }); man(30, 44, 0.19, { color: grey, look: 0.9 }); },
+  () => { ink("M0 34 C-60 -8 -36 -48 -8 -32 L0 -22 L8 -32 C36 -48 60 -8 0 34 Z M4 -24 L-10 -4 L10 8 L-2 30", 7, red); },
+  () => { ink("M-40 -36 L40 -36 L40 38 L-40 38 Z", 6); label("F", 0, 0, { h: 44, color: red }); },
+  () => { label("…", 0, -12, { h: 30, color: grey }); man(0, 50, 0.13, { worry: 1 }); },
+  () => { ink("M-40 -30 L40 -30 L40 14 L0 14 L-16 34 L-16 14 L-40 14 Z", 7, red); label("NO", 0, -8, { h: 26, color: red }); }
+];
+function photo(i, x, y, s, a = 0) {
+  if (s <= 0.02) return;
+  place(x, y, s, a, () => { ink("M-66 -66 L66 -66 L66 88 L-66 88 Z", 8, i > 3 ? red : white, slate); ink("M-54 -54 L54 -54 L54 54 L-54 54 Z", 0, white, dark); SCENES[i%10](); });
+}
+const cabinet = (open, k = 1) => place(740, 1592, k, 0, () => {
+  ink("M-190 0 L-190 -760 L190 -760 L190 0 Z", 13, white, slate); range(3, i => { ink(`M-164 ${-730+i*242} l328 0 l0 216 l-328 0 Z`, 9); ink(`M-36 ${-600+i*242} l72 0`, 12); });
+  if (open > 0) { const d = 80*open; ink(`M-164 -730 L-${164+d*0.5} ${-730+d} L${164+d*0.5} ${-730+d} L164 -730 Z`, 9, white, dark); ink(`M-${164+d*0.5} ${-730+d} l${328+d} 0 l0 230 l-${328+d} 0 Z M-40 ${-606+d} l80 0`, 11, white, slate); }
+});
+
+story({
+  id: "never-forget", title: "What If You Could Never Forget Anything?",
+  cover: { scene: 7, u: 2.8, text: "WHAT IF YOU COULD/*NEVER FORGET?" },
+  scenes: [
+    { len: 3, text: "WHAT IF YOU/REMEMBERED/*EVERYTHING?", sfx: [[0.8, "radar_ping", 0.6], [1.6, "radar_ping", 0.6]],
+      draw(u) { floorLine(); man(540, 1590, 1.35, { up: 0.6, look: 0.4*sin(u*2), hands: [[-62, -165], [44, -320]] }); range(3, i => { const f = ((u*0.35+i/3) % 1+1) % 1; oval(540, 1057, 150+230*f, 146+220*f, 7*(1-f)+0.5, red, "rgba(0,0,0,0)"); }); } },
+    { len: 3.2, text: "EVERY CONVERSATION./EVERY FACE./*EVERY MISTAKE.", sfx: hits(10, 0.2, 0.22, "shutter", 0.7),
+      draw(u) {
+        floorLine(); man(540, 1590, 1.1, { wide: 0.7, up: 0.5, look: 0.8*sin(u*3) });
+        range(10, i => { const a = i*TAU/10+u*0.25; photo([0, 2, 1, 4, 0, 2, 3, 5, 0, 2][i], 540+390*cos(a), 1140+340*sin(a), 1.05*bounce(u, 0.15+i*0.22), 0.12*sin(i*5+u)); });
+      } },
+    { len: 2.8, text: "YOU'D NEVER FORGET/*A BIRTHDAY.", sfx: [...hits(9, 0.2, 0.12, "marker", 0.4), [1.5, "chime", 0.8], [1.7, "pop", 0.7]],
+      draw(u) {
+        floorLine(); ink("M480 720 L980 720 L980 1220 L480 1220 Z M480 820 L980 820", 12, white, slate); for (const x of [600, 730, 860]) ink(`M${x} 690 L${x} 750`, 12, red);
+        range(20, i => { const x = 540+(i%5)*95, y = 870+(i/5|0)*92; ink(`M${x-28} ${y-28} l56 0 l0 56 l-56 0 Z`, 5, grey); if (u > 0.2+i*0.06) { ink(`M${x-16} ${y+16} l32 0 l0 -18 l-32 0 Z M${x} ${y-2} l0 -8`, 5, red); } });
+        man(260, 1590, 1.15, { look: 0.6, blink: 0.9*during(u, 1.6, 2.8), hands: [[-62, -165], [110, -290]] });
+        const x = 260+110*1.15, y = 1590-290*1.15-16, k = bounce(u, 1.4);
+        if (k > 0.02) place(x+30, y, k, 0, () => { ink("M-76 0 L76 0 L70 -66 L-70 -66 Z M-72 -34 q18 14 36 0 t36 0 t36 0 t36 0", 9, white, slate); for (const p of [-36, 0, 36]) { ink(`M${p} -68 l0 -28`, 7); oval(p, -108, 6, 10+3*sin(u*20+p), 0, red, red); } });
+      } },
+    { len: 2.8, text: "OR WHERE YOU/*LEFT YOUR KEYS.", sfx: [[0.5, "radar_ping", 0.9], [0.9, "whoosh", 0.6], [1.3, "chime", 0.8]],
+      draw(u) {
+        floorLine(); ink("M480 1592 L480 1330 Q480 1270 540 1270 L900 1270 Q960 1270 960 1330 L960 1592 M480 1430 L960 1430 M720 1430 L720 1592", 12, white, slate);
+        const grab = ease(u, 0.8, 1.05), up = ease(u, 1.05, 1.35);
+        const hx = lerp(lerp(62, 300, grab), 90, up), hy = lerp(lerp(-165, -145, grab), -480, up);
+        // Didn't even look.
+        man(290, 1590, 1.15, { look: -0.4, blink: 0.9, tilt: -0.05, hands: [[-62, -165], [hx, hy]] });
+        const kx = u < 1.05 ? 640 : 290+1.15*hx, ky = u < 1.05 ? 1412 : 1590+1.15*hy+26; keys(kx, ky, 1.1, 0.2*sin(u*9)*up);
+        if (u > 0.4 && u < 1) oval(640, 1430, 60+160*(u-0.4), 60+160*(u-0.4), 6, red, "rgba(0,0,0,0)");
+      } },
+    { len: 2.6, text: "SOUNDS AMAZING,/*RIGHT?", sfx: [[0.3, "chime", 0.8], [1.7, "data_tick", 0.7]],
+      draw(u) { floorLine(); man(540, 1590, 1.5, { blink: 0.9*(1-ease(u, 1.3, 1.4)), look: 0.6*ease(u, 1.7, 1.8), wide: 0.4*ease(u, 1.7, 1.8), worry: 0.45*ease(u, 1.8, 2.2), hands: [[-90, -240], [80, -400]] }); ink("M668 960 l0 -34", 12); photo(4, lerp(1250, 930, ease(u, 1.5, 2.2)), 1000, 1.3, 0.1); } },
+    { len: 3.2, text: "YOU'D ALSO REMEMBER/EVERY EMBARRASSING/*MOMENT.", sfx: [...hits(4, 0.4, 0.62, "glitch", 0.6), ...hits(4, 0.6, 0.62, "stamp", 0.6)],
+      draw(u) {
+        floorLine(); const n = Math.floor(max(0, u-0.35)/0.62), f = (max(0, u-0.35)/0.62) % 1;
+        photo([4, 5, 4, 5, 4][min(4, n)], 720, 1050, 3.1*(1+0.08*pulse(f, 0, 0.3)), 0.05*(n%2 ? 1 : -1));
+        man(240, 1590, 1.05, { look: 0.7, up: 0.3, worry: 0.9, wide: 0.7, tilt: -0.05*n, hands: [[-60, -390], [60, -390]] });
+      } },
+    { len: 3, text: "EVERY AWKWARD TALK./*EVERY REJECTION.", sfx: hits(18, 0.1, 0.14, "shutter", 0.5),
+      draw(u) {
+        floorLine(); range(20, i => photo(4+i%6, 110+(i%5)*215, 740+(i/5|0)*215+(i%2)*26, 1.15*bounce(u, 0.08+((i*7)%20)*0.12), 0.16*sin(i*3)));
+        man(540, 1690, 1, { worry: 1, wide: 0.6, look: 0.9*sin(u*7), up: 0.7, hands: [[-60, -400], [60, -400]] });
+      } },
+    { len: 3.4, text: "AND EVERYTHING/*THAT EVER HURT.", sfx: [...hits(17, 0.1, 0.14, "stamp", 0.4), [2.5, "sub_drop", 0.9]],
+      draw(u) {
+        floorLine(); const weight = ease(u, 0.4, 2.5);
+        man(540, 1590, 1.1, { sit: true, worry: 1, up: -0.6, blink: 0.5*weight, bags: weight, tilt: 0.12*weight, hands: [[-90, -100], [90, -100]] });
+        const pile = range(26, i => { const r = i < 9 ? 0 : i < 17 ? 1 : i < 23 ? 2 : 3, first = [0, 9, 17, 23][r], n = [9, 8, 6, 3][r]; return [540+((i-first)-(n-1)/2)*118, 1540-r*122]; });
+        pile.forEach(([x, y], i) => { const at = 0.1+i*0.09, k = ease(u, at, at+0.22), face = abs(x-540) < 100 && y > 1230 && y < 1440; if (k > 0 && !face) photo(4+(i*5)%6, x+18*sin(i*7), lerp(690, y, k*k), min(1, k*6), 0.35*sin(i*5)); });
+      } },
+    { len: 3.2, text: "SUDDENLY FORGETTING/*DOESN'T SEEM SO BAD.", sfx: [[0.5, "whoosh", 0.6], [0.8, "paper_flip", 0.6], [1.4, "marker", 0.7], [1.75, "stamp", 1], [2.3, "chime", 0.5]],
+      draw(u) {
+        floorLine(); const shut = ease(u, 1.4, 1.75);
+        range(5, i => { const k = ease(u, 0.2+i*0.17, 0.6+i*0.17); if (k < 1) photo(4+i, lerp(120+i*90, 740, k), lerp(1000+60*(i%2), 890, k)-200*sin(k*Math.PI), 0.9*(1-0.6*k), k*2); });
+        cabinet(1-shut);
+        man(290, 1590, 1.1, { look: 0.7, bags: 0.6*(1-shut), worry: 0.6*(1-shut), blink: 0.9*during(u, 2.2, 3.3), hands: [[-62, -165], [lerp(62, 210, during(u, 1.1, 2.1, 0.25)), lerp(-165, -520, during(u, 1.1, 2.1, 0.25))]] });
+      } },
+    { len: 4.4, text: "FORGETTING ISN'T/ALWAYS A BUG./SOMETIMES IT'S/*A FEATURE.", sfx: [[0.6, "whoosh", 0.4], [1.6, "chime", 0.5], [3, "data_tick", 0.7], [3.4, "data_tick", 0.7]],
+      draw(u) {
+        floorLine();
+        // The last photo drifts off. So, eventually, do the keys.
+        const f = ease(u, 0.4, 3.2); photo(4, lerp(600, 900, f)+30*sin(u*3), lerp(1290, 760, f), 1.1*(1-0.5*f), 0.3*sin(u*2));
+        const lost = ease(u, 2.9, 3.1);
+        man(400, 1590, 1.2, { look: 0.6*(1-lost)-0.8*lost*Math.sign(sin(u*5)), up: 0.5*(1-lost)-0.5*lost, wide: 0.6*lost, worry: 0.6*lost, blink: 0.9*during(u, 1.4, 2.7), hands: [[lerp(-62, -40, lost), lerp(-165, -140, lost)+16*lost*sin(u*18)], [lerp(62, 40, lost), lerp(-165, -140, lost)-16*lost*sin(u*18)]] });
+        keys(820, 1510, 1, 0.1);
+      } }
+  ]
+});
+</script>
+</body>
+</html>

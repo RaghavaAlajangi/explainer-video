@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nobody Noticed</title>
+</head>
+<body>
+<script type="module">
+import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, slate, white, red, grey, floorLine, spotlight, cloud, bed, hits, sin, cos, abs, max } from "/reels/story.js";
+
+// The trip, k 0..1: walk, stumble, face first.
+function tripping(x, y, s, k, o = {}) {
+  const down = ease(k, 0.45, 0.7);
+  man(x+90*s*down, y-8*s*down, s, { walk: k < 0.45 ? k*22 : null, angle: 1.45*down, mouth: k > 0.4 ? 0.8 : 0, wide: 0.7*ease(k, 0.4, 0.5), worry: 0.7*ease(k, 0.4, 0.5), hands: [[-62-30*down, -165-60*down], [62+30*down, -165-120*down]], ...o });
+  ink(`M${x+30*s} ${y} q${14*s} ${-26*s} ${34*s} 0`, 9*s+2, red);
+}
+const HAIR = [
+  (x, y, s) => place(x, y, s, 0, () => ink("M-90 -34 L-104 -130 L-60 -96 L-34 -150 L0 -104 L34 -150 L60 -96 L104 -130 L90 -34 Q0 -100 -90 -34 Z", 9, white, slate)),
+  (x, y, s) => place(x, y, s, 0, () => { ink("M-97 10 Q-120 -110 0 -112 Q120 -110 97 10 L112 90 L84 60 Q84 -50 0 -58 Q-84 -50 -84 60 L-112 90 Z", 9, white, slate); }),
+  (x, y, s) => place(x, y, s, 0, () => { oval(0, -122, 34, 32, 9); ink("M-92 -26 Q-70 -100 0 -98 Q70 -100 92 -26 Q0 -84 -92 -26 Z", 9, white, slate); }),
+  () => {}
+];
+const person = (i, x, y, s, o) => { man(x, y, s, o); HAIR[i%4](x, y-395*s, s); };
+
+story({
+  id: "nobody-noticed", title: "Nobody Noticed",
+  cover: { scene: 3, u: 1.8, text: "EVERYONE NOTICED./*PROBABLY NOT." },
+  scenes: [
+    { len: 3.6, text: "EVERYONE NOTICED THAT/EMBARRASSING THING./*THEY PROBABLY DIDN'T.", sfx: [[1.2, "data_tick", 0.6], ...hits(4, 1.8, 0.4, "sub_drop", 0.35)],
+      draw(u) { floorLine(); man(540, 1590, 1.45, { color: red, worry: 0.9, wide: 0.5, look: 0.8*sin(u*2.4), blink: pulse(u, 1.17, 0.15), hands: [[-54, -350], [54, -350]] }); } },
+    { len: 2.6, text: "YOU TRIP/*IN PUBLIC.", sfx: [...hits(5, 0.05, 0.2, "click", 0.5), [1, "whoosh", 0.7], [1.45, "stamp", 1], [1.48, "sub_drop", 0.8]],
+      draw(u) {
+        floorLine(); const k = u/2.1;
+        range(3, i => ink(`M${120+i*330} 1592 L${120+i*330} ${1000-60*(i%2)} L${330+i*330} ${1000-60*(i%2)} L${330+i*330} 1592 M${170+i*330} 1120 l40 0 l0 50 l-40 0 Z M${250+i*330} 1120 l40 0 l0 50 l-40 0 Z`, 6, "#5A5A5C"));
+        tripping(lerp(-60, 320, Math.min(1, k/0.45)), 1590, 1.15, k);
+      } },
+    { len: 2.6, text: "YOUR BRAIN SAYS/*EVERYONE SAW THAT.", sfx: [[0.4, "shutter", 1], [0.45, "sub_drop", 0.9], [1.3, "data_tick", 0.7]],
+      draw(u) { c.fillStyle = dark; c.fillRect(-100, -100, 1300, 2200); floorLine(); spotlight(540, 1590, 860, 300, ease(u, 0.4, 0.45)); man(540, 1590, 1.1, { sit: true, worry: 0.9, wide: 0.9, look: 0.9*Math.sign(sin(u*5)), hands: [[-80, -330], [80, -330]] }); } },
+    { len: 3, text: "IN YOUR HEAD, 100/PEOPLE ARE/*POINTING.", sfx: [...hits(18, 0.2, 0.14, "pop", 0.4), ...hits(10, 0.4, 0.24, "shutter", 0.4)],
+      draw(u) {
+        c.fillStyle = dark; c.fillRect(-100, -100, 1300, 2200);
+        range(27, i => {
+          const row = i/9|0, x = 60+(i%9)*120+(row%2)*40, y = 1010+row*150, k = bounce(u, 0.1+((i*7)%27)*0.03), side = x < 540 ? 1 : -1;
+          if (k > 0.02) man(x, y+14*abs(sin(u*9+i)), 0.56*k, { color: grey, look: 0.7*side, up: -0.7, blink: 0.9, mouth: 0.5+0.4*sin(u*12+i), hands: [[-side*60, -165], [side*150, -240]] });
+        });
+        spotlight(540, 1660, 900, 210); man(540, 1660, 0.8, { sit: true, color: red, worry: 1, wide: 0.6, look: 0.9*sin(u*6), hands: [[-70, -340], [70, -340]] });
+      } },
+    { len: 3, text: "YOU REPLAY IT/*ALL NIGHT.", sfx: [...hits(3, 0.6, 0.75, "stamp", 0.6), ...hits(3, 0.45, 0.75, "glitch", 0.5)],
+      draw(u) {
+        c.fillStyle = dark; c.fillRect(-100, -100, 1300, 2200);
+        bed({ wide: 0.8, bags: 1, up: 0.8, worry: 0.6 });
+        range(2, i => oval(720+i*30, 985-i*38, 12+6*i, 11+5*i, 7, red));
+        cloud(640, 780, 330, 120, red); c.save(); c.beginPath(); c.ellipse(640, 785, 350, 130, 0, 0, 7); c.clip(); ink("M340 872 L950 872", 6, grey); const k = ((u*1.33) % 1); tripping(lerp(400, 600, Math.min(1, k/0.45)), 872, 0.36, k); c.restore();
+      } },
+    { len: 2.8, text: "MEANWHILE/*EVERYONE ELSE…", sfx: hits(3, 0.5, 0.4, "pop", 0.7),
+      draw(u) {
+        floorLine();
+        range(3, i => {
+          const x = 190+i*350, k = bounce(u, 0.45+i*0.4);
+          person(i, x, 1590, 1, { worry: 0.8, look: [-0.5, 0.4, 0.2][i], up: 0.6 });
+          if (k > 0.02) { oval(x+50, 1052, 10, 9, 6, red); cloud(x, 890, 118*k, 92*k, red, 8); if (k > 0.7) label("ME", x, 890, { h: 66, color: red }); }
+        });
+      } },
+    { len: 3, text: "ONE IS WORRIED ABOUT/*THEIR HAIRCUT.", sfx: [...hits(8, 0.3, 0.26, "marker", 0.4), [2.5, "sub_drop", 0.6]],
+      draw(u) {
+        floorLine(); ink("M600 760 L980 760 L980 1350 L600 1350 Z M640 830 L700 780 M640 890 L760 790", 13, white, dark);
+        const o = { worry: 0.95, wide: 0.5 }, pat = 26*sin(u*12)*(u < 2.3 ? 1 : 0), pop = u > 2.4 ? 1+0.25*pulse(u, 2.4, 0.4) : 1-0.25*during(u, 0.3, 2.35, 0.3);
+        c.save(); c.beginPath(); c.rect(608, 768, 364, 574); c.clip(); man(790, 1540, 1.15, { ...o, color: grey, look: -0.5 }); place(790, 1540-395*1.15, 1, 0, () => { c.scale(1, pop); HAIR[0](0, 0, 1.15); }); c.restore();
+        man(280, 1590, 1.15, { ...o, look: 0.6, hands: [[-70, -500+pat], [70, -500-pat]] }); place(280, 1590-395*1.15, 1, 0, () => { c.scale(1, pop); HAIR[0](0, 0, 1.15); });
+      } },
+    { len: 3.4, text: "ANOTHER IS REPLAYING/THEIR OWN/*EMBARRASSING THING.", sfx: [[0.7, "data_tick", 0.6], ...hits(3, 1.2, 0.6, "glitch", 0.5), [2.9, "marker", 0.7]],
+      draw(u) {
+        c.fillStyle = dark; c.fillRect(-100, -100, 1300, 2200);
+        // Fully under the blanket. Only the eyes are out.
+        const hide = 80*ease(u, 2.8, 3.1);
+        ink("M200 2000 Q190 1400 330 1240 Q540 1120 750 1240 Q890 1400 880 2000 Z", 13, white, slate);
+        ink("M380 1420 Q540 1330 700 1420 Q690 1500 540 1506 Q390 1500 380 1420 Z", 9, grey, dark);
+        if (hide < 70) for (const k of [-1, 1]) oval(540+k*44+16*sin(u*3), 1432+hide*0.3, 17, max(1, 30*(1-hide/80)*(1-0.9*pulse(u, 0.66, 0.16))), 0, white, white);
+        range(2, i => oval(640+i*24, 1110-i*46, 11+6*i, 10+5*i, 7, red)); cloud(560, 880, 350, 140, red);
+        // They called the teacher "mum".
+        man(270, 985, 0.42, { look: 0.7, mouth: 0.6*during(u, 0.9, 1.7), color: white }); man(830, 985, 0.5, { look: -0.7, color: grey }); HAIR[2](830, 985-395*0.5, 0.5);
+        if (u > 0.9) label("BYE MUM.", 545, 850, { h: 40, color: red, age: u-0.9 });
+      } },
+    { len: 3.2, text: "NOBODY WAS/*WATCHING YOU.", sfx: [...hits(5, 0.3, 0.25, "shutter", 0.8), [2.2, "chime", 0.5]],
+      draw(u) {
+        c.fillStyle = dark; c.fillRect(-100, -100, 1300, 2200); floorLine();
+        range(5, i => { const x = 120+i*210, me = i === 2; spotlight(x, 1590, 720, 92, ease(u, 0.3+i*0.25, 0.35+i*0.25)*(me ? 1-ease(u, 2.2, 2.3) : 1)); person(me ? 3 : i, x, 1590, 0.8, { worry: me ? 0.8*(1-ease(u, 2.2, 2.4)) : 0.8, look: me ? 0.8*sin(u*3) : 0, up: me ? 0 : -0.6, hands: me ? [[-62, -165], [62, -165]] : [[-40, -300], [40, -300]] }); });
+      } },
+    { len: 4.6, text: "YOU'RE THE MAIN CHARACTER/OF YOUR EMBARRASSMENT./IN THEIR STORY,/*YOU'RE AN EXTRA.", sfx: [[0.6, "shutter", 0.7], ...hits(8, 1.4, 0.24, "click", 0.4), [3.4, "pop", 0.7]],
+      draw(u) {
+        floorLine(1500);
+        // Their close-up. He crosses the background, out of focus, trips again, and nobody cares.
+        const x = lerp(-60, 700, ease(u, 1.2, 3.3)), k = u < 3.3 ? 0.2 : 0.45+(u-3.3)*0.9;
+        c.save(); c.globalAlpha = 0.75; if (u < 3.3) man(x, 1500, 0.5, { walk: u*15, look: 0.6, color: grey }); else tripping(x, 1500, 0.5, Math.min(1, k), { color: grey }); c.restore();
+        label("EXTRA 47", Math.min(860, max(130, x+170)), 1230, { h: 32, color: grey });
+        man(380, 2350, 2.9, { worry: 0.6, look: -0.4, up: 0.5, blink: pulse(u, 2, 0.15) }); HAIR[1](380, 2350-395*2.9, 2.9);
+      } }
+  ]
+});
+</script>
+</body>
+</html>

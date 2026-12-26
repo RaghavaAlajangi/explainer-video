@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Overthinking an Argument Works</title>
+</head>
+<body>
+<script type="module">
+import { reel, man, label, range, during, bounce, steps, c, dark, TAU, clamp, lerp, ease, pulse, place, ink, oval, slate, white, red, grey } from "/reels/reel.js";
+const { sin, cos, abs, PI } = Math;
+const duration = 20, idle = (t, n) => sin(TAU*n*t/duration);
+const SHOWER = 6.3, IDEA = 8.4, PODIUM = 8.9, CROWD = 10.9, TROPHY = 12.9, OFF = 15.2;
+
+function argument(t) {
+  const lost = ease(t, 4.3, 4.6), leave = ease(t, 4.7, 6.1), rant = during(t, 2.5, 4.3);
+  const flap = abs(sin(t*17));
+  ink("M-40 1592 L1120 1592", 8, grey);
+  man(320, 1590, 1, {
+    look: 0.7, worry: 0.55*ease(t, 2.7, 3)+0.4*lost, up: -0.6*lost, blink: pulse(t, 1.3, 0.15) + pulse(t, 5.3, 0.2), mouth: during(t, 3.2, 3.9)*0.35,
+    hands: [[-62, -165], [lerp(62, 96, during(t, 3.1, 3.9)), lerp(-165, -300, during(t, 3.1, 3.9))]]
+  });
+  man(760+480*leave, 1590, 1, {
+    look: t > 4.7 ? 0.7 : -0.7, mouth: rant*(0.2+0.8*flap), walk: t > 4.7 ? t*15 : null, blink: pulse(t, 1.7, 0.15),
+    hands: [[lerp(-62, -150, rant), lerp(-165, -320+26*flap, rant)], [62, -165]]
+  });
+  // The whole thing takes three jagged lines.
+  if (rant > 0) range(3, i => {
+    const y = 1130+i*52, k = ease(t, 2.5+i*0.3, 2.75+i*0.3);
+    if (k > 0) ink(`M650 ${1190} L${650-60*k} ${y+18} L${650-95*k} ${y-16} L${650-170*k} ${y+10}`, 9, red);
+  });
+  if (t > 3.2 && t < 4.2) label("UM.", 330, 1010, { h: 72, age: t-3.2 });
+}
+
+function shower(t) {
+  const on = 1-ease(t, OFF, OFF+0.12), show = on*ease(t, PODIUM, PODIUM+0.4), speak = during(t, 9.6, 12.8)*on, flap = abs(sin(t*15)*cos(t*3.1));
+  range(4, i => ink(`M-20 ${760+260*i} L1100 ${760+260*i}`, 3, "#454547"));
+  range(5, i => ink(`M${40+250*i} 640 L${40+250*i} 1592`, 3, "#454547"));
+  ink("M-40 1592 L1120 1592", 8, grey);
+  ink("M1000 1592 L1000 700 Q1000 640 930 640 L620 640 L620 676", 12);
+  ink("M540 706 Q540 676 620 676 Q700 676 700 706 Z", 11, white, slate);
+  place(1000, 1240, 1, 1.4*ease(t, OFF-0.35, OFF), () => { ink("M-40 0 L40 0 M0 -40 L0 40", 12); oval(0, 0, 15, 15, 8); });
+  if (on > 0) {
+    c.save(); c.globalAlpha *= on;
+    range(26, i => { const x = 440+14.4*i, k = (t*2.3+i*0.381) % 1; ink(`M${lerp(620, x, 0.3+0.7*k)} ${722+840*k} l${(x-620)*0.03} 46`, 5, grey); });
+    c.restore();
+  }
+
+  if (show > 0) {
+    const g = c.createRadialGradient(620, 1300, 40, 620, 1300, 560);
+    g.addColorStop(0, `rgba(255,98,95,${0.3*show})`); g.addColorStop(1, "rgba(255,98,95,0)");
+    c.fillStyle = g; c.fillRect(0, 700, 1180, 1220);
+  }
+  const win = during(t, TROPHY, OFF+0.05, 0.15), idea = during(t, IDEA, PODIUM+0.5), sad = ease(t, OFF+0.3, OFF+0.7);
+  const holding = win + ease(t, OFF, OFF+0.05);
+  const point = speak*(0.5+0.5*Math.sign(sin(t*5)));
+  man(620, 1590, 1, {
+    blink: Math.max(during(t, SHOWER-1, IDEA), pulse(t, 16.6, 0.16), pulse(t, 17.6, 0.16), 0.9*win), wide: 0.9*idea+0.3*sad, mouth: speak*(0.15+0.85*flap),
+    worry: 0.75*sad - 0.35*speak, up: 0.35*win, tilt: 0.05*speak*sin(t*8),
+    hands: [[lerp(-62, -96, show), lerp(-165, -250, show)], [lerp(lerp(62, 130, point), 74, holding), lerp(lerp(-165, -440, point), lerp(-250, -470, win), holding)]]
+  });
+  // The trophy was a shampoo bottle all along.
+  if (t > TROPHY-0.25) {
+    const drop = ease(t, TROPHY-0.25, TROPHY), hx = 694, hy = lerp(800, 1590+lerp(-250, -470, win), Math.max(drop*win, ease(t, OFF, OFF+0.05)));
+    place(hx, hy-14, 1, 0, () => {
+      if (on > 0.5) {
+        ink("M-52 -132 L52 -132 Q50 -52 0 -46 Q-50 -52 -52 -132 Z M0 -46 L0 -14 M-32 -8 L32 -8 M-52 -116 Q-92 -112 -46 -72 M52 -116 Q92 -112 46 -72", 10, red, slate);
+      } else ink("M-28 -90 L28 -90 L30 10 L-30 10 Z M-12 -90 L-12 -112 L12 -112 L12 -90 M-14 -46 L14 -46 M-14 -26 L14 -26", 9, white, slate);
+    });
+  }
+  if (show > 0) {
+    const rise = 420*(1-bounce(t, PODIUM));
+    c.save();
+    c.beginPath(); c.rect(0, 0, 1080, 1592); c.clip();
+    place(620, 1592+rise, 1, 0, () => {
+      c.globalAlpha *= on;
+      ink("M-190 -236 L190 -236 L170 -196 L-170 -196 Z M-150 -196 L150 -196 L128 0 L-128 0 Z", 12, red, slate);
+      ink("M-40 -236 Q-56 -280 -26 -300", 8, red); oval(-22, -308, 13, 15, 0, red, red);
+      ink("M0 -142 l12 26 l28 3 l-21 19 l6 28 l-25 -15 l-25 15 l6 -28 l-21 -19 l28 -3 Z", 7, red);
+    });
+    c.restore();
+  }
+  // The crowd goes wild.
+  const fans = during(t, CROWD, OFF+0.1, 0.3);
+  if (fans > 0) range(6, i => {
+    const x = 90+180*i, jump = 34*abs(sin(t*9+i*1.7)), y = 1665+320*(1-fans)-jump;
+    ink(`M${x-40} ${y+20} L${x-72} ${y-100} M${x+40} ${y+20} L${x+72} ${y-100}`, 9);
+    oval(x, y, 60, 59, 10);
+    ink(`M${x-22} ${y-16} q8 -10 16 0 M${x+8} ${y-16} q8 -10 16 0`, 7); oval(x, y+18, 15, 13, 7, white, dark);
+  });
+  if (win > 0) range(26, i => { const k = ((t-TROPHY)*0.55+i*0.137) % 1; ink(`M${40+(i*389)%1000+20*sin(k*9+i)} ${660+900*k} l${10*cos(i+t*6)} 14`, 8, i % 2 ? red : white); });
+  // Afterwards, only drips.
+  if (t > OFF+0.3) { const k = ((t-OFF-0.3) % 0.9)/0.9; if (k < 0.6) oval(620, 716+870*(k/0.6)**2, 6, 9, 0, grey, grey); }
+}
+
+reel({
+  id: "how-overthinking-an-argument-works", title: "How Overthinking an Argument Works", duration, coverAt: 13.7,
+  says: [
+    { start: 0.2, end: 2.4, lines: ["HOW OVERTHINKING", "AN ARGUMENT WORKS."] },
+    { start: 4.5, end: 6.2, lines: ["YOU", "LOSE."] },
+    { start: 6.6, end: 8.3, lines: ["THEN YOU", "SHOWER."] },
+    { start: 9.5, end: 12.5, lines: ["A BRILLIANT", "SPEECH."] },
+    { start: 16.0, end: duration+1, lines: ["3 DAYS", "TOO LATE."] }
+  ],
+  events: [
+    { t: 1.35, sfx: "data_tick", gain: 0.5 }, ...range(11, i => ({ t: 2.5+i*0.15, sfx: "glitch", gain: 0.45, pan: 0.4 })), { t: 3.2, sfx: "pop", gain: 0.6 },
+    { t: 4.45, sfx: "sub_drop", gain: 0.8 }, ...steps(4.8, 6.0),
+    // Water: overlapping brushes of felt noise.
+    ...range(44, i => ({ t: SHOWER+i*0.2, sfx: "marker", gain: 0.3, pan: i % 2 ? 0.5 : -0.5 })),
+    { t: IDEA, sfx: "radar_ping", gain: 0.8 }, { t: PODIUM-0.1, sfx: "riser", gain: 0.6 }, { t: PODIUM+0.1, sfx: "stamp", gain: 0.9 },
+    ...range(15, i => ({ t: 9.65+i*0.2, sfx: i % 4 === 3 ? "stamp" : "keystroke", gain: i % 4 === 3 ? 0.4 : 0.7 })),
+    ...range(24, i => ({ t: CROWD+i*0.17, sfx: i % 3 ? "shutter" : "pop", gain: 0.35, pan: ((i*7)%5-2)/3 })),
+    { t: TROPHY, sfx: "chime", gain: 0.9 }, { t: TROPHY+0.25, sfx: "chime", gain: 0.8 }, { t: 14.9, sfx: "keystroke", gain: 0.8 }, { t: 15.05, sfx: "keystroke", gain: 0.8 },
+    { t: OFF, sfx: "stamp", gain: 1 }, ...range(4, i => ({ t: OFF+0.84+i*0.9, sfx: "data_tick", gain: 0.8 }))
+  ],
+  draw(t) { if (t < SHOWER) argument(t); else shower(t); }
+});
+</script>
+</body>
+</html>

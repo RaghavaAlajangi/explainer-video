@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Ancient Vending Machine</title>
+</head>
+<body>
+<script type="module">
+import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, grey, floorLine, coin, hits, sin, cos, abs, max, min } from "/reels/story.js";
+
+function temple(color = grey) {
+  ink("M60 830 L540 650 L1020 830 Z", 11, color, slate); ink("M80 830 L1000 830 L1000 880 L80 880 Z", 10, color, slate);
+  for (const x of [130, 330, 750, 950]) ink(`M${x-44} 880 L${x+44} 880 L${x+36} 910 L${x-36} 910 Z M${x-32} 910 L${x-32} 1540 M${x+32} 910 L${x+32} 1540 M${x-10} 924 L${x-10} 1530 M${x+12} 924 L${x+12} 1530 M${x-46} 1540 L${x+46} 1540 L${x+46} 1590 L${x-46} 1590 Z`, 7, color);
+}
+// Laurel and tunic, so we know when we are.
+function greek(x, y, s, o = {}) {
+  man(x, y, s, o);
+  place(x, y, s, o.angle ?? 0, () => {
+    ink("M-34 -286 Q-60 -160 -66 -84 L66 -84 Q60 -160 34 -286 Z", 8, o.color ?? white, slate); ink("M-26 -286 L46 -150", 7, red);
+    place(0, -395, 1, o.tilt ?? 0, () => range(8, i => { const a = Math.PI*(1.1+i*0.114); ink(`M${96*cos(a)} ${96*sin(a)} q${-14*cos(a)+12*sin(a)} ${-24} ${26*cos(a)} ${26*sin(a)-6}`, 6, red); }));
+    for (const [hx, hy] of o.hands ?? []) { ink(`M0 -258 Q${hx*0.55} ${(hy-258)/2+16} ${hx} ${hy}`, 9, o.color ?? white); oval(hx, hy, 13, 12, 8, o.color ?? white); }
+  });
+}
+const urn = (x, y, s = 1, color = white) => place(x, y, s, 0, () => { ink("M-60 -330 L60 -330 L44 -290 Q130 -230 100 -110 Q80 -30 50 0 L-50 0 Q-80 -30 -100 -110 Q-130 -230 -44 -290 Z", 11, color, slate); ink("M-96 -190 q16 -20 32 0 t32 0 t32 0 t32 0 t32 0 t32 0", 7, red); });
+
+// Hero's mechanism: coin lands on a pan, the beam tips, the plug lifts, the coin slides off, the plug drops.
+function machine(u, drop, slide) {
+  const tip = ease(u, drop, drop+0.35)-ease(u, slide+0.35, slide+0.6), a = -0.2*tip;
+  ink("M170 700 L910 700 L910 1420 L170 1420 Z", 14, white, dark); ink("M250 700 L330 700", 18, "#1B1B1C"); ink("M246 684 L246 716 M334 684 L334 716", 10, red);
+  // Tank and plug.
+  const lift = 70*tip;
+  ink("M600 1010 L600 1330 L720 1330 M770 1330 L860 1330 L860 1010", 11); ink("M608 1050 L852 1050 L852 1322 L608 1322 Z", 0, white, "rgba(255,254,250,.13)"); ink("M608 1050 q20 -14 40 0 t40 0 t40 0 t40 0 t40 0 t40 0", 7);
+  ink("M720 1330 L720 1500 M770 1330 L770 1500", 10);
+  const flow = tip > 0.3;
+  if (flow) { ink(`M745 1322 L745 1592`, 26, "rgba(255,254,250,.32)"); range(6, i => { const k = ((u*2.4+i/6) % 1); ink(`M${736+(i%3)*9} ${1330+250*k} l0 26`, 5); }); }
+  // Beam on its pivot.
+  ink("M500 860 L470 1420 M500 860 L530 1420", 9, grey);
+  place(500, 860, 1, a, () => { ink("M-240 0 L250 0", 13); ink("M-306 0 L-176 0 L-190 26 L-292 26 Z", 9, white, slate); oval(0, 0, 16, 16, 8); });
+  const ex = 500+245*cos(a), ey = 860+245*sin(a);
+  ink(`M${ex} ${ey} L745 ${1296-lift}`, 7); ink(`M712 ${1296-lift} L778 ${1296-lift} L766 ${1336-lift} L724 ${1336-lift} Z`, 9, red, slate);
+  const land = 500-240*cos(a), ly = 860-240*sin(a)-34;
+  if (u < drop) coin(290, lerp(600, ly, ease(u, drop-0.4, drop)**2), 32);
+  else { const f = max(0, u-slide); if (f < 0.75) coin(land-10-150*min(f, 0.35), ly+1500*f*f, 32); else coin(230, 1384, 32); }
+}
+
+story({
+  id: "holy-water-vending", title: "The Ancient Vending Machine",
+  cover: { scene: 6, u: 2.6, text: "THE 2000 YEAR OLD/*VENDING MACHINE." },
+  scenes: [
+    { len: 3.8, text: "AROUND 2000 YEARS AGO/SOMEONE DESIGNED/*A VENDING MACHINE.", sfx: [[0.9, "radar_ping", 0.6], [1.9, "data_tick", 0.6], [2.6, "click", 0.6]],
+      draw(u) {
+        temple(); floorLine();
+        ink("M410 960 L670 960 L670 1590 L410 1590 Z", 13, red, slate); ink("M436 990 L590 990 L590 1420 L436 1420 Z", 8, red, dark);
+        range(6, i => urn(476+(i%2)*74, 1110+(i/2|0)*144, 0.28)); ink("M612 1010 L650 1010 M612 1050 L650 1050 M612 1090 L650 1090 M616 1150 L646 1150 M450 1470 L640 1470 L640 1540 L450 1540 Z", 8, red);
+        greek(850, 1600, 0.9, { look: -0.8, wide: 0.5, blink: pulse(u, 1.87, 0.15), hands: [[-62, -165], [36, -310]] });
+      } },
+    { len: 2.6, text: "YOU VISIT/*AN ANCIENT TEMPLE.", sfx: hits(10, 0.1, 0.2, "click", 0.4),
+      draw(u) { temple(white); floorLine(); greek(lerp(-80, 420, ease(u, 0, 2.1)), 1600, 0.9, { walk: u < 2.1 ? u*14 : null, look: 0.6, up: 0.5, hands: [[-62, -165], [62, -165]] }); } },
+    { len: 2.4, text: "YOU WANT/*HOLY WATER.", sfx: [[0.5, "chime", 0.8]],
+      draw(u) {
+        floorLine(); ink("M610 1592 L610 1400 L890 1400 L890 1592", 12, white, slate); urn(750, 1396, 1.15);
+        range(9, i => { const a = Math.PI*(1+i/8), k = 0.5+0.5*sin(u*6+i); ink(`M${750+230*cos(a)} ${1200+230*sin(a)} L${750+(262+30*k)*cos(a)} ${1200+(262+30*k)*sin(a)}`, 8, red); });
+        greek(300, 1590, 1.1, { look: 0.7, wide: 0.8, hands: [[-62, -165], [130, -300]] });
+      } },
+    { len: 2.6, text: "BUT THERE'S/*A PROBLEM.", sfx: [[0.6, "data_tick", 0.7], [0.9, "sub_drop", 0.6], [1.6, "data_tick", 0.7]],
+      draw(u) {
+        floorLine(); ink("M610 1592 L610 1400 L890 1400 L890 1592", 12, white, slate); urn(750, 1396, 1);
+        man(560, 1590, 1.45, { look: 0.8*sin(u*3.2), blink: 0.35, worry: -0.5, hands: [[-54, -240], [54, -225]] });
+        ink("M360 1592 L360 960 M330 960 L360 880 L390 960 Z", 10, grey, slate);
+        greek(170, 1590, 0.85, { look: 0.7, worry: 0.6, wide: 0.4, hands: [[-62, -165], [62, -165]] });
+      } },
+    { len: 3, text: "PEOPLE MIGHT/*TAKE TOO MUCH.", sfx: [...hits(12, 0.2, 0.18, "marker", 0.35), [2.4, "stamp", 0.5]],
+      draw(u) {
+        floorLine(); const f = ease(u, 0.2, 2.4);
+        c.save(); c.beginPath(); c.moveTo(420, 1080); c.lineTo(1000, 1080); c.lineTo(960, 1590); c.lineTo(460, 1590); c.clip(); c.fillStyle = "rgba(255,254,250,.16)"; c.fillRect(400, 1590-470*f, 620, 480); ink(`M400 ${1590-470*f} `+range(16, i => `q20 ${i%2 ? 14 : -14} 40 0`).join(" "), 8); c.restore();
+        ink("M420 1080 L1000 1080 L960 1590 L460 1590 Z M436 1240 L984 1240 M450 1430 L970 1430", 13);
+        place(700, 850, 0.8, 1.9, () => urn(0, 160, 1)); ink(`M640 900 L640 ${1590-470*f}`, 22, "rgba(255,254,250,.45)");
+        greek(230, 1590, 1.1, { look: 0.7, wide: 0.5, hands: [[-62, -165], [170, -500+8*sin(u*8)]] });
+      } },
+    { len: 3.8, text: "SO HERO OF ALEXANDRIA/DESCRIBED/*A CLEVER MACHINE.", sfx: [...hits(8, 0.4, 0.3, "marker", 0.7), [2.9, "chime", 0.7]],
+      draw(u) {
+        floorLine();
+        ink("M470 740 L1000 740 Q1024 770 1000 800 L1000 1340 Q1024 1370 1000 1400 L470 1400 Q446 1370 470 1340 L470 800 Q446 770 470 740 Z", 12, white, slate);
+        const d = ["M560 900 L900 900 L900 1280 L560 1280 Z", "M600 1010 L820 970", "M710 990 L690 1280 M710 990 L730 1280", "M820 970 L820 1180 M790 1180 L850 1180", "M570 1010 L630 1000 L624 1024 L580 1030 Z", "M600 930 a26 26 0 1 0 1 0 Z"];
+        c.save(); d.forEach((p, i) => { const k = ease(u, 0.4+i*0.38, 0.75+i*0.38); if (k > 0) { c.setLineDash([1500*k, 1500]); ink(p, 9, red); } }); c.restore();
+        const s = during(u, 0.4, 2.8, 0.2);
+        greek(240, 1590, 1.1, { look: 0.7, up: 0.2, beard: 0.32, wide: 0.5*ease(u, 2.8, 3), hands: [[-62, -165], [lerp(90, 270+26*sin(u*9), s), lerp(-250, -400+50*sin(u*5), s)]] });
+      } },
+    { len: 4.2, text: "DROP A COIN./THE COIN/*TIPS A LEVER.", sfx: [[0.8, "whoosh", 0.3], [1.2, "chime", 0.8], [1.22, "click", 0.9], [1.4, "keystroke", 0.8], [1.6, "stamp", 0.5], ...hits(12, 1.7, 0.2, "marker", 0.25)],
+      draw(u) { floorLine(); machine(u, 1.2, 9); } },
+    { len: 3.2, text: "WATER FLOWS UNTIL/THE COIN/*SLIDES OFF.", cont: true, sfx: [...hits(6, 0, 0.2, "marker", 0.25), [1.2, "marker", 0.6], [1.75, "chime", 0.6], [1.9, "stamp", 0.8], [2.5, "data_tick", 0.6]],
+      draw(u) { floorLine(); machine(u+4.2, 1.2, 5.4); } },
+    { len: 3.2, text: "CONGRATULATIONS./YOU JUST BOUGHT/*HOLY WATER.", sfx: [[0.4, "chime", 0.9], [0.65, "chime", 0.8], [2, "data_tick", 0.6]],
+      draw(u) {
+        floorLine(); const k = bounce(u, 0.35);
+        greek(540, 1590, 1.35, { up: 0.6, look: 0.4, wide: 0.4, blink: pulse(u, 1.97, 0.16), hands: [[-90, -230], [110, lerp(-250, -470, k)]] });
+        // It is a very small cup.
+        const x = 540+110*1.35, y = 1590+1.35*lerp(-250, -470, k)-20;
+        ink(`M${x-20} ${y-40} L${x+20} ${y-40} L${x+14} ${y} L${x-14} ${y} Z`, 8, red, slate);
+        range(7, i => { const a = Math.PI*(1.05+i*0.15); ink(`M${x+54*cos(a)} ${y-20+54*sin(a)} L${x+(76+12*sin(u*7+i))*cos(a)} ${y-20+(76+12*sin(u*7+i))*sin(a)}`, 7, red); });
+      } },
+    { len: 4.2, text: "EVEN TEMPLES HAD TO/STOP PEOPLE TAKING/*UNLIMITED FREE STUFF.", sfx: [[1, "click", 0.7], [1.1, "chime", 0.4], [2, "click", 0.7], [2.1, "chime", 0.4], [3, "data_tick", 0.7]],
+      draw(u) {
+        floorLine(); ink("M440 1592 L440 1090 L700 1090 L700 1592 Z", 13, red, slate); ink("M540 1130 L600 1130", 14, red); ink("M700 1360 L740 1360 L740 1384", 11, red); label("1 COIN", 570, 1220, { h: 46, color: red, limit: 210 });
+        greek(890, 1590, 1, { look: -0.7, worry: 0.9, up: -0.4, blink: pulse(u, 2.97, 0.16), hands: [[-62, -165], [62, -165]] });
+        ink("M800 1470 L1060 1470 L1040 1590 L820 1590 Z", 11, white, slate);
+        man(230, 1590, 1.25, { look: 0.4, blink: 0.9*during(u, 0.8, 4), hands: [[-54, -240], [54, -225]] });
+        const f = (u % 1); if (u > 0.9 && u < 3) coin(570, lerp(1010, 1130, min(1, f*2)), f < 0.5 ? 26 : 0.01);
+      } }
+  ]
+});
+</script>
+</body>
+</html>

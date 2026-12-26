@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Growing Up Works</title>
+</head>
+<body>
+<script type="module">
+import { reel, man, label, range, during, bounce, steps, c, dark, TAU, clamp, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, grey } from "/reels/reel.js";
+const { sin, cos, abs, PI, floor } = Math;
+const duration = 20, idle = (t, n) => sin(TAU*n*t/duration);
+const JUMPS = [2.9, 3.6, 4.3], SPURTS = [5.4, 5.9, 6.4, 6.9], KEYS = 7.7, UNLOCK = [8.5, 8.75, 9.0], THROUGH = 10.6;
+const DOORS = [["GROCERIES"], ["TAXES"], ["DECIDING", "WHAT TO EAT", "EVERY DAY", "FOREVER."]], OPENS = [12.7, 14.7];
+
+// A door swings toward us on its left hinge. open 0..1.
+function door(x, y, w, h, open, inside, face) {
+  if (open > 0) ink(`M${x-w/2} ${y-h} l${w} 0 l0 ${h} l${-w} 0 Z`, 0, white, inside);
+  ink(`M${x-w/2} ${y-h} l${w} 0 l0 ${h} l${-w} 0 Z`, 10);
+  const a = open*1.95, e = x-w/2+w*cos(a), f = 0.09*h*sin(a), l = x-w/2;
+  ink(`M${l} ${y-h} L${e} ${y-h-f} L${e} ${y+f} L${l} ${y} Z`, 10, white, slate);
+  if (open < 0.02) face?.();
+}
+
+function wall(t) {
+  const swing = ease(t, 9.2, 9.8);
+  label("FREEDOM", 540, 700, { h: 104, color: red, limit: 760 });
+  for (const [i, x] of [205, 540, 875].entries()) {
+    door(x, 1560, 250, 560, swing, slate);
+    const fall = t > UNLOCK[i] ? (t-UNLOCK[i])**2*2600 : 0;
+    if (fall < 900 && swing < 0.05) place(x+80, 1290+fall, 1, fall*0.002, () => {
+      ink("M-20 -20 L-20 -46 Q0 -76 20 -46 L20 -20", 9, red);
+      ink("M-32 -22 L32 -22 L32 30 L-32 30 Z", 9, red, slate); dot(0, 0, 6, red);
+    });
+  }
+  ink("M-40 1562 L1120 1562", 10);
+
+  const grow = SPURTS.reduce((n, at) => n + 0.225*bounce(t, at), 0), size = 0.42+grow;
+  const hop = JUMPS.reduce((n, at) => n + 150*pulse(t, at, 0.4), 0), grab = during(t, 7.2, 8.0, 0.3), enter = ease(t, 9.9, 10.5);
+  const reach = JUMPS.some(at => t >= at && t < at+0.4) ? 1 : grab;
+  const keysX = lerp(540, 540+96*size, ease(t, KEYS, 7.95)), keysY = lerp(868, 1640-300*size, ease(t, KEYS, 7.95));
+  man(540, 1640 - hop - 78*enter, size*(1-0.4*enter), {
+    up: 0.9*(1-ease(t, 7.9, 8.1)), look: 0.2*idle(t, 3), blink: pulse(t, 1.2, 0.15) + pulse(t, 5.0, 0.15), worry: 0.7*during(t, 4.5, 5.4),
+    wide: 0.5*during(t, KEYS, 9.9), walk: enter > 0 && enter < 1 ? t*16 : null, hands: [[-62, -165], [lerp(72, 60, reach), lerp(-190, -560, reach)]]
+  });
+  if (t < UNLOCK[2]) {
+    if (t < KEYS) ink("M540 806 L540 826 q14 14 0 18", 8);
+    place(keysX, keysY, 1, 0.08*idle(t, 8), () => {
+      oval(0, 0, 24, 24, 8, red);
+      ink("M-10 22 L-20 72 l-14 -3 M-17 56 l-12 -3 M10 22 L18 74 l14 -3 M15 58 l12 -3", 7, red);
+    });
+  }
+}
+
+// Behind each door is another door, all the way down.
+function corridor(t) {
+  const p = OPENS.reduce((n, at) => n + ease(t, at+0.45, at+1.15), 0), zoom = 0.45;
+  const pop = bounce(t, THROUGH+0.1);
+  for (let i = 0; i < DOORS.length; i++) {
+    if (i > 0 && t < OPENS[i-1]) break;
+    const s = zoom**(i-p)*pop;
+    if (s > 2) continue;
+    c.save();
+    if (i > 0) {
+      // Only show this door past the edge of the one swinging open in front of it.
+      const edge = 540 + zoom**(i-1-p)*(-300+600*cos(1.95*ease(t, OPENS[i-1], OPENS[i-1]+0.4)));
+      c.beginPath(); c.rect(edge+6, 0, 2000, 1920); c.clip();
+    }
+    place(540, 1130, s, 0, () => {
+      const lines = DOORS[i], h = lines.length > 1 ? 82 : 96;
+      door(0, 450, 600, 900, i < OPENS.length ? ease(t, OPENS[i], OPENS[i]+0.4) : 0, slate, () => {
+        lines.forEach((line, n) => label(line, 0, -110+(n-(lines.length-1)/2)*150, { h, limit: 520, color: n === lines.length-1 ? red : white }));
+        dot(236, 300, 15, red);
+      });
+    });
+    c.restore();
+  }
+  const dread = ease(t, 15.9, 16.3);
+  const fear = ease(t, 13.1, 13.4);
+  man(150, 1690, 0.72, {
+    look: 0.7, up: 0.5, worry: 0.5*fear+0.45*dread, wide: 0.5*fear+0.3*dread, blink: pulse(t, 17.5, 0.16) + pulse(t, 18.3, 0.16),
+    hands: [[-62, -165], [lerp(64, 118, during(t, 12.3, 12.9)+during(t, 14.3, 14.9)), lerp(-165, -250, during(t, 12.3, 12.9)+during(t, 14.3, 14.9))]]
+  });
+}
+
+reel({
+  id: "how-growing-up-works", title: "How Growing Up Works", duration, coverAt: 17.2,
+  says: [
+    { start: 0.2, end: 2.6, lines: ["HOW GROWING UP", "WORKS."] },
+    { start: 4.9, end: 7.2, lines: ["JUST WAIT", "UNTIL YOU GROW."] },
+    { start: 10.9, end: 12.6, lines: ["BEHOLD", "FREEDOM."] },
+    { start: 16.4, end: duration+1, lines: ["ENJOY", "THE FREEDOM."] }
+  ],
+  events: [
+    { t: 1.25, sfx: "data_tick", gain: 0.5 },
+    ...JUMPS.flatMap(t => [{ t, sfx: "whoosh", gain: 0.4 }, { t: t+0.4, sfx: "click", gain: 0.8 }]),
+    ...SPURTS.map(t => ({ t, sfx: "pop", gain: 1 })), { t: KEYS, sfx: "chime", gain: 0.6 },
+    ...UNLOCK.map(t => ({ t, sfx: "shutter", gain: 0.8 })), ...UNLOCK.map(t => ({ t: t+0.33, sfx: "stamp", gain: 0.5 })),
+    { t: 9.2, sfx: "riser", gain: 0.7 }, ...steps(9.9, 10.5), { t: 10.3, sfx: "whoosh", gain: 0.8 }, { t: THROUGH+0.1, sfx: "stamp", gain: 0.9 },
+    ...OPENS.flatMap(t => [...range(4, i => ({ t: t+i*0.08, sfx: "keystroke", gain: 0.5 })), { t: t+0.45, sfx: "whoosh", gain: 0.6 }, { t: t+1.1, sfx: "sub_drop", gain: 0.9 }]),
+    { t: 17.55, sfx: "data_tick", gain: 0.8 }, { t: 18.35, sfx: "data_tick", gain: 0.8 }
+  ],
+  draw(t) {
+    if (t >= THROUGH) return corridor(t);
+    const z = 5.5**ease(t, 10.0, THROUGH)**1.4;
+    c.translate(540, 1330); c.scale(z, z); c.translate(-540, -1330);
+    wall(t);
+  }
+});
+</script>
+</body>
+</html>

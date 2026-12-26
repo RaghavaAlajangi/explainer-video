@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>You Wanted More Options</title>
+</head>
+<body>
+<script type="module">
+import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, grey, floorLine, clockFace, phone, pizza, hits, sin, cos, abs, max, min } from "/reels/story.js";
+
+function shop(x, y, s, color = white, sign = false) {
+  if (s <= 0.02) return;
+  place(x, y, s, 0, () => {
+    ink("M-130 0 L-130 -200 L130 -200 L130 0 Z", 10, color, slate); ink("M-150 -200 L-130 -270 L130 -270 L150 -200 Z M-90 -270 L-100 -200 M-44 -270 L-50 -200 M0 -270 L0 -200 M44 -270 L50 -200 M90 -270 L100 -200", 9, red, slate);
+    ink("M30 0 L30 -130 L96 -130 L96 0", 9, color); pizza(-50, -90, 46);
+    if (sign) { ink("M-104 -370 L104 -370 L104 -290 L-104 -290 Z", 9, color, slate); label("PIZZA", 0, -330, { h: 46, limit: 170 }); }
+  });
+}
+const table = (y = 1400) => { ink(`M160 ${y} L920 ${y} L920 ${y+32} L160 ${y+32} Z`, 12, white, slate); ink(`M220 ${y+32} L220 1592 M860 ${y+32} L860 1592`, 12); };
+// He fills up the wall behind him with research.
+function chart(i, x, y, k) {
+  if (k <= 0.02) return;
+  place(x, y, k, 0.05*sin(i*4), () => {
+    ink("M-110 -86 L110 -86 L110 86 L-110 86 Z", 8, i%2 ? red : white, slate);
+    if (i%4 === 0) range(5, n => ink(`M${-80+n*38} 64 L${-80+n*38} ${40-((n*37+i*13)%80)}`, 14, red));
+    if (i%4 === 1) range(4, n => { range(5, m => dot(-76+m*22, -50+n*34, m < 2+(n+i)%4 ? 8 : 3, m < 2+(n+i)%4 ? red : grey)); ink(`M44 ${-50+n*34} l44 0`, 6, grey); });
+    if (i%4 === 2) { ink("M-86 56 L-86 -60 M-86 56 L88 56", 6, grey); ink("M-80 30 L-40 -10 L-10 20 L30 -44 L60 0 L84 -30", 8, red); }
+    if (i%4 === 3) { pizza(-52, 0, 40); label("OR", 6, 0, { h: 26 }); pizza(62, 0, 40); }
+  });
+}
+
+story({
+  id: "too-many-pizzas", title: "You Wanted More Options",
+  cover: { scene: 4, u: 2.8, text: "YOU WANTED OPTIONS./*CHOOSE A PIZZA." },
+  scenes: [
+    { len: 3.2, text: "YOU WANTED OPTIONS./NOW YOU CAN'T/*CHOOSE A PIZZA.", sfx: hits(10, 0.4, 0.27, "data_tick", 0.5),
+      draw(u) {
+        floorLine();
+        range(15, i => pizza(140+(i%5)*200, 770+(i/5|0)*170+8*sin(u*4+i), 66));
+        man(540, 1650, 1, { look: 0.9*sin(u*5), up: 0.7+0.3*cos(u*4), worry: 0.8, wide: 0.6, hands: [[-66, -480], [66, -480]] });
+      } },
+    { len: 3.4, text: "ONE RESTAURANT./3 PIZZAS./*EASY.", sfx: [[0.3, "pop", 0.7], [0.5, "pop", 0.7], [0.7, "pop", 0.7], [1.6, "click", 1], [1.7, "chime", 0.8]],
+      draw(u) {
+        floorLine(); shop(760, 1590, 1.35, white, true);
+        const pick = ease(u, 1.3, 1.6);
+        range(3, i => pizza(140+i*175, 900-(i === 1 ? 36*pick : 0), (i === 1 ? 76+10*pick : 70)*bounce(u, 0.25+i*0.2)+0.01));
+        if (pick > 0.9) oval(315, 864, 108, 106, 9, red, "rgba(0,0,0,0)");
+        man(315, 1590, 1.05, { up: 0.6*(1-ease(u, 2, 2.2)), blink: 0.9*ease(u, 2, 2.2), hands: [[-62, -165], [lerp(62, 40, pick), lerp(-165, -530, pick)]] });
+      } },
+    { len: 2.8, text: "THEN YOU GET/*40 RESTAURANTS.", sfx: hits(20, 0.15, 0.1, "pop", 0.55),
+      draw(u) {
+        range(40, i => shop(108+(i%8)*123, 830+(i/8|0)*170, 0.4*bounce(u, 0.12+((i*17)%40)*0.045), i%3 ? white : grey));
+        man(540, 1840, 0.75, { up: 0.9, wide: 0.9, look: 0.8*sin(u*4) });
+      } },
+    { len: 2.8, text: "EACH ONE HAS/*30 PIZZAS.", sfx: [[0.2, "paper_flip", 0.9], ...hits(16, 0.4, 0.12, "keystroke", 0.5), [2.3, "stamp", 0.6]],
+      draw(u) {
+        floorLine(); const k = ease(u, 0.15, 2.2), h = lerp(80, 900, k);
+        ink(`M330 680 L1000 680 L1000 ${680+h} L330 ${680+h} Z`, 12, white, slate); oval(665, 680+h, 345, 18, 10);
+        c.save(); c.beginPath(); c.rect(336, 690, 658, h-20); c.clip();
+        range(30, i => { const x = 400+(i%5)*133, y = 758+(i/5|0)*140; pizza(x, y, 44); ink(`M${x-34} ${y+58} l68 0`, 6, grey); });
+        c.restore();
+        man(170, 1590, 0.95, { look: 0.8, up: lerp(0.8, -0.7, k), wide: 0.8*k, worry: 0.6*k });
+      } },
+    { len: 3.4, text: "SO YOU COMPARE PRICES,/REVIEWS/*AND TOPPINGS.", sfx: [...hits(12, 0.2, 0.2, "stamp", 0.35), ...hits(10, 0.6, 0.25, "marker", 0.4)],
+      draw(u) {
+        floorLine();
+        range(12, i => { const col = i%4, row = i/4|0; chart(i, 146+col*262, 760+row*205, bounce(u, 0.15+i*0.18)); });
+        c.save(); c.globalAlpha = ease(u, 1.6, 2.3); ink("M146 760 L670 965 L146 1170 L932 760 L408 1170 L932 1170 L408 760 L932 965", 4, red); c.restore();
+        man(540, 1680, 0.95, { worry: 0.4, wide: 0.9*ease(u, 1.5, 2.2), bags: 0.7*ease(u, 1.8, 2.6), look: 0.8*sin(u*8), hands: [[-130, -400], [130, -400-40*sin(u*9)]] });
+      } },
+    { len: 2.6, text: "40 MINUTES/*LATER…", sfx: hits(13, 0.2, 0.15, "data_tick", 0.6),
+      draw(u) {
+        floorLine(); clockFace(540, 880, 200, 8+0.67*ease(u, 0.1, 2.2), { w: 14 });
+        man(540, 1690, 1.05, { bags: 1, worry: 0.9, beard: 0.4*ease(u, 0.3, 2.2), blink: 0.35, up: -0.7, hands: [[-30, -250], [36, -250]] });
+        phone(540, 1420, 0.36, 0, () => range(6, i => pizza(i%2 ? 50 : -50, -150+(i/2|0)*140-((u*160)%140), 42)));
+      } },
+    { len: 2.6, text: "YOU CLOSE/*THE APP.", sfx: [[0.7, "marker", 0.6], [0.9, "whoosh", 0.8], [1.2, "pop", 0.8], [1.9, "data_tick", 0.6]],
+      draw(u) {
+        floorLine(); const k = ease(u, 0.7, 1.2);
+        man(290, 1590, 1.1, { look: 0.7*(1-ease(u, 1.3, 1.5)), bags: 1, worry: 0.6, blink: pulse(u, 1.87, 0.16), hands: [[-62, -165], [lerp(200, 90, k), lerp(-330-60*k, -165, ease(u, 1.2, 1.5))]] });
+        if (k < 1) phone(730, 1140-700*k*k, 1.45*(1-0.75*k), 0.3*k, () => range(15, i => pizza(-70+(i%3)*70, -170+(i/3|0)*84, 30)));
+      } },
+    { len: 3.2, text: "AND ORDER THE PIZZA/*YOU ALWAYS ORDER.", sfx: [[0.3, "chime", 0.8], ...hits(5, 0.9, 0.42, "keystroke", 0.9)],
+      draw(u) {
+        floorLine(); const eaten = 0.125*max(0, Math.floor((u-0.7)/0.42)), chew = u > 1 ? abs(sin(u*11)) : 0;
+        man(540, 1570, 1.2, { blink: 0.9*ease(u, 0.9, 1.1), mouth: u > 1 ? 0.1+0.3*chew : 0, up: -0.3, hands: [[-140, -190], [lerp(140, 50, 0.5-0.5*cos(max(0, u-0.7)*15)), lerp(-190, -300, 0.5-0.5*cos(max(0, u-0.7)*15))]] });
+        table(); pizza(540, 1376, 0.01); place(540, 1378, 1, 0, () => { c.scale(1, 0.34); pizza(0, 0, 170, min(0.75, eaten)); });
+      } },
+    { len: 4, text: "YOU DIDN'T NEED/MORE CHOICES./*YOU NEEDED DINNER.", sfx: [[0.7, "chime", 0.5], [2.4, "radar_ping", 0.8], [2.7, "radar_ping", 0.7], [3, "data_tick", 0.6]],
+      draw(u) {
+        floorLine();
+        man(540, 1570, 1.2, { blink: 0.9*(1-ease(u, 2.4, 2.5)), look: 0.8*ease(u, 2.5, 2.7), up: -0.5*ease(u, 2.5, 2.7), wide: 0.6*ease(u, 2.5, 2.7), worry: 0.7*ease(u, 3, 3.2), hands: [[-90, -230], [90, -230]] });
+        table(); place(540, 1378, 1, 0, () => { c.scale(1, 0.34); pizza(0, 0, 170, 0.92); });
+        // Dessert has 60 options.
+        phone(840, 1290, 0.42, 0.06*during(u, 2.4, 3)*sin(u*70), () => { if (u > 2.4) label("DESSERT?", 0, 0, { h: 44, color: red, limit: 200 }); });
+      } }
+  ]
+});
+</script>
+</body>
+</html>

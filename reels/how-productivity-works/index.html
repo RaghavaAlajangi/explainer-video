@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How "Productivity" Works</title>
+</head>
+<body>
+<script type="module">
+import { reel, man, label, range, during, bounce, steps, TAU, clamp, lerp, ease, pulse, place, ink, oval, dot, cup, slate, white, red, grey } from "/reels/reel.js";
+const { sin, cos, PI, min, floor } = Math;
+const duration = 16.5, idle = (t, n) => sin(TAU*n*t/duration);
+const TABS = [2.6, 4.9, 7.2, 9.5], END = 12.4;
+
+const icons = [
+  () => { ink("M-24 42 L-24 -40 L42 -54 L42 28", 9, red); oval(-40, 44, 18, 13, 8, red, red); oval(26, 30, 18, 13, 8, red, red); },
+  () => ink("M-66 10 L66 10 M-52 10 L-52 56 M52 10 L52 56 M-40 8 L-40 -30 L-8 -30 L-8 8 M12 8 L16 -44 M30 8 L46 -36", 9, red),
+  () => { oval(0, 2, 56, 54, 9, red); ink("M-16 -24 L30 2 L-16 28 Z", 8, red, red); },
+  () => ink("M-40 -52 L44 -52 L44 56 L-40 56 Z M-20 -52 L-20 56 M-54 -28 L-32 -28 M-54 2 L-32 2 M-54 32 L-32 32", 9, red)
+];
+
+function deskItem(i, x, y, t) {
+  if (i === 0) place(x, y, 0.95, 0, () => cup(0, 0, t*(8*TAU/duration)/2.4));
+  if (i === 1) place(x, y, 1, 0, () => { ink("M-22 -70 L-30 -122 M0 -70 L4 -134 M20 -70 L34 -116", 8); ink("M-36 -76 L36 -76 L30 0 L-30 0 Z", 9, white, slate); });
+  if (i === 2) place(x, y, 1, 0, () => { ink("M0 -60 Q-6 -110 -44 -124 M0 -60 Q2 -120 10 -150 M0 -60 Q20 -104 52 -112", 9); ink("M-40 -62 L40 -62 L28 0 L-28 0 Z", 9, white, slate); });
+}
+
+reel({
+  id: "how-productivity-works", title: 'How "Productivity" Works', duration, coverAt: 15,
+  says: [
+    { start: 0.2, end: 2.4, lines: ['HOW "PRODUCTIVITY"', "WORKS."] },
+    { start: 2.6, end: 4.7, lines: ["FIRST", "A PLAYLIST."] },
+    { start: 4.9, end: 7.0, lines: ["TIDY", "THE DESK."] },
+    { start: 7.2, end: 9.3, lines: ["LEARN", "TO FOCUS."] },
+    { start: 9.5, end: 11.8, lines: ["NEW", "NOTEBOOK."] },
+    { start: END, end: duration+1, lines: ["11 PM.", "EXHAUSTED."] }
+  ],
+  events: [
+    { t: 1.3, sfx: "data_tick", gain: 0.5 },
+    ...TABS.flatMap(t => [{ t, sfx: "click", gain: 0.7 }, { t: t+0.06, sfx: "pop", gain: 0.8 }]),
+    ...range(6, i => ({ t: 2.95+i*0.28, sfx: i % 2 ? "data_tick" : "keystroke", gain: 0.6 })),
+    ...range(3, i => ({ t: 5.3+i*0.5, sfx: "whoosh", gain: 0.5 })), ...range(3, i => ({ t: 5.66+i*0.5, sfx: "stamp", gain: 0.45 })),
+    { t: 7.9, sfx: "chime", gain: 0.5 }, { t: 8.5, sfx: "marker", gain: 0.6 }, { t: 8.8, sfx: "marker", gain: 0.6 },
+    { t: 10.0, sfx: "whoosh", gain: 0.5 }, { t: 10.25, sfx: "stamp", gain: 0.8 }, { t: 10.7, sfx: "paper_flip", gain: 0.8 },
+    ...range(8, i => ({ t: 11.3+i*0.12, sfx: "data_tick", gain: 0.5 })),
+    { t: 12.55, sfx: "sub_drop", gain: 0.9 }, { t: 12.72, sfx: "stamp", gain: 0.6 }, { t: 14.4, sfx: "data_tick", gain: 0.8 }, { t: 14.6, sfx: "data_tick", gain: 0.8 }
+  ],
+  draw(t) {
+    // Browser tabs open above him, one per distraction.
+    TABS.forEach((at, i) => {
+      const k = bounce(t, at);
+      if (k > 0.02) place(165+250*i, 722, k, 0, () => {
+        ink("M-108 -62 L-108 -92 L-24 -92 L-12 -62 L108 -62 L108 92 L-108 92 Z", 9, red, slate);
+        place(0, 14, 0.95, 0, icons[i]);
+      });
+    });
+    const hour = 9 + 14*ease(t, 2.6, 12.2), a = hour*TAU/12;
+    oval(932, 985, 82, 80, 10);
+    ink(`M932 985 L${932+40*sin(a)} ${985-40*cos(a)} M932 985 L${932+60*sin(a*12)} ${985-60*cos(a*12)}`, 8);
+
+    const jam = during(t, 2.8, 4.7), study = during(t, 7.4, 9.3), tired = ease(t, 12.45, 12.7);
+    const read = during(t, 10.3, 11.7);
+    man(660, 1560 + 4*idle(t, 5) + 118*tired, 1.25, {
+      tilt: 0.16*jam*sin(t*11) + 0.42*tired, look: -0.7*during(t, 1.5, 2.3) + 0.4*study - 0.7*read, up: 0.8*study - 0.4*read,
+      wide: 0.7*study, blink: Math.max(pulse(t, 1.26, 0.15), 0.9*jam, tired), worry: 0.7*tired, bags: tired,
+      hands: [[-120, -252-94*tired], [120, -252-94*tired]]
+    });
+    ink("M50 1250 L1030 1250 L1200 1760 L-120 1760 Z", 12, white, slate);
+
+    // The one thing that never moves. At the end it looks at him.
+    ink("M58 905 L432 900 L434 1252 L56 1252 Z", 12, white, slate);
+    ["THE", "ACTUAL", "WORK."].forEach((word, i) => label(word, 245, 1020+82*i, { h: 58, limit: 330 }));
+    const wake = ease(t, 14.3, 14.45)*(1-pulse(t, 14.52, 0.16));
+    if (t > 14.3) for (const s of [-1, 1]) oval(256+s*32, 946, 10, 17*wake+1, 0, white, white);
+
+    const slots = [470, 690, 900], k = clamp((t-5.3)/0.5, 0, 3), n = min(floor(k), 2), f = t < 5.3 ? 0 : ease(k-n, 0, 0.75);
+    // Three rounds of rearranging put everything back exactly where it was.
+    range(3, i => i).forEach(i => {
+      const from = slots[(i+n) % 3], to = slots[(i+n+1) % 3];
+      deskItem(i, lerp(from, to, f), 1480 - (to < from ? 170 : 60)*sin(PI*f), t);
+    });
+    range(4, i => ink(`M${110+5*(i%2)} ${1560-24*i} l200 0 l0 -20 l-200 0 Z`, 7, grey, slate));
+    if (t > 9.95) {
+      const fall = ease(t, 9.95, 10.25);
+      ink(`M106 ${lerp(700, 1464, fall)} l208 0 l0 -24 l-208 0 Z`, 9, red, slate);
+    }
+  }
+});
+</script>
+</body>
+</html>

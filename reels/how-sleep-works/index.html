@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Sleep Works</title>
+</head>
+<body>
+<script type="module">
+// 9:16 looping reel. SFX only. Drawing helpers live in reels/ink.js.
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { TAU, clamp, lerp } from "/core/runtime/motion.js";
+import { bind, paintGrain, ease, pulse, place, ink, oval, dot, marker, feature, slate, white, red, grey } from "/reels/ink.js";
+
+const DUR = 25.4, dark = "#1B1B1C";
+const says = [
+  { start: 0.2,  end: 2.4,  lines: ["HOW SLEEP", "WORKS."] },
+  { start: 2.7,  end: 4.7,  lines: ["CLOSE", "YOUR EYES."] },
+  { start: 7.0,  end: 8.8,  lines: ["THE BRAIN", "RESTS."] },
+  { start: 9.0,  end: 10.9, lines: ["IT SORTS", "MEMORIES."] },
+  { start: 14.5, end: 15.2, lines: ["", "AGAIN."] },
+  { start: 15.2, end: 16.8, lines: ["AND", "AGAIN."] },
+  { start: 17.0, end: 19.1, lines: ["8 HOURS", "LATER."] },
+  { start: 21.0, end: 23.2, lines: ["WAKE UP", "REFRESHED."] }
+];
+// Each showing of the memory: start and length in seconds.
+const showings = [[11.2, 2.7], [14.5, 0.68], [15.2, 0.68], [15.9, 0.68]];
+// Brain hops between resting spots (feet position).
+const RIM = [540, 739], FOLD = [215, 1140], PODIUM = [205, 1530], BROW = [540, 790];
+const hops = [
+  { start: 5.95, end: 6.3, from: RIM, to: FOLD, high: 150 }, { start: 6.55, end: 6.9, from: FOLD, to: PODIUM, high: 60 },
+  { start: 17.4, end: 17.7, from: PODIUM, to: FOLD, high: 60 }, { start: 17.9, end: 18.25, from: FOLD, to: BROW, high: 130 },
+  { start: 23.7, end: 24.0, from: BROW, to: RIM, high: 170 }
+];
+const RING = [19.5, 20.9], range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+const creak = t => range(4, i => ({ t: t + i*0.09, sfx: "keystroke", gain: 0.4 }));
+
+const events = [
+  { t: 3.3, sfx: "data_tick", gain: 0.6 }, ...creak(5.0), { t: 5.55, sfx: "pop", gain: 0.9 },
+  { t: 6.45, sfx: "shutter", gain: 0.7 }, ...hops.map(h => ({ t: h.end, sfx: "pop", gain: 0.7 })),
+  { t: 8.4, sfx: "whoosh", gain: 0.7 }, { t: 8.62, sfx: "stamp", gain: 0.8 },
+  { t: 9.6, sfx: "shutter", gain: 0.9 }, { t: 9.95, sfx: "data_tick", gain: 0.6 }, { t: 10.5, sfx: "data_tick", gain: 0.6 },
+  ...showings.flatMap(([start, len], i) => [
+    { t: start, sfx: "shutter", gain: 0.7 },
+    ...(i ? [] : range(9, k => ({ t: start + len*(0.05+k*0.075), sfx: "click", gain: 0.3 }))),
+    { t: start + len*0.38, sfx: "marker", gain: 0.6 },
+    { t: start + len*0.72, sfx: "chime", gain: i ? 0.4 : 0.6 },
+    { t: start + len*0.86, sfx: i ? "glitch" : "sub_drop", gain: 0.8 }
+  ]),
+  { t: 16.9, sfx: "whoosh", gain: 0.6 }, { t: 18.5, sfx: "paper_flip", gain: 0.5 }, { t: 19.35, sfx: "stamp", gain: 0.8 },
+  ...range(14, i => ({ t: RING[0] + i*0.1, sfx: "radar_ping", gain: 0.6, pan: i % 2 ? 0.4 : -0.4 })),
+  { t: 22.0, sfx: "data_tick", gain: 0.8 }, { t: 22.5, sfx: "data_tick", gain: 0.8 },
+  ...creak(23.35), { t: 24.33, sfx: "stamp", gain: 0.9 }, { t: 24.4, sfx: "whoosh", gain: 0.5 }
+].sort((a, b) => a.t - b.t);
+
+const captions = says.map(({ start, end, lines }) => ({ start, end, text: lines.join(" ").trim() }));
+const stage = new ExplainerStage({
+  id: "how-sleep-works", title: "How Sleep Works", fps: 30, duration: DUR, bg: slate, captions,
+  chapters: captions.map(({ start, end, text }) => ({ start, end, title: text })), events
+});
+stage.meta.bgm = "none";
+bind(stage.ctx);
+const c = stage.ctx;
+const { cos, sin, PI } = Math;
+const cover = new URLSearchParams(window.location.search).get("cover") === "1";
+
+// Whole cycles per loop, so the last frame meets the first.
+const idle = (t, cycles) => sin(TAU*cycles*t/DUR);
+const during = (t, a, b, fade = 0.12) => ease(t, a, a+fade) - ease(t, b-fade, b);
+
+function brain(x, y, { awake = 1, squash = 0, point = 0, tilt = 0 }) {
+  place(x, y, 1, tilt, () => {
+    c.scale(1+0.16*squash, 1-0.16*squash);
+    ink(awake > 0.5 ? "M-26 -26 L-32 0 L-46 0 M26 -26 L32 0 L46 0" : "M-26 -20 L-48 -6 M26 -20 L48 -6", 8, red);
+    if (point > 0) ink(`M58 -62 L${lerp(70, 104, point)} ${lerp(-40, -96, point)} L${lerp(74, 172, point)} ${lerp(-30, -152, point)}`, 8, red);
+    ink("M0 -22 C-34 -12 -76 -24 -72 -56 C-94 -84 -66 -116 -42 -112 C-28 -134 -6 -132 0 -122 C8 -134 32 -134 42 -112 C68 -116 94 -84 72 -56 C76 -24 34 -12 0 -22 Z", 9, red, slate);
+    ink("M0 -120 Q-7 -106 1 -94 M-54 -92 q14 -10 24 2 M54 -92 q-14 -10 -24 2 M-60 -44 q9 -8 16 0 M60 -44 q-9 -8 -16 0", 6, red);
+    for (const s of [-1, 1]) {
+      if (awake > 0.5) dot(s*20, -64, 10, white);
+      else ink(`M${s*20-10} -62 q10 8 20 0`, 6);
+    }
+  });
+}
+
+function walker(x, stride, arm, color) {
+  const step = 13*sin(stride);
+  // arm: 0 down, 1 raised and waving, 2 pretending to scratch the head
+  const hand = arm <= 1 ? [lerp(24, 46, arm), lerp(-52, -128, arm)] : [lerp(46, 20, arm-1), lerp(-128, -136, arm-1)];
+  ink(`M${x} -92 L${x} -42 L${x-14-step} 0 M${x} -42 L${x+14+step} 0 M${x} -82 L${x-24} -52 M${x} -82 L${x+34} ${lerp(-66, -94, clamp(arm))} L${x+hand[0]} ${hand[1]}`, 7, color);
+  oval(x, -117, 25, 25, 7, color, dark);
+}
+
+// He waves back at someone who was waving at the person behind him.
+function memory(p) {
+  const shake = 0.16*sin(p*60), shame = ease(p, 0.76, 0.86);
+  const friend = lerp(330, 130, ease(p, 0.05, 0.3)), third = lerp(-340, 62, ease(p, 0.42, 0.72));
+  const greet = during(p, 0.2, 0.8, 0.06);
+  const reply = ease(p, 0.32, 0.4) + shame;
+  walker(-105, 0, reply <= 1 ? clamp(reply + (reply > 0.9 && !shame ? shake-0.16 : 0)) : reply, shame > 0.5 ? red : white);
+  walker(friend, p < 0.3 ? p*70 : 0, clamp(greet*(0.84+shake)), grey);
+  if (p > 0.42) walker(third, p < 0.72 ? p*70 : 0, 0.55*ease(p, 0.68, 0.74), grey);
+}
+
+function screen(t) {
+  const up = ease(t, 8.4, 8.62) - ease(t, 16.85, 17.05);
+  if (up <= 0) return;
+  place(620, 1560, 1, 0, () => {
+    c.scale(1, up);
+    ink("M-120 44 L-90 0 M120 44 L90 0", 10);
+    const frame = new Path2D("M-272 -330 Q0 -338 274 -329 L271 0 Q0 5 -274 -2 Z");
+    ink(frame, 11, white, dark);
+    c.clip(frame);
+    if (t >= 11.2) {
+      const [start, len] = showings.findLast(([s]) => t >= s);
+      ink("M-300 -50 L300 -50", 5, grey);
+      place(0, -50, 1.35, 0, () => memory(clamp((t-start)/len)));
+    }
+  });
+}
+
+function clock(t) {
+  const inn = ease(t, 19.05, 19.35), out = ease(t, 24.4, 24.8);
+  if (inn <= 0 || out >= 1) return;
+  const ring = during(t, ...RING, 0.05);
+  place(lerp(1200, 790, inn) + 420*out + 7*ring*sin(t*90), 1400 - 170*sin(PI*inn) - 16*ring*Math.abs(sin(t*31)), 1.25, 0.13*ring*sin(t*70), () => {
+    ink("M-34 56 L-50 82 M34 56 L50 82 M-50 -58 Q-70 -92 -28 -84 Z M50 -58 Q70 -92 28 -84 Z", 9, white, slate);
+    oval(0, 0, 70, 68, 10);
+    ink("M0 2 L0 -44 M0 2 L-20 28", 8);
+    if (ring > 0.5) for (const s of [-1, 1]) ink(`M${s*92} -40 q${s*20} 32 0 66 M${s*116} -56 q${s*30} 46 0 98`, 7, red);
+  });
+}
+
+function sleeper(t, drawBrain) {
+  const lid = during(t, 5.0, 6.45, 0.3) + during(t, 23.35, 24.33, 0.22);
+  const y = 850 + 5*idle(t, 9);
+  place(540 + 6*during(t, ...RING)*sin(t*60), y, 0.85, 0, () => {
+    const cut = -130, hinge = 236;
+    if (lid > 0) {
+      place(hinge, cut, 1, 1.75*lid, () => {
+        c.translate(-hinge, -cut);
+        c.save();
+        c.beginPath(); c.rect(-320, -320, 640, 320+cut); c.clip();
+        oval(0, 0, 270, 268, 15);
+        c.restore();
+        ink(`M${-hinge} ${cut} Q0 ${cut+26} ${hinge} ${cut}`, 12);
+      });
+      oval(0, cut, hinge, 24, 11, white, dark);
+      place(0, 0, 1/0.85, 0, () => { c.translate(-540, -y); drawBrain(); });
+      c.save();
+      c.beginPath(); c.rect(-320, cut+3, 640, 460); c.clip();
+      oval(0, 0, 270, 268, 15);
+      c.restore();
+      ink(`M${-hinge} ${cut} Q0 ${cut+44} ${hinge} ${cut}`, 11);
+    } else oval(0, 0, 270, 268, 15);
+
+    const reset = ease(t, 24.5, 24.8);
+    const shut = ease(t, 3.25, 3.4), wideL = ease(t, 9.9, 10.0), wideR = ease(t, 10.45, 10.55);
+    const horror = ease(t, 12.9, 13.3)*(1-reset), tired = ease(t, 16.9, 18)*(1-reset);
+    const watch = during(t, 9.9, 17, 0.2);
+    for (const side of [-1, 1]) {
+      const open = side < 0 ? wideL : wideR;
+      const twitch = side > 0 ? pulse(t, 21.98, 0.14) + pulse(t, 22.48, 0.14) : 0;
+      const blink = clamp(Math.max(shut-open, twitch) + pulse(t, 1.3, 0.15));
+      feature("eye", side, side*95, 55, { blink, size: 1 + 0.3*horror, look: 0.5*watch, up: -1.1*watch });
+      feature("brow", side, side*108, -8 - 14*open*(1-reset), { worry: 0.7*open*(1-reset) });
+      if (tired > 0) {
+        c.save(); c.globalAlpha *= tired;
+        ink(`M${side*95-32} 112 q32 22 64 0 M${side*95-24} 130 q24 16 48 0`, 8, red);
+        c.restore();
+      }
+    }
+    feature("mouth", 0, 0, 166, { worry: 0.95*wideL*(1-reset) });
+  });
+}
+
+function world(t) {
+  // Seen from above: pillow, sleeper, blanket, then whatever is standing on it.
+  ink("M196 640 Q540 606 884 640 Q914 860 890 1150 L190 1150 Q166 860 196 640 Z", 11, grey);
+  const hop = hops.findLast(h => t >= h.start) ?? { start: 0, end: 0, from: RIM, to: RIM, high: 0 };
+  const u = hop.end ? clamp((t-hop.start)/(hop.end-hop.start)) : 1;
+  const sink = 170*(1-ease(t, 5.4, 5.65) + ease(t, 24.05, 24.22));
+  const bx = lerp(hop.from[0], hop.to[0], u), by = lerp(hop.from[1], hop.to[1], u) - hop.high*sin(PI*u) + sink;
+  const asleep = during(t, 18.5, 23.3, 0.05);
+  const look = {
+    awake: 1-asleep, point: during(t, 9.0, 16.9, 0.2), tilt: 0.1*asleep,
+    squash: pulse(t, hop.end, 0.2)*(hop.end ? 1 : 0) + 0.35*asleep*sin(t*3)
+  };
+  const drawBrain = () => brain(bx, by, look);
+  const inHead = t < 5.95 || t >= 23.85;
+  sleeper(t, () => { if (inHead) drawBrain(); });
+
+  ink("M70 2000 L78 1160 Q90 1132 140 1138 Q540 1108 940 1138 Q992 1132 1002 1160 L1010 2000", 13, white, slate);
+  ink("M80 1226 Q540 1190 1000 1226", 6, grey);
+  for (const s of [-1, 1]) {
+    oval(540+s*255, 1134, 40, 30, 12);
+    ink(`M${540+s*255-12} 1140 l1 18 M${540+s*255+10} 1140 l1 18`, 6);
+  }
+  screen(t);
+  clock(t);
+  if (!inHead) drawBrain();
+}
+
+const title = (st, [first, last], age) => {
+  if (first) marker(st, first, 540, 322, 860, 122, white, age);
+  marker(st, last, 540, 486, 860, 146, red, age-(first ? 0.25 : 0));
+};
+
+// The reel is 9:16 only. Other aspects get the portrait frame centered.
+stage.start((t, st) => {
+  c.save();
+  c.lineJoin = c.lineCap = "round";
+  c.fillStyle = slate;
+  c.fillRect(0, 0, st.W, st.H);
+  const fit = Math.min(st.W/1080, st.H/1920);
+  c.translate((st.W-1080*fit)/2, (st.H-1920*fit)/2);
+  c.scale(fit, fit);
+  // ?cover=1: still for the Instagram cover, inside the 3:4 grid crop (y 240-1680).
+  if (cover) {
+    world(13.75);
+    title(st, says[0].lines, 9);
+  } else {
+    const push = 1 + 0.28*during(t, 10.9, 14.3, 0.45);
+    c.save();
+    c.translate(389, 1230); c.scale(push, push); c.translate(-389, -1230);
+    world(t);
+    if (t > 9.6 && t < 11.0) marker(st, "2014.", 620, 1395, 420, 120, white, t-9.6);
+    c.restore();
+    const say = says.find(s => t >= s.start && t < s.end);
+    if (say) {
+      c.globalAlpha = 1-ease(t, say.end-0.12, say.end);
+      title(st, say.lines, t-say.start);
+    }
+  }
+  c.restore();
+  paintGrain(st);
+});
+</script>
+</body>
+</html>

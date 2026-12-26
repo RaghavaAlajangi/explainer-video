@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Subscription You Forgot</title>
+</head>
+<body>
+<script type="module">
+import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, grey, floorLine, phone, coin, icon, confetti, hits, sin, cos, abs, max } from "/reels/story.js";
+
+const GRID = range(9, i => [560+(i%3)*165, 790+(i/3|0)*170]);
+// Nobody remembers signing up with this one.
+function company(x, y, s, o = {}) {
+  man(x, y, s, { color: red, blink: 0.3, ...o });
+  place(x, y-470*s, s, 0, () => ink("M-120 0 Q0 -26 120 0 M-74 -10 L-66 -112 Q0 -128 66 -112 L74 -10", 12, red, slate));
+}
+
+function desk(u, shown, from = shown, o = {}) {
+  floorLine();
+  man(230, 1590, 1.15, { look: 0.7, hands: [[-62, -165], [96, -250-30*pulse(u, 0.35, 0.25)]], ...o });
+  GRID.forEach(([x, y], i) => { if (i < shown) icon(i, x, y, i < from ? 1 : bounce(u, 0.4+0.22*(i-from))); });
+}
+
+story({
+  id: "forgotten-subscription", title: "The Subscription You Forgot",
+  cover: { scene: 6, u: 2.4, text: "YOU'RE PAYING RENT/TO COMPANIES YOU/*DON'T REMEMBER." },
+  scenes: [
+    { len: 3.4, text: "YOU MIGHT BE PAYING/RENT TO COMPANIES/*YOU DON'T REMEMBER.", sfx: hits(9, 0.3, 0.33, "chime", 0.3),
+      draw(u) {
+        floorLine();
+        [[150, 760], [930, 760], [130, 1130], [950, 1130]].forEach(([x, y], i) => {
+          icon([0, 2, 5, 8][i], x, y);
+          range(3, k => { const f = (((u*0.55+k/3+i*0.13) % 1)+1) % 1; coin(lerp(540, x, f), lerp(1430, y, f)-120*sin(f*Math.PI), 24*(1-0.5*f)); });
+        });
+        man(540, 1590, 1.2, { blink: pulse(u, 1.2, 0.15), look: 0.5*sin(u*2), hands: [[-62, -165], [62, -165]] });
+      } },
+    { len: 2.8, text: "YOU SUBSCRIBE/*TO ONE.", sfx: [[0.9, "click", 1], [0.95, "pop", 0.8], [1.2, "chime", 0.6]],
+      draw(u) {
+        floorLine();
+        const press = pulse(u, 0.85, 0.2);
+        man(250, 1590, 1.15, { look: 0.7, hands: [[-62, -165], [lerp(62, 180, ease(u, 0.4, 0.85)), lerp(-165, -262, ease(u, 0.4, 0.85))]] });
+        phone(720, 1130, 1.7, 0, () => {
+          icon(0, 0, -70, 1.15);
+          place(0, 105, 1-0.08*press, 0, () => { ink("M-92 -34 L92 -34 L92 34 L-92 34 Z", 7, red, u > 0.9 ? red : slate); label(u > 0.9 ? "DONE" : "SUBSCRIBE", 0, 0, { h: 28, limit: 160 }); });
+        });
+      } },
+    { len: 2.4, text: "THEN ANOTHER./*AND ANOTHER.", sfx: [[0.4, "pop", 0.8], [0.62, "pop", 0.8], [0.35, "click", 0.7], [0.6, "click", 0.7]], draw: u => desk(u, 3, 1) },
+    { len: 2.8, text: "ONE FOR MUSIC./ONE FOR STORAGE./*ONE FOR SOMETHING.", cont: true, sfx: hits(5, 0.4, 0.22, "pop", 0.8), draw: u => desk(u, 8, 3) },
+    { len: 3, text: "ONE FROM A/*FREE TRIAL.", sfx: [[0.9, "click", 1], [1, "chime", 0.9], [1.2, "chime", 0.7], [1.5, "pop", 0.8]],
+      draw(u) {
+        floorLine();
+        const hit = ease(u, 0.88, 0.95);
+        man(300, 1590-30*abs(sin(max(0, u-1)*9))*during(u, 1, 2.6), 1.15, { look: 0.7, wide: 0.5, blink: 0.9*during(u, 1, 2.6), hands: [[-80, -165-240*hit], [lerp(80, 150, ease(u, 0.5, 0.88)), lerp(-200, -300, ease(u, 0.5, 0.88))]] });
+        place(720, 1130, 1-0.08*pulse(u, 0.85, 0.2), 0, () => {
+          ink("M-240 -110 L240 -116 L244 108 L-238 114 Z", 13, red, hit > 0.5 ? red : slate);
+          label("FREE", 0, 0, { h: 130, limit: 420 });
+        });
+        if (hit > 0.5) label("FOR NOW", 720, 1300, { h: 34, color: grey, age: u-1.5 });
+      } },
+    { len: 2.6, text: "3 MONTHS/*LATER…", sfx: hits(12, 0.3, 0.14, "paper_flip", 0.6),
+      draw(u) {
+        ink("M250 760 L830 760 L830 1440 L250 1440 Z M250 890 L830 890", 13, white, slate);
+        for (const x of [370, 540, 710]) ink(`M${x} 720 L${x} 800`, 13, red);
+        range(20, i => ink(`M${296+(i%5)*110} ${940+(i/5|0)*118} l60 0 l0 60 l-60 0 Z`, 6, grey));
+        range(12, i => {
+          const f = (u-0.3-i*0.14)/0.5;
+          if (f > 0 && f < 1) place(540+900*f*f, 890+120*f, 1-0.3*f, 0.5*f, () => ink("M-280 0 L280 0 L280 540 L-280 540 Z", 10, white, slate));
+        });
+      } },
+    { len: 3.6, text: "THE COMPANY REMEMBERS/YOU. YOU DON'T/*REMEMBER THEM.", sfx: [[0.4, "marker", 0.6], ...hits(5, 1.1, 0.48, "chime", 0.45), ...hits(5, 1.3, 0.48, "click", 0.7)],
+      draw(u) {
+        floorLine();
+        man(330, 1590, 1.1, { look: -0.8, blink: pulse(u, 1.6, 0.15), hands: [[-62, -165], [62, -165]] });
+        const f = max(0, (u-0.9)/0.48) % 1, reach = u < 0.9 ? ease(u, 0.3, 0.9) : 0.5+0.5*cos(f*Math.PI*2);
+        const hx = lerp(700, 420, reach), hy = lerp(1330, 1390, reach);
+        company(860, 1590, 1.1, { look: -0.7, hands: [[(hx-860)/1.1, (hy-1590)/1.1], [62, -165]], blink: 0.4 });
+        if (u > 0.9 && f > 0.05 && f < 0.6) coin(hx, hy-30, 26);
+        ink("M900 1592 L890 1470 L1040 1470 L1030 1592 Z", 10, red, slate);
+        range(Math.min(8, Math.floor(max(0, u-0.9)/0.48)), i => coin(920+(i%4)*32, 1462-(i/4|0)*28, 20));
+      } },
+    { len: 2.8, text: "YOU CANCEL/*EVERYTHING.", sfx: [...hits(8, 0.4, 0.14, "pop", 0.8), [1.6, "chime", 0.8], [1.8, "chime", 0.7]],
+      draw(u) {
+        const joy = during(u, 1.6, 3);
+        floorLine(); if (joy > 0.1) confetti(u);
+        man(lerp(230, 400, ease(u, 1.5, 1.8)), 1590-40*joy*abs(sin(u*8)), 1.15, { look: 0.7*(1-joy), blink: 0.9*joy, hands: [[-62-20*joy, -165-300*joy], [lerp(96, 84, joy), lerp(-280, -465, joy)]] });
+        GRID.slice(0, 8).forEach(([x, y], i) => icon(i, x, y, 1-ease(u, 0.38+0.14*i, 0.5+0.14*i)));
+      } },
+    { len: 3.2, text: "EXCEPT THE ONE/*YOU FORGOT.", cont: true, sfx: [[0.6, "data_tick", 0.8], [1.1, "data_tick", 0.8], [1.9, "chime", 0.35], [2.4, "chime", 0.35]],
+      draw(u) {
+        floorLine();
+        man(400, 1590, 1.15, { blink: 0.9*(1-ease(u, 0.3, 0.4))+pulse(u, 1.4, 0.15), look: -0.5, hands: [[-82, -165-300*(1-ease(u, 0.2, 0.5))], [84, -165-300*(1-ease(u, 0.2, 0.5))]] });
+        const peek = ease(u, 0.5, 0.8);
+        place(lerp(560, 700, peek), 1528, 0.95, 0.06*sin(u*6), () => { ink("M-26 62 L-30 78 M26 62 L30 78", 8, red); icon(8, 0, 0, 1); });
+        if (u > 1.7) { const f = ((u-1.7)/0.55) % 1; coin(lerp(470, 690, f), 1420-120*sin(f*Math.PI), 24); }
+      } },
+    { len: 4.4, text: "SOMEWHERE A COMPANY/EARNS MONEY FROM/WHO YOU WERE/*6 MONTHS AGO.", sfx: [...hits(8, 0.4, 0.45, "chime", 0.3), [3.4, "data_tick", 0.7]],
+      draw(u) {
+        floorLine();
+        // It keeps a portrait of its favourite customer.
+        ink("M130 730 L470 730 L470 1130 L130 1130 Z", 14, red, dark);
+        c.save(); c.beginPath(); c.rect(138, 738, 324, 384); c.clip(); man(300, 1420, 1.15, { blink: 0.9, hands: [[-62, -165], [62, -165]] }); c.restore();
+        company(690, 1590, 1.2, { look: -0.6, up: 0.4, blink: 0.35+0.6*pulse(u, 3.35, 0.2), hands: [[-110, -200], [96, -260]] });
+        range(18, i => { if (u > 0.2+i*0.15) coin(150+(i%6)*66+((i/6|0)%2)*30, 1560-(i/6|0)*54, 28); });
+      } }
+  ]
+});
+</script>
+</body>
+</html>

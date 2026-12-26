@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Meetings Work</title>
+</head>
+<body>
+<script type="module">
+// 9:16 looping reel. SFX only. Drawing helpers live in reels/ink.js.
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { TAU, clamp, lerp } from "/core/runtime/motion.js";
+import { bind, paintGrain, ease, pulse, place, ink, oval, marker, feature, cup, slate, white, red, grey } from "/reels/ink.js";
+
+const DUR = 23, dark = "#1B1B1C";
+const says = [
+  { start: 0.2,  end: 2.4,  lines: ["HOW MEETINGS", "WORK."] },
+  { start: 2.7,  end: 4.8,  lines: ["SOMEONE", "TALKS."] },
+  { start: 5.0,  end: 7.2,  lines: ["EVERYONE", "AGREES."] },
+  { start: 7.5,  end: 8.9,  lines: ["ANY", "QUESTIONS?"] },
+  { start: 11.8, end: 14.7, lines: ["TIME", "PASSES."] },
+  { start: 15.0, end: 17.2, lines: ["FINALLY", "A DECISION."] },
+  { start: 17.7, end: 20.1, lines: ["ANOTHER", "MEETING."] }
+];
+const NODS = [5.3, 5.7, 6.1, 6.5, 12.0, 12.45, 12.9, 13.7, 14.15, 18.7, 19.1];
+const FALL = 6.85, TALK = [[2.9, 8.9], [11.4, 14.8]], SKULL = { boss: 13.1, kevin: 13.5 };
+const CARD = { x: 540, y: 1440 };
+// The full frame fits on the calendar page at this scale, which closes the loop.
+const NEST = 0.2;
+const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+
+const events = [
+  { t: 1.3, sfx: "data_tick", gain: 0.5 },
+  // Meeting-speak: an uneven mumble that never quite lands.
+  ...TALK.flatMap(([a, b]) => range(Math.floor((b-a)/0.17), i => (
+    { t: a + i*0.17 + 0.03*(i % 3), sfx: i % 5 === 2 ? "marker" : "keystroke", gain: 0.3 + 0.08*(i % 4), pan: -0.5 }))),
+  ...NODS.map(t => ({ t: t+0.12, sfx: "click", gain: 0.75 })),
+  { t: FALL, sfx: "shutter", gain: 0.9 }, { t: 7.12, sfx: "stamp", gain: 1 }, { t: 7.38, sfx: "stamp", gain: 0.5 }, { t: 7.55, sfx: "click", gain: 0.6 },
+  { t: 9.0, sfx: "whoosh", gain: 0.6 }, { t: 9.3, sfx: "sub_drop", gain: 0.8 }, { t: 10.4, sfx: "data_tick", gain: 0.7 }, { t: 10.95, sfx: "marker", gain: 0.4 },
+  ...range(22, i => ({ t: 11.9 + 2.8*(1-(1-i/22)**1.5), sfx: "data_tick", gain: 0.45 })),
+  { t: SKULL.boss, sfx: "pop", gain: 0.9 }, { t: SKULL.kevin, sfx: "pop", gain: 0.9 },
+  { t: 15.35, sfx: "riser", gain: 0.7 }, { t: 16.15, sfx: "riser", gain: 0.9 }, { t: 17.0, sfx: "stamp", gain: 1 },
+  { t: 17.5, sfx: "paper_flip", gain: 0.9 }, { t: 17.75, sfx: "chime", gain: 0.6 },
+  { t: 20.3, sfx: "whoosh", gain: 0.6 }, { t: 21.3, sfx: "riser", gain: 0.6 }
+].sort((a, b) => a.t - b.t);
+
+const captions = says.map(({ start, end, lines }) => ({ start, end, text: lines.join(" ") }));
+const stage = new ExplainerStage({
+  id: "how-meetings-work", title: "How Meetings Work", fps: 30, duration: DUR, bg: slate, captions,
+  chapters: captions.map(({ start, end, text }) => ({ start, end, title: text })), events
+});
+stage.meta.bgm = "none";
+bind(stage.ctx);
+const c = stage.ctx;
+const { cos, sin, PI, abs } = Math;
+const cover = new URLSearchParams(window.location.search).get("cover") === "1";
+
+// Whole cycles per loop, so the last frame meets the first.
+const idle = (t, cycles, phase = 0) => sin(TAU*cycles*t/DUR + phase);
+const during = (t, a, b, fade = 0.12) => ease(t, a, a+fade) - ease(t, b-fade, b);
+const talking = t => TALK.some(([a, b]) => t >= a && t < b);
+
+function head(x, y, { nod = 0, look = 0, up = 0, blink = 0, worry = 0, mouth = 0, skull = false, beard = 0, angle = 0, size = 1 }) {
+  place(x, y + 16*nod, 0.46, angle, () => {
+    if (skull) {
+      // Loose jaw first, so the cranium overlaps it.
+      ink(`M-120 ${150+mouth*50} L-104 ${268+mouth*50} Q0 ${300+mouth*50} 104 ${268+mouth*50} L120 ${150+mouth*50}`, 22, white, slate);
+      ink("M-150 170 C-300 90 -290 -262 0 -262 C290 -262 300 90 150 170 L132 214 L-132 214 Z", 22, white, slate);
+      for (const s of [-1, 1]) oval(s*100+look*20, 20+nod*34-up*16, 58, 66, 14, white, dark);
+      ink(`M0 ${92+nod*30} l-22 38 l44 0 Z`, 10, white, dark);
+      ink("M-66 172 L-66 212 M-22 172 L-22 212 M22 172 L22 212 M66 172 L66 212", 12);
+      return;
+    }
+    oval(0, 0, 262, 260, 22);
+    const fx = look*62, fy = nod*62 - up*30;
+    if (beard > 0) {
+      const l = beard*640, sway = 16*sin(l*0.01);
+      ink(`M-196 104 C-214 ${210+l*0.4} -90 ${200+l*0.8} ${sway} ${250+l} C90 ${200+l*0.8} 214 ${210+l*0.4} 196 104 Q96 60 0 110 Q-96 60 -196 104 Z`, 18, white, slate);
+      ink(`M-90 200 Q-70 ${220+l*0.4} -30 ${210+l*0.75} M60 210 Q56 ${220+l*0.3} 26 ${210+l*0.6}`, 10, grey);
+    }
+    for (const side of [-1, 1]) {
+      feature("eye", side, fx + side*92, fy + 30, { size: 1.35*size, blink });
+      feature("brow", side, fx + side*104, fy - 46 - 22*(size-1)*2, { size: 1.3, worry });
+    }
+    if (mouth > 0) oval(fx, fy + 146, 44, 12 + 44*mouth, 16, white, dark);
+    else feature("mouth", 0, fx, fy + 148, { size: 1.35, worry });
+  });
+}
+
+function body(x, tie = false) {
+  ink(`M${x-138} 1230 C${x-140} 1060 ${x-90} 1030 ${x-32} 1022 L${x-28} 962 L${x+28} 962 L${x+32} 1022 C${x+90} 1030 ${x+140} 1060 ${x+138} 1230`, 11, white, slate);
+  oval(x, 962, 28, 7, 7, white, dark);
+  if (tie) ink(`M${x-14} 1030 L${x+14} 1030 L${x+8} 1052 L${x+22} 1140 L${x} 1166 L${x-22} 1140 L${x-8} 1052 Z`, 7, white, slate);
+}
+
+function clock(t) {
+  const spin = 14*ease(t, 11.8, 14.7)*PI;
+  oval(540, 652, 44, 43, 8);
+  for (const [a, l] of [[spin*2, 30], [spin/3 + 2.2, 19]]) ink(`M540 652 L${540+l*sin(a)} ${652-l*cos(a)}`, 6);
+}
+
+// Everything said so far: one endless line, coiling outward on the table.
+const knot = range(720, i => {
+  const r = 0.35 + 0.65*Math.sqrt(i/720);
+  return [330*r*sin(i*0.213 + 1.8*sin(i*0.031)), 150*r*cos(i*0.171 + 2.1*sin(i*0.023))];
+});
+function speech(t, mouth) {
+  const said = 0.6*ease(t, 2.9, 8.9) + 0.4*ease(t, 11.4, 14.8), n = Math.floor(said*knot.length);
+  const crush = ease(t, 15.4, 17.0);
+  if (n < 2 || crush >= 1) return;
+  const shake = 9*during(t, 15.2, 17.0, 0.4);
+  place(CARD.x + shake*sin(t*71), CARD.y + shake*cos(t*83), 1, 0, () => {
+    c.scale(1-0.8*crush, 1+0.1*crush);
+    ink("M" + knot.slice(0, n).map(p => p.join(" ")).join(" L"), 6, red);
+  });
+  if (talking(t)) {
+    const [kx, ky] = knot[n-1];
+    ink(`M${mouth[0]} ${mouth[1]} C${mouth[0]+90+14*sin(t*17)} ${mouth[1]+30} ${mouth[0]+40} 1240 ${CARD.x+kx} ${CARD.y+ky}`, 6, red);
+  }
+}
+
+function invite(t) {
+  if (t < 16.95) return;
+  const pop = 1 + 0.16*pulse(t, 16.95, 0.25), w = 240, h = 408;
+  place(CARD.x, CARD.y, pop, 0, () => {
+    const page = new Path2D(); page.rect(-w/2, -h/2, w, h);
+    ink(page, 0, white, slate);
+    if (t > 17.5) {
+      c.save();
+      c.clip(page);
+      place(0, 0, NEST, 0, () => { c.translate(-540, -960); world(t-DUR); });
+      c.restore();
+    }
+    ink(page, 10, red);
+    // The blank cover sheet flips up over the rings.
+    const flip = ease(t, 17.45, 17.75);
+    if (flip < 1) {
+      place(0, -h/2, 1, 0, () => { c.scale(1, 1-flip); ink(`M${-w/2} 0 L${w/2} 0 L${w/2} ${h} L${-w/2} ${h} Z`, 10, red, slate); });
+    }
+    for (const x of [-70, 0, 70]) ink(`M${x} ${-h/2} L${x} ${-h/2-34}`, 11, red);
+  });
+}
+
+function world(t) {
+  const nod = NODS.reduce((n, at) => n + pulse(t, at, 0.3), 0);
+  const stare = during(t, 9.2, 11.4), jaw = talking(t) ? 0.25 + 0.75*abs(sin(t*13) * cos(t*4.3)) : 0;
+  const reveal = during(t, 17.8, DUR + 1), hope = during(t, 15.2, 17.8);
+  const old = ease(t, 11.9, 14.6);
+
+  clock(t);
+  body(205, true); body(540); body(875);
+  ink("M50 1190 L1030 1190 L1200 1740 L-120 1740 Z", 12, white, slate);
+  ink("M-120 1782 L1200 1782", 6, grey);
+
+  const bossY = 850 + 4*idle(t, 6), heroY = 850 + 4*idle(t, 7, 0) + 2*nod;
+  const bossDead = t >= SKULL.boss, kevinDead = t >= SKULL.kevin;
+  head(205, bossY, { nod: talking(t) ? 0.3*nod : nod, look: stare + 0.35*during(t, 2.9, 8.9), mouth: jaw, skull: bossDead });
+
+  // Hands rest on the table; the hero's right one goes up to ask something.
+  const ask = ease(t, 8.95, 9.2) - ease(t, 10.9, 11.4);
+  for (const x of [120, 290, 455, 790, 960]) oval(x, 1212, 30, 21, 9);
+  cup(738, 1330, t*(8*TAU/DUR)/2.4);
+
+  speech(t, [205 + 28*(stare+0.35), bossY + 72]);
+  invite(t);
+
+  // Kevin nods too hard. The head keeps attending from the table.
+  const f = clamp((t-FALL)/0.75), hit = 0.36;
+  const drop = f < hit ? (f/hit)**2 : 1 - 0.13*sin(PI*clamp((f-hit)/(1-hit)));
+  head(lerp(875, 905, f), lerp(850 + 4*idle(t, 5), 1370, t < FALL ? 0 : drop), {
+    nod: t < FALL ? 1.25*nod : nod, look: -stare, up: stare, skull: kevinDead, angle: (TAU+0.24)*ease(f, 0, 1),
+    blink: pulse(t, 7.7, 0.15) + pulse(t, 10.38, 0.14)
+  });
+
+  const dread = Math.max(ease(t, 7.0, 7.2)*(1-hope), reveal);
+  head(540, heroY, {
+    nod: 0.5*nod, look: 0.9*during(t, 6.95, 7.9) - 0.5*during(t, 3.4, 4.8), up: -0.6*(hope*ease(t, 16.9, 17.1) + reveal),
+    worry: 0.8*dread, blink: pulse(t, 1.28, 0.15) + pulse(t, 18.3, 0.16), size: 1 + 0.25*Math.max(ask, hope), beard: old*0.62, mouth: 0.35*ask
+  });
+  const hx = lerp(628, 705, ask), hy = lerp(1212, 800, ask);
+  if (ask > 0.02) ink(`M655 1130 Q${lerp(660, 745, ask)} ${lerp(1180, 1010, ask)} ${hx} ${hy+18}`, 11);
+  oval(hx, hy, 30, lerp(21, 28, ask), 9);
+  if (ask > 0.5) ink(`M${hx-2} ${hy-24} l2 -46`, 11);
+}
+
+const title = (st, [first, last], age) => {
+  marker(st, first, 540, 322, 936, 122, white, age);
+  marker(st, last, 540, 486, 860, 146, red, age-0.25);
+};
+
+// The reel is 9:16 only. Other aspects get the portrait frame centered.
+stage.start((t, st) => {
+  c.save();
+  c.lineJoin = c.lineCap = "round";
+  c.fillStyle = slate;
+  c.fillRect(0, 0, st.W, st.H);
+  const fit = Math.min(st.W/1080, st.H/1920);
+  c.translate((st.W-1080*fit)/2, (st.H-1920*fit)/2);
+  c.scale(fit, fit);
+  // ?cover=1: still for the Instagram cover, inside the 3:4 grid crop (y 240-1680).
+  if (cover) {
+    world(19.6);
+    title(st, says[0].lines, 9);
+    c.restore();
+    return;
+  }
+  // Zoom about the point the page maps onto itself, ending on frame 0.
+  const z = (1/NEST)**ease(t, 20.2, DUR-0.1);
+  const fx = (CARD.x-540*NEST)/(1-NEST), fy = (CARD.y-960*NEST)/(1-NEST);
+  const push = 1 + 0.4*during(t, 9.3, 11.6, 0.6);
+  c.save();
+  c.translate(540, 960); c.scale(push, push); c.translate(-540, -960);
+  c.translate(fx, fy); c.scale(z, z); c.translate(-fx, -fy);
+  world(t);
+  c.restore();
+
+  const say = says.find(s => t >= s.start && t < s.end);
+  if (say) {
+    c.globalAlpha = 1-ease(t, say.end-0.12, say.end);
+    title(st, say.lines, t-say.start);
+  }
+  c.restore();
+  paintGrain(st);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Regret Works</title>
+</head>
+<body>
+<script type="module">
+import { reel, man, label, range, during, steps, c, TAU, clamp, lerp, ease, pulse, place, ink, oval, slate, white, red, grey } from "/reels/reel.js";
+const { sin, cos, exp } = Math;
+const duration = 18, idle = (t, n) => sin(TAU*n*t/duration);
+const TRIP = 3.5, UP = 4.7, LEAVE = 5.7, CRUSH = 13.4;
+
+function sign(x, text, color, post) {
+  ink(`M${post} 760 L${post} 1500`, 10, grey);
+  ink(`M${x-215} 655 L${x+215} 648 L${x+218} 772 L${x-218} 778 Z`, 10, color, slate);
+  label(text, x, 714, { h: 60, limit: 370, color });
+}
+
+// Thought bubble, r is its half-width.
+function bubble(x, y, r) {
+  const n = 11, pts = range(n+1, i => [x+r*cos(i*TAU/n), y+0.62*r*sin(i*TAU/n)]);
+  let d = `M${pts[0].join(" ")}`;
+  for (let i = 1; i <= n; i++) {
+    const m = (i-0.5)*TAU/n;
+    d += ` Q${x+1.32*r*cos(m)} ${y+0.62*1.32*r*sin(m)} ${pts[i].join(" ")}`;
+  }
+  ink(d+" Z", 6+r*0.016, red, slate);
+  place(x, y, r/400, 0, () => label("WHAT IF?", 0, 0, { h: 150, color: red, limit: 640 }));
+}
+
+reel({
+  id: "how-regret-works", title: "How Regret Works", duration, coverAt: 11.6,
+  says: [
+    { start: 0.2, end: 2.5, lines: ["HOW REGRET", "WORKS."] },
+    { start: 7.8, end: 10.6, lines: ["PROBABLY", "FOR THE BEST."] }
+  ],
+  events: [
+    { t: 1.3, sfx: "data_tick", gain: 0.5 }, ...steps(2.7, TRIP), { t: TRIP, sfx: "whoosh", gain: 0.6 }, { t: TRIP+0.32, sfx: "stamp", gain: 1 },
+    { t: UP, sfx: "pop", gain: 0.6 }, { t: 5.2, sfx: "marker", gain: 0.7 }, { t: 5.35, sfx: "chime", gain: 0.5 }, ...steps(LEAVE, 7.5),
+    { t: 6.3, sfx: "pop", gain: 0.6 }, ...range(22, i => ({ t: 7.6+i*0.25, sfx: "data_tick", gain: 0.25+0.02*i })),
+    ...[8.2, 9.5, 10.8, 12.0].map((t, i) => ({ t, sfx: "marker", gain: 0.4+0.1*i })), { t: 12.5, sfx: "riser", gain: 0.9 },
+    { t: CRUSH, sfx: "sub_drop", gain: 1 }, { t: CRUSH, sfx: "stamp", gain: 1 }, ...steps(14.6, 16.9, 0.2, 0.5)
+  ],
+  draw(t) {
+    const hit = t >= CRUSH ? 20*exp(-(t-CRUSH)*8)*sin(t*80) : 0;
+    c.translate(hit, hit*0.6);
+    // The fork.
+    ink("M400 1900 Q420 1700 330 1640 Q160 1570 -40 1545 M680 1900 Q660 1700 750 1640 Q920 1570 1120 1545 M540 1600 Q440 1530 180 1490 M540 1600 Q640 1530 900 1490", 8, grey);
+    sign(285, "TRY & FAIL", white, 60);
+    sign(795, "PLAY IT SAFE", white, 1020);
+
+    // One of them trips, gets patched up and moves on. He strolls past again later.
+    const down = ease(t, TRIP, TRIP+0.32) - ease(t, UP, UP+0.3), back = t > 14.5 && t < duration-0.5;
+    const ax = back ? lerp(-160, 1240, (t-14.5)/2.6) : lerp(330, 250, ease(t, 2.7, TRIP)) - 480*ease(t, LEAVE, 7.6);
+    const walkA = (t > 2.7 && t < TRIP) || (t > LEAVE && t < 7.6) || back;
+    const first = () => man(ax, back ? 1690 : 1590, 0.88, {
+      walk: walkA ? t*15 : null, angle: -1.45*down, look: back ? 0.7 : -0.5*during(t, 2.6, 8), aid: t > 5.2, mouth: down > 0.3 && t < TRIP+0.8 ? 0.7 : 0,
+      worry: 0.8*during(t, TRIP, 5.2), blink: pulse(t, 1.26, 0.15) + 0.9*during(t, TRIP+0.6, UP), hands: [[-62-40*down, -165-70*down], [62, -165]]
+    });
+
+    // The other one keeps his options open until they close.
+    const age = ease(t, 7.6, 12.6), fall = ease(t, CRUSH-0.16, CRUSH), flat = lerp(1, 0.1, ease(t, CRUSH-0.05, CRUSH));
+    place(800, 1590, 1, 0, () => {
+      c.scale(lerp(1, 1.5, 1-flat), flat);
+      man(0, 0, 0.88, {
+        look: -0.6*during(t, 2.8, 7.4), up: 0.7*during(t, 8.4, CRUSH), worry: 0.5*ease(t, 6.4, 7)+0.4*age, beard: age*0.6, bags: 0.8*age,
+        tilt: 0.12*age, blink: pulse(t, 1.6, 0.15) + pulse(t, 7.4, 0.16) + pulse(t, 9.9, 0.2) + pulse(t, 12.2, 0.3), wide: 0.9*during(t, 12.8, CRUSH+1)
+      });
+    });
+    if (!back) first();
+    if (t > 6.2) {
+      const r = lerp(70, 395, ease(t, 6.3, 12.7)**1.3)*ease(t, 6.2, 6.4), tremble = 7*during(t, 12.5, CRUSH)*sin(t*75);
+      const by = lerp(1060 - 0.32*r + 5*idle(t, 6), 1318, fall);
+      if (fall === 0) range(2, i => oval(800-8*i, 1135-24*i, 9+5*i, 8+4*i, 6, red));
+      bubble(lerp(800, 545, ease(t, 6.6, 12.7)) + tremble, by, r);
+    }
+    if (back) first();
+  }
+});
+</script>
+</body>
+</html>
