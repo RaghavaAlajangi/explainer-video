@@ -4,11 +4,14 @@ node_modules/
 __pycache__/
 *.pyc
 .DS_Store
-out
-out/
+# Reels live in out/: keep their source and captions, ignore everything else there.
+/out/**
+!/out/*/
+!/out/*/index.html
+!/out/*/ig.txt
+!/out/*/voice.txt
+!/out/*.md
 renders/
-reels/*/*.mp4
-reels/*/*.png
 tmp/
 *.tmp.*
 .env

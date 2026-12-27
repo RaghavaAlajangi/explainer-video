@@ -21,14 +21,14 @@ PAGE = """<!doctype html>
 """
 
 rid, title = sys.argv[1:3]
-reels = pathlib.Path(__file__).parent
-folder = next((p for p in [reels / rid, *reels.glob(f"????-??-??-{rid}")] if p.is_dir()), None)
+out = pathlib.Path(__file__).parent.parent / "out"
+folder = next((p for p in [out / rid, *out.glob(f"????-??-??-{rid}")] if p.is_dir()), None)
 if folder is None:
     day = datetime.date.today() + datetime.timedelta(days=1)
-    while any(reels.glob(f"{day}-*")):
+    while any(out.glob(f"{day}-*")):
         day += datetime.timedelta(days=1)
-    folder = reels / f"{day}-{rid}"
-    folder.mkdir()
+    folder = out / f"{day}-{rid}"
+    folder.mkdir(parents=True)
 body = sys.stdin.buffer.read().decode("utf-8")
 (folder / "index.html").write_bytes(PAGE.format(title=title, body=body).encode("utf-8"))
 print(folder.name)

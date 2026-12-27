@@ -7,12 +7,13 @@ description: Turn a story script or idea into a finished Instagram reel in this 
 
 Input: a story script, or a file of several. Output for each one:
 
-- `reels/<id>/<id>.mp4`
-- `reels/<id>/<id>-cover.png`
-- `reels/<id>/ig.txt`, caption and hashtags only, ready to paste
+- `out/<id>/<id>.mp4`
+- `out/<id>/<id>-cover.png`
+- `out/<id>/ig.txt`, caption and hashtags only, ready to paste
 
 `<id>` is the folder name, which starts with the posting date: `2027-01-25-the-panic-sell`.
-Git ignores the video and cover. Everything else in the folder is tracked.
+`reels/` holds only the shared scripts: never put a reel's files there. Git tracks `index.html`, `ig.txt` and
+`voice.txt`, and ignores the video, cover and recording.
 
 **Silent is the default**: sound effects only, no voice, one round, straight to the finished video.
 Don't offer or prepare a voiceover. Voice is a switch: only when the user types `/reel voice ...`
@@ -50,12 +51,12 @@ yourself and carry on. Ask only if the script can't be understood.
 - Keep the user's wording. Shorten only what runs too long, and tell them what changed.
 - Lettering has A-Z, 0-9 and `. , ' " ? ! : - & $ % …`. Anything else is dropped from the caption.
 - Facts: don't overclaim. Prefer "described" to "invented the first", and follow any accuracy notes in the script.
-- Look at the existing `reels/` folders. If a new one is close to an old one, stage it differently and say so.
+- Look at the existing reel folders in `out/`. If a new one is close to an old one, stage it differently and say so.
 
 ## 2. Write the scenes
 
 Read `reels/narrate.js`, `reels/story.js` and `reels/reel.js` for the props and `man()` options, and
-`reels/2027-01-16-why-we-keep-boxes/index.html` as the quality bar. Reuse props before drawing new ones.
+`out/2027-01-16-why-we-keep-boxes/index.html` as the quality bar. Reuse props before drawing new ones.
 Pick a short kebab-case name without a date, then run this. It creates the folder with the first free posting
 date in front and prints the folder name. Use that printed name as `<id>` everywhere else:
 
@@ -91,11 +92,11 @@ E
   dun_low, clang, tom, torch, plink, choir, creak, exhale, slide_down, squeak from `reels/foley.py`.
   Put each one on a visible action. If a script needs another, add a function there.
 - No words at all, when the script says so: use `story({ small: true, ... })` with a `len` per scene. Give only
-  scene 1 a `text`: a short heading that names the topic. As in `reels/2027-01-22-the-heavy-crown/index.html`. Check several moments of each scene, since no caption explains it.
+  scene 1 a `text`: a short heading that names the topic. As in `out/2027-01-22-the-heavy-crown/index.html`. Check several moments of each scene, since no caption explains it.
 
 ## 3. Caption file
 
-`reels/<id>/ig.txt`: lowercase and deadpan, one or two short lines that add to the
+`out/<id>/ig.txt`: lowercase and deadpan, one or two short lines that add to the
 joke instead of repeating it, then exactly 5 hashtags. Name the real concept if there is one.
 
 ## 4. Check, render, look
@@ -115,7 +116,7 @@ Afterwards open each `tmp/reels/<id>-final.png`: motion between scenes can still
 A table linking each video, cover and caption, then any wording you changed and any older reel it
 resembles. Say that you can't hear the audio. Don't commit unless asked.
 
-Add the reel to `reels/posting-plan.md` on the date in its folder name, without asking: the table row, its own
+Add the reel to `out/posting-plan.md` on the date in its folder name, without asking: the table row, its own
 section and the results row, like the others. Tell the user the date.
 
 If the date changes, or an old reel without one gets one, rename the folder, the video and the cover, and update the paths in the plan. The `id` in `index.html` stays undated.
@@ -126,11 +127,11 @@ Works on a new script or on any existing reel made with `narrate()`. The first 2
 `story()` and can't take a voice unless they are rewritten; say so if asked.
 
 1. Write and `check` the scenes as above (skip for an existing reel). Then run
-   `node reels/make.mjs script <id>`, give the user the text of `reels/<id>/voice.txt`, ask them to save
-   the ElevenLabs download as `reels/<id>/voice.mp3`, and stop. If that file is already there, go on.
+   `node reels/make.mjs script <id>`, give the user the text of `out/<id>/voice.txt`, ask them to save
+   the ElevenLabs download as `out/<id>/voice.mp3`, and stop. If that file is already there, go on.
 2. Run `check` and then `render` with `--voice`. Every word is timed to the recording on this computer,
    so scenes may need adjusting to the real pace. If too little of the script is heard, the
    recording and the script don't match. If `say` changes, the voice must be recorded again.
 
-`--voice` replaces `reels/<id>/<id>.mp4`; running without it makes the silent version again.
+`--voice` replaces `out/<id>/<id>.mp4`; running without it makes the silent version again.
 Never commit a recording without asking: the repo may be public.

@@ -44,8 +44,8 @@ Each reel's folder, video and cover start with its posting date. If a date chang
 
 ## 2. Sun 27 Dec, 19:00: how-sleep-works
 
-- Video: `reels/2026-12-27-how-sleep-works/2026-12-27-how-sleep-works.mp4`
-- Cover: `reels/2026-12-27-how-sleep-works/2026-12-27-how-sleep-works-cover.png`
+- Video: `out/2026-12-27-how-sleep-works/2026-12-27-how-sleep-works.mp4`
+- Cover: `out/2026-12-27-how-sleep-works/2026-12-27-how-sleep-works-cover.png`
 
 ```text
 how sleep works, according to science.
@@ -57,8 +57,8 @@ he was not waving at me.
 
 ## 3. Mon 28 Dec, 19:00: holy-water-vending
 
-- Video: `reels/2026-12-28-holy-water-vending/2026-12-28-holy-water-vending.mp4`
-- Cover: `reels/2026-12-28-holy-water-vending/2026-12-28-holy-water-vending-cover.png`
+- Video: `out/2026-12-28-holy-water-vending/2026-12-28-holy-water-vending.mp4`
+- Cover: `out/2026-12-28-holy-water-vending/2026-12-28-holy-water-vending-cover.png`
 
 ```text
 around 2000 years ago, hero of alexandria described a coin-operated machine that dispensed holy water.
@@ -72,8 +72,8 @@ no refunds.
 
 ## 4. Tue 29 Dec, 19:00: how-one-more-scroll-works
 
-- Video: `reels/2026-12-29-how-one-more-scroll-works/2026-12-29-how-one-more-scroll-works.mp4`
-- Cover: `reels/2026-12-29-how-one-more-scroll-works/2026-12-29-how-one-more-scroll-works-cover.png`
+- Video: `out/2026-12-29-how-one-more-scroll-works/2026-12-29-how-one-more-scroll-works.mp4`
+- Cover: `out/2026-12-29-how-one-more-scroll-works/2026-12-29-how-one-more-scroll-works-cover.png`
 
 ```text
 how "one more scroll" works.
@@ -85,8 +85,8 @@ you can stop after this one.
 
 ## 5. Wed 30 Dec, 19:00: sunk-cost-movie
 
-- Video: `reels/2026-12-30-sunk-cost-movie/2026-12-30-sunk-cost-movie.mp4`
-- Cover: `reels/2026-12-30-sunk-cost-movie/2026-12-30-sunk-cost-movie-cover.png`
+- Video: `out/2026-12-30-sunk-cost-movie/2026-12-30-sunk-cost-movie.mp4`
+- Cover: `out/2026-12-30-sunk-cost-movie/2026-12-30-sunk-cost-movie-cover.png`
 
 ```text
 he hated the movie. he stayed anyway.
@@ -100,8 +100,8 @@ potato 2 was worse.
 
 ## 6. Thu 31 Dec, 12:00: forgotten-subscription
 
-- Video: `reels/2026-12-31-forgotten-subscription/2026-12-31-forgotten-subscription.mp4`
-- Cover: `reels/2026-12-31-forgotten-subscription/2026-12-31-forgotten-subscription-cover.png`
+- Video: `out/2026-12-31-forgotten-subscription/2026-12-31-forgotten-subscription.mp4`
+- Cover: `out/2026-12-31-forgotten-subscription/2026-12-31-forgotten-subscription-cover.png`
 
 ```text
 you might be paying rent to companies you don't remember.
@@ -113,8 +113,8 @@ they remember you.
 
 ## 7. Fri 1 Jan, 19:00: how-regret-works
 
-- Video: `reels/2027-01-01-how-regret-works/2027-01-01-how-regret-works.mp4`
-- Cover: `reels/2027-01-01-how-regret-works/2027-01-01-how-regret-works-cover.png`
+- Video: `out/2027-01-01-how-regret-works/2027-01-01-how-regret-works.mp4`
+- Cover: `out/2027-01-01-how-regret-works/2027-01-01-how-regret-works-cover.png`
 
 ```text
 how regret works.
@@ -126,8 +126,8 @@ he kept his options open.
 
 ## 8. Sat 2 Jan, 19:00: how-growing-up-works
 
-- Video: `reels/2027-01-02-how-growing-up-works/2027-01-02-how-growing-up-works.mp4`
-- Cover: `reels/2027-01-02-how-growing-up-works/2027-01-02-how-growing-up-works-cover.png`
+- Video: `out/2027-01-02-how-growing-up-works/2027-01-02-how-growing-up-works.mp4`
+- Cover: `out/2027-01-02-how-growing-up-works/2027-01-02-how-growing-up-works-cover.png`
 
 ```text
 how growing up works.
@@ -139,8 +139,8 @@ anyway what do you want for dinner.
 
 ## 9. Sun 3 Jan, 19:00: afraid-of-being-late
 
-- Video: `reels/2027-01-03-afraid-of-being-late/2027-01-03-afraid-of-being-late.mp4`
-- Cover: `reels/2027-01-03-afraid-of-being-late/2027-01-03-afraid-of-being-late-cover.png`
+- Video: `out/2027-01-03-afraid-of-being-late/2027-01-03-afraid-of-being-late.mp4`
+- Cover: `out/2027-01-03-afraid-of-being-late/2027-01-03-afraid-of-being-late-cover.png`
 
 ```text
 we invented clocks to organise our lives. then organised our lives around clocks.
@@ -152,8 +152,8 @@ set an alarm to watch this again.
 
 ## 10. Mon 4 Jan, 19:00: how-meetings-work
 
-- Video: `reels/2027-01-04-how-meetings-work/2027-01-04-how-meetings-work.mp4`
-- Cover: `reels/2027-01-04-how-meetings-work/2027-01-04-how-meetings-work-cover.png`
+- Video: `out/2027-01-04-how-meetings-work/2027-01-04-how-meetings-work.mp4`
+- Cover: `out/2027-01-04-how-meetings-work/2027-01-04-how-meetings-work-cover.png`
 
 ```text
 how meetings work.
@@ -165,8 +165,8 @@ kevin has been dead since the second agenda item.
 
 ## 11. Tue 5 Jan, 19:00: imaginary-arguments
 
-- Video: `reels/2027-01-05-imaginary-arguments/2027-01-05-imaginary-arguments.mp4`
-- Cover: `reels/2027-01-05-imaginary-arguments/2027-01-05-imaginary-arguments-cover.png`
+- Video: `out/2027-01-05-imaginary-arguments/2027-01-05-imaginary-arguments.mp4`
+- Cover: `out/2027-01-05-imaginary-arguments/2027-01-05-imaginary-arguments-cover.png`
 
 ```text
 your brain has won 47 arguments today.
@@ -178,8 +178,8 @@ court is back in session tonight at 2am.
 
 ## 12. Wed 6 Jan, 19:00: too-many-pizzas
 
-- Video: `reels/2027-01-06-too-many-pizzas/2027-01-06-too-many-pizzas.mp4`
-- Cover: `reels/2027-01-06-too-many-pizzas/2027-01-06-too-many-pizzas-cover.png`
+- Video: `out/2027-01-06-too-many-pizzas/2027-01-06-too-many-pizzas.mp4`
+- Cover: `out/2027-01-06-too-many-pizzas/2027-01-06-too-many-pizzas-cover.png`
 
 ```text
 you wanted more options.
@@ -191,8 +191,8 @@ now you can't choose a pizza.
 
 ## 13. Thu 7 Jan, 19:00: how-confidence-works
 
-- Video: `reels/2027-01-07-how-confidence-works/2027-01-07-how-confidence-works.mp4`
-- Cover: `reels/2027-01-07-how-confidence-works/2027-01-07-how-confidence-works-cover.png`
+- Video: `out/2027-01-07-how-confidence-works/2027-01-07-how-confidence-works.mp4`
+- Cover: `out/2027-01-07-how-confidence-works/2027-01-07-how-confidence-works-cover.png`
 
 ```text
 how confidence works.
@@ -204,8 +204,8 @@ they're all busy.
 
 ## 14. Fri 8 Jan, 19:00: how-saving-money-works
 
-- Video: `reels/2027-01-08-how-saving-money-works/2027-01-08-how-saving-money-works.mp4`
-- Cover: `reels/2027-01-08-how-saving-money-works/2027-01-08-how-saving-money-works-cover.png`
+- Video: `out/2027-01-08-how-saving-money-works/2027-01-08-how-saving-money-works.mp4`
+- Cover: `out/2027-01-08-how-saving-money-works/2027-01-08-how-saving-money-works-cover.png`
 
 ```text
 how saving money works.
@@ -217,8 +217,8 @@ the pig is doing great.
 
 ## 15. Sat 9 Jan, 19:00: dinner-forever
 
-- Video: `reels/2027-01-09-dinner-forever/2027-01-09-dinner-forever.mp4`
-- Cover: `reels/2027-01-09-dinner-forever/2027-01-09-dinner-forever-cover.png`
+- Video: `out/2027-01-09-dinner-forever/2027-01-09-dinner-forever.mp4`
+- Cover: `out/2027-01-09-dinner-forever/2027-01-09-dinner-forever-cover.png`
 
 ```text
 nobody warned you that freedom comes with 365 dinner decisions a year.
@@ -230,8 +230,8 @@ so what do you want to eat.
 
 ## 16. Sun 10 Jan, 19:00: how-advice-works
 
-- Video: `reels/2027-01-10-how-advice-works/2027-01-10-how-advice-works.mp4`
-- Cover: `reels/2027-01-10-how-advice-works/2027-01-10-how-advice-works-cover.png`
+- Video: `out/2027-01-10-how-advice-works/2027-01-10-how-advice-works.mp4`
+- Cover: `out/2027-01-10-how-advice-works/2027-01-10-how-advice-works-cover.png`
 
 ```text
 how advice works.
@@ -243,8 +243,8 @@ mine is different. it's a whole thing.
 
 ## 17. Mon 11 Jan, 19:00: how-productivity-works
 
-- Video: `reels/2027-01-11-how-productivity-works/2027-01-11-how-productivity-works.mp4`
-- Cover: `reels/2027-01-11-how-productivity-works/2027-01-11-how-productivity-works-cover.png`
+- Video: `out/2027-01-11-how-productivity-works/2027-01-11-how-productivity-works.mp4`
+- Cover: `out/2027-01-11-how-productivity-works/2027-01-11-how-productivity-works-cover.png`
 
 ```text
 how "productivity" works.
@@ -256,8 +256,8 @@ the notebook was essential.
 
 ## 18. Tue 12 Jan, 19:00: never-forget
 
-- Video: `reels/2027-01-12-never-forget/2027-01-12-never-forget.mp4`
-- Cover: `reels/2027-01-12-never-forget/2027-01-12-never-forget-cover.png`
+- Video: `out/2027-01-12-never-forget/2027-01-12-never-forget.mp4`
+- Cover: `out/2027-01-12-never-forget/2027-01-12-never-forget-cover.png`
 
 ```text
 what if you could never forget anything?
@@ -269,8 +269,8 @@ you'd find your keys. you'd also find 2014.
 
 ## 19. Wed 13 Jan, 19:00: how-overthinking-an-argument-works
 
-- Video: `reels/2027-01-13-how-overthinking-an-argument-works/2027-01-13-how-overthinking-an-argument-works.mp4`
-- Cover: `reels/2027-01-13-how-overthinking-an-argument-works/2027-01-13-how-overthinking-an-argument-works-cover.png`
+- Video: `out/2027-01-13-how-overthinking-an-argument-works/2027-01-13-how-overthinking-an-argument-works.mp4`
+- Cover: `out/2027-01-13-how-overthinking-an-argument-works/2027-01-13-how-overthinking-an-argument-works-cover.png`
 
 ```text
 how overthinking an argument works.
@@ -282,8 +282,8 @@ undefeated in the shower.
 
 ## 20. Thu 14 Jan, 19:00: nobody-noticed
 
-- Video: `reels/2027-01-14-nobody-noticed/2027-01-14-nobody-noticed.mp4`
-- Cover: `reels/2027-01-14-nobody-noticed/2027-01-14-nobody-noticed-cover.png`
+- Video: `out/2027-01-14-nobody-noticed/2027-01-14-nobody-noticed.mp4`
+- Cover: `out/2027-01-14-nobody-noticed/2027-01-14-nobody-noticed-cover.png`
 
 ```text
 you think everyone noticed.
@@ -295,8 +295,8 @@ it's called the spotlight effect: we overestimate how much other people notice u
 
 ## 21. Fri 15 Jan, 19:00: the-funny-friend
 
-- Video: `reels/2027-01-15-the-funny-friend/2027-01-15-the-funny-friend.mp4`
-- Cover: `reels/2027-01-15-the-funny-friend/2027-01-15-the-funny-friend-cover.png`
+- Video: `out/2027-01-15-the-funny-friend/2027-01-15-the-funny-friend.mp4`
+- Cover: `out/2027-01-15-the-funny-friend/2027-01-15-the-funny-friend-cover.png`
 
 ```text
 the show was free. the balls were not.
@@ -308,8 +308,8 @@ check on whoever makes everyone laugh.
 
 ## 22. Sat 16 Jan, 19:00: why-we-keep-boxes
 
-- Video: `reels/2027-01-16-why-we-keep-boxes/2027-01-16-why-we-keep-boxes.mp4`
-- Cover: `reels/2027-01-16-why-we-keep-boxes/2027-01-16-why-we-keep-boxes-cover.png`
+- Video: `out/2027-01-16-why-we-keep-boxes/2027-01-16-why-we-keep-boxes.mp4`
+- Cover: `out/2027-01-16-why-we-keep-boxes/2027-01-16-why-we-keep-boxes-cover.png`
 
 ```text
 you might need it one day.
@@ -321,8 +321,8 @@ it has been years.
 
 ## 23. Sun 17 Jan, 19:00: the-glitching-mirror
 
-- Video: `reels/2027-01-17-the-glitching-mirror/2027-01-17-the-glitching-mirror.mp4`
-- Cover: `reels/2027-01-17-the-glitching-mirror/2027-01-17-the-glitching-mirror-cover.png`
+- Video: `out/2027-01-17-the-glitching-mirror/2027-01-17-the-glitching-mirror.mp4`
+- Cover: `out/2027-01-17-the-glitching-mirror/2027-01-17-the-glitching-mirror-cover.png`
 
 ```text
 my friend said i looked fine. suspicious.
@@ -334,8 +334,8 @@ prescription: strong.
 
 ## 24. Mon 18 Jan, 19:00: the-red-door
 
-- Video: `reels/2027-01-18-the-red-door/2027-01-18-the-red-door.mp4`
-- Cover: `reels/2027-01-18-the-red-door/2027-01-18-the-red-door-cover.png`
+- Video: `out/2027-01-18-the-red-door/2027-01-18-the-red-door.mp4`
+- Cover: `out/2027-01-18-the-red-door/2027-01-18-the-red-door-cover.png`
 
 ```text
 he fought the monster for three hours.
@@ -347,8 +347,8 @@ the email took two minutes.
 
 ## 25. Tue 19 Jan, 19:00: the-send-button
 
-- Video: `reels/2027-01-19-the-send-button/2027-01-19-the-send-button.mp4`
-- Cover: `reels/2027-01-19-the-send-button/2027-01-19-the-send-button-cover.png`
+- Video: `out/2027-01-19-the-send-button/2027-01-19-the-send-button.mp4`
+- Cover: `out/2027-01-19-the-send-button/2027-01-19-the-send-button-cover.png`
 
 ```text
 they replied in 40 seconds. he aged 11 years.
@@ -360,8 +360,8 @@ his text said hi.
 
 ## 26. Wed 20 Jan, 19:00: the-last-feather
 
-- Video: `reels/2027-01-20-the-last-feather/2027-01-20-the-last-feather.mp4`
-- Cover: `reels/2027-01-20-the-last-feather/2027-01-20-the-last-feather-cover.png`
+- Video: `out/2027-01-20-the-last-feather/2027-01-20-the-last-feather.mp4`
+- Cover: `out/2027-01-20-the-last-feather/2027-01-20-the-last-feather-cover.png`
 
 ```text
 it was a very light feather.
@@ -373,8 +373,8 @@ he's been fine since tuesday.
 
 ## 27. Thu 21 Jan, 19:00: the-last-ember
 
-- Video: `reels/2027-01-21-the-last-ember/2027-01-21-the-last-ember.mp4`
-- Cover: `reels/2027-01-21-the-last-ember/2027-01-21-the-last-ember-cover.png`
+- Video: `out/2027-01-21-the-last-ember/2027-01-21-the-last-ember.mp4`
+- Cover: `out/2027-01-21-the-last-ember/2027-01-21-the-last-ember-cover.png`
 
 ```text
 nobody left angry. they just left.
@@ -386,8 +386,8 @@ keep your own fire.
 
 ## 28. Fri 22 Jan, 19:00: the-heavy-crown
 
-- Video: `reels/2027-01-22-the-heavy-crown/2027-01-22-the-heavy-crown.mp4`
-- Cover: `reels/2027-01-22-the-heavy-crown/2027-01-22-the-heavy-crown-cover.png`
+- Video: `out/2027-01-22-the-heavy-crown/2027-01-22-the-heavy-crown.mp4`
+- Cover: `out/2027-01-22-the-heavy-crown/2027-01-22-the-heavy-crown-cover.png`
 
 ```text
 he already had the best seat in the house.
@@ -399,8 +399,8 @@ nice crown though.
 
 ## 29. Sat 23 Jan, 19:00: the-empty-seat
 
-- Video: `reels/2027-01-23-the-empty-seat/2027-01-23-the-empty-seat.mp4`
-- Cover: `reels/2027-01-23-the-empty-seat/2027-01-23-the-empty-seat-cover.png`
+- Video: `out/2027-01-23-the-empty-seat/2027-01-23-the-empty-seat.mp4`
+- Cover: `out/2027-01-23-the-empty-seat/2027-01-23-the-empty-seat-cover.png`
 
 ```text
 full house. he only counted one chair.
@@ -412,8 +412,8 @@ it was a coat.
 
 ## 30. Sun 24 Jan, 19:00: the-last-15-percent
 
-- Video: `reels/2027-01-24-the-last-15-percent/2027-01-24-the-last-15-percent.mp4`
-- Cover: `reels/2027-01-24-the-last-15-percent/2027-01-24-the-last-15-percent-cover.png`
+- Video: `out/2027-01-24-the-last-15-percent/2027-01-24-the-last-15-percent.mp4`
+- Cover: `out/2027-01-24-the-last-15-percent/2027-01-24-the-last-15-percent-cover.png`
 
 ```text
 the one at 30% never asked what happened to the other 70.
@@ -425,8 +425,8 @@ check who sits down.
 
 ## 31. Mon 25 Jan, 19:00: the-panic-sell
 
-- Video: `reels/2027-01-25-the-panic-sell/2027-01-25-the-panic-sell.mp4`
-- Cover: `reels/2027-01-25-the-panic-sell/2027-01-25-the-panic-sell-cover.png`
+- Video: `out/2027-01-25-the-panic-sell/2027-01-25-the-panic-sell.mp4`
+- Cover: `out/2027-01-25-the-panic-sell/2027-01-25-the-panic-sell-cover.png`
 
 ```text
 he checked it every few seconds. it did not help.
@@ -438,8 +438,8 @@ then he left it alone. that helped.
 
 ## 32. Fri 5 Feb, 19:00: the-borrowed-crown
 
-- Video: `reels/2027-02-05-the-borrowed-crown/2027-02-05-the-borrowed-crown.mp4`
-- Cover: `reels/2027-02-05-the-borrowed-crown/2027-02-05-the-borrowed-crown-cover.png`
+- Video: `out/2027-02-05-the-borrowed-crown/2027-02-05-the-borrowed-crown.mp4`
+- Cover: `out/2027-02-05-the-borrowed-crown/2027-02-05-the-borrowed-crown-cover.png`
 
 ```text
 everyone clapped. he checked behind him.

@@ -1,10 +1,10 @@
 // node reels/make.mjs check  <id...>  stills of every scene + cover -> tmp/reels/sheet.png
 // <id> is the folder name, with its posting date once it has one: 2026-12-27-how-sleep-works
-// node reels/make.mjs render <id...>  <id>.mp4 + <id>-cover.png in reels/<id>/, then measures them
-// node reels/make.mjs script <id...>  writes reels/<id>/voice.txt, the text to record
+// node reels/make.mjs render <id...>  <id>.mp4 + <id>-cover.png in out/<id>/, then measures them
+// node reels/make.mjs script <id...>  writes out/<id>/voice.txt, the text to record
 // Reels have sound effects only. Add --voice to check or render to use the recording saved as
-// reels/<id>/voice.mp3 (or .wav, .m4a). Works for narrate() reels.
-// Add --to=<dir> to render somewhere other than reels/<id>/.
+// out/<id>/voice.mp3 (or .wav, .m4a). Works for narrate() reels.
+// Add --to=<dir> to render somewhere other than out/<id>/.
 import { execFile } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -43,12 +43,12 @@ async function each(ids, job) {
 async function open(browser, server, id, query = "") {
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } }), errors = [];
   page.on("pageerror", e => errors.push(e.message));
-  await page.goto(`${server.baseUrl}/reels/${id}/index.html?aspect=9:16&capture=1${query}`, { waitUntil: "networkidle" });
+  await page.goto(`${server.baseUrl}/out/${id}/index.html?aspect=9:16&capture=1${query}`, { waitUntil: "networkidle" });
   await page.waitForFunction(() => window.READY === true, null, { timeout: 8000 }).catch(e => { throw new Error(errors.join("\n") || e.message); });
   return { page, errors };
 }
 
-const recording = id => ["mp3", "wav", "m4a"].map(x => at("reels", id, `voice.${x}`)).find(existsSync);
+const recording = id => ["mp3", "wav", "m4a"].map(x => at("out", id, `voice.${x}`)).find(existsSync);
 
 async function narration(browser, server, id) {
   const { page } = await open(browser, server, id);
@@ -59,16 +59,16 @@ async function narration(browser, server, id) {
 
 /** words.json (made from the recording) switches the page to the voice's timing, so it only exists in voice mode. */
 async function timing(browser, server, id) {
-  if (!VOICE) { rmSync(at("reels", id, "words.json"), { force: true }); return; }
+  if (!VOICE) { rmSync(at("out", id, "words.json"), { force: true }); return; }
   const lines = await narration(browser, server, id);
   if (!lines) throw new Error("--voice only works for narrate() reels");
-  if (!recording(id)) throw new Error(`Save the recording as reels/${id}/voice.mp3 first`);
+  if (!recording(id)) throw new Error(`Save the recording as out/${id}/voice.mp3 first`);
   await align(id, lines);
 }
 
 /** Times every scripted word against the recording. Skipped when words.json is still current. */
 async function align(id, lines) {
-  const voice = recording(id), out = at("reels", id, "words.json"), text = lines.join(" ");
+  const voice = recording(id), out = at("out", id, "words.json"), text = lines.join(" ");
   if (existsSync(out) && statSync(out).mtimeMs > statSync(voice).mtimeMs && JSON.parse(readFileSync(out, "utf8")).text === text) return;
   const script = path.join(TMP, `${id}-script.txt`);
   writeFileSync(script, text);
@@ -80,8 +80,8 @@ async function script(ids, browser, server) {
   await each(ids, async id => {
     const lines = await narration(browser, server, id);
     if (!lines) throw new Error("not a narrate() reel");
-    writeFileSync(at("reels", id, "voice.txt"), `${lines.join("\n\n")}\n`);
-    console.log(`reels/${id}/voice.txt (${lines.join(" ").split(/\s+/).length} words)`);
+    writeFileSync(at("out", id, "voice.txt"), `${lines.join("\n\n")}\n`);
+    console.log(`out/${id}/voice.txt (${lines.join(" ").split(/\s+/).length} words)`);
   });
 }
 
@@ -145,7 +145,7 @@ async function render(ids, browser, server) {
     const mp4 = at(outDir(id), `${id}.mp4`);
     mkdirSync(at(outDir(id)), { recursive: true });
     await timing(browser, server, id);
-    await run(process.execPath, ["core/build-film.mjs", `reels/${id}/index.html`, "--aspect", "9:16", "--bgm", "none", "--no-voice", "--out", `${outDir(id)}/${id}.mp4`], { EXPLAINER_PYTHON });
+    await run(process.execPath, ["core/build-film.mjs", `out/${id}/index.html`, "--aspect", "9:16", "--bgm", "none", "--no-voice", "--out", `${outDir(id)}/${id}.mp4`], { EXPLAINER_PYTHON });
     await foley(browser, server, id, mp4, EXPLAINER_PYTHON);
     await cover(browser, server, id, path.join(TMP, `${id}-cover.png`));
     copyFileSync(path.join(TMP, `${id}-cover.png`), at(outDir(id), `${id}-cover.png`));
@@ -168,14 +168,14 @@ async function render(ids, browser, server) {
     }
     const { stdout } = await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp4]);
     await ffmpeg("-i", mp4, "-vf", `fps=12/${stdout.trim()},scale=200:-1,tile=12x1`, "-frames:v", "1", path.join(TMP, `${id}-final.png`));
-    const ig = at("reels", id, "ig.txt"), tags = existsSync(ig) ? readFileSync(ig, "utf8").match(/#\w+/g)?.length ?? 0 : null;
+    const ig = at("out", id, "ig.txt"), tags = existsSync(ig) ? readFileSync(ig, "utf8").match(/#\w+/g)?.length ?? 0 : null;
     console.log(`${id}: ${(+stdout).toFixed(1)} s, ${sound.lufs} LUFS, peak ${sound.peak} dB${sound.peak > 0 ? " TOO HIGH" : ""}, ${tags === null ? "ig.txt MISSING" : `${tags} hashtags`}, frames tmp/reels/${id}-final.png`);
   });
 }
 
-const args = process.argv.slice(2), TO = args.find(a => a.startsWith("--to="))?.slice(5), outDir = id => TO || `reels/${id}`, VOICE = args.includes("--voice");
+const args = process.argv.slice(2), TO = args.find(a => a.startsWith("--to="))?.slice(5), outDir = id => TO || `out/${id}`, VOICE = args.includes("--voice");
 const [mode, ...ids] = args.filter(a => !a.startsWith("--")), job = { check, render, script }[mode];
-const missing = ids.filter(id => !existsSync(at("reels", id, "index.html")));
+const missing = ids.filter(id => !existsSync(at("out", id, "index.html")));
 if (!job || !ids.length || missing.length) {
   console.error(missing.length ? `No such reel: ${missing.join(", ")}` : "Usage: node reels/make.mjs script|check|render <id...> [--voice]");
   process.exit(1);
