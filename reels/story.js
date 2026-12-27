@@ -7,13 +7,13 @@ export * from "/reels/reel.js";
  * u is seconds into the scene. cont keeps the same set, so there is no cut.
  * small shrinks the set to the middle of the page, like narrate(); for reels without captions.
  */
-export function story({ id, title, cover, scenes, small = false }) {
+export function story({ id, title, cover, scenes, small = false, hardCut = false }) {
   let total = 0;
   const starts = scenes.map(s => { const at = total; total += s.len; return at; });
   const duration = Math.round(total*30)/30;
   window.SCENE_LENGTHS = scenes.map(s => s.len); // read by make.mjs check
   reel({
-    id, title, duration, coverAt: starts[cover.scene]+cover.u, coverSay: { text: cover.text },
+    id, title, duration, hardCut, coverAt: starts[cover.scene]+cover.u, coverSay: { text: cover.text },
     says: scenes.flatMap((s, i) => s.text ? [{ start: starts[i]+0.1, end: i === scenes.length-1 ? duration+1 : starts[i]+s.len, text: s.text }] : []),
     events: scenes.flatMap((s, i) => [
       ...(i && !s.cont ? [{ t: starts[i], sfx: "whoosh", gain: 0.35 }] : []),

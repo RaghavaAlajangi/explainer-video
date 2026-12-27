@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Send Button</title>
+</head>
+<body>
+<script type="module">
+import { story, man, label, cloud, hits, range, ease, lerp, pulse, during, bounce, place, ink, oval, dot, c, dark, slate, white, red, gold, grey, sin, cos, abs, PI, max, min, floor as whole } from "/reels/narrate.js";
+
+// No captions after the opening heading. Red is the button, the dots and everything he imagines.
+const G = 1592, S = 0.9, DEEP = "#A31A17";
+const mod = (a, n) => ((a%n)+n)%n;
+const mix2 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+const fade = (k, draw) => { c.save(); c.globalAlpha *= max(0, min(1, k)); draw(); c.restore(); };
+const floor = () => ink(`M-320 ${G} L1400 ${G}`, 8, grey);
+const above = draw => { c.save(); c.beginPath(); c.rect(-1000, -500, 3000, 500+G); c.clip(); draw(); c.restore(); };
+/** Points the camera at (x, y): k 0 is the normal framing, 1 is zoom z on the target. */
+function cam(x, y, z, k = 1) {
+  c.translate(540, 1040); c.scale(1+(z-1)*k, 1+(z-1)*k); c.translate(-lerp(540, x, k), -lerp(1040, y, k));
+}
+const box = (x, y, w, h, r) => `M${x+r} ${y} L${x+w-r} ${y} Q${x+w} ${y} ${x+w} ${y+r} L${x+w} ${y+h-r} Q${x+w} ${y+h} ${x+w-r} ${y+h} L${x+r} ${y+h} Q${x} ${y+h} ${x} ${y+h-r} L${x} ${y+r} Q${x} ${y} ${x+r} ${y} Z`;
+const burst = (x, y, r, k, n = 10, color = white) => { if (k > 0) range(n, i => { const a = i*2*PI/n+0.2; ink(`M${x+r*cos(a)} ${y+r*sin(a)} l${r*k*cos(a)} ${r*k*sin(a)}`, 11, color); }); };
+const drop = (x, y, s = 1) => ink(`M${x} ${y-16*s} Q${x+13*s} ${y+4*s} ${x} ${y+8*s} Q${x-13*s} ${y+4*s} ${x} ${y-16*s} Z`, 4, white, white);
+const sweat = (x, y, r, u, n = 8, s = 1) => range(n, i => { const k = mod(u*1.5+i*0.37, 1), d = i%2 ? 1 : -1; fade(1-k, () => drop(x+d*(r+70*s*k), y-r*0.4+(i%3)*24*s-60*s*k+190*s*k*k, s)); });
+/** Clenched teeth over the mouth of an upright man() with the same x, y and size. */
+const teeth = (x, y, size, look = 0, up = 0) => place(x, y-395*size, size*98/270, 0, () => {
+  c.translate(look*62, -up*56); oval(0, 176, 96, 52, 0, slate, slate);
+  ink("M-76 152 Q0 124 76 152 Q92 204 64 206 Q0 180 -64 206 Q-92 204 -76 152 Z M-82 180 Q0 152 82 180 M-38 141 L-36 195 M0 138 L0 192 M38 141 L36 195", 9, white, slate);
+});
+/** Pointing hand; (x, y) is the fingertip, angle 0 points down. */
+const finger = (x, y, s, angle = 0) => place(x, y, s, angle, () => {
+  oval(4, -212, 56, 52, 10);
+  ink("M-20 -186 L-20 -22 Q-18 0 0 0 Q18 0 20 -22 L20 -186", 10, white, slate); ink("M-9 -20 Q0 -30 9 -20", 5, grey);
+});
+
+/** A phone with a screen of -108..108 by -212..212. */
+const phone = (x, y, s, angle, screen, color = white) => place(x, y, s, angle, () => {
+  ink(box(-120, -240, 240, 480, 24), 13/Math.sqrt(s), color, slate);
+  c.save(); c.beginPath(); c.rect(-110, -226, 220, 452); c.clip(); screen?.(); c.restore();
+});
+const header = () => { oval(-78, -194, 15, 15, 4, grey); ink("M-50 -200 L10 -200 M-50 -186 L-14 -186", 5, grey); ink("M-108 -166 L108 -166", 3, grey); };
+const dots = (x, y, r, gap, n, color = red) => range(n, i => dot(x+i*gap, y, r, color));
+/** He is writing: n dots in the field, keyboard, SEND. tap 0..1 presses a letter, del 0..1 the delete key. */
+function writing(n, { tap = 0, key = 0, del = 0, glow = 0 } = {}) {
+  header();
+  ink(box(-100, -30, 200, 52, 24), 5, white, slate); dots(-70, -4, 9, 30, n);
+  range(3, r => range(r === 2 ? 6 : 8, i => {
+    const on = tap*(r*8+i === key);
+    ink(box(-101+i*25.6, 44+r*34+3*on, 21, 27, 6), 3, on > 0.3 ? white : grey, on > 0.3 ? white : slate);
+  }));
+  ink(box(53, 112+4*del, 48, 27, 6), 4, red, del > 0.4 ? red : "#3A0B0C");
+  const w = del > 0.4 ? dark : white, y = 125+4*del;
+  ink(`M62 ${y} l9 -8 l22 0 l0 16 l-22 0 Z M77 ${y-4} l9 8 M86 ${y-4} l-9 8`, 2.6, w);
+  ink(box(-100, 158, 200, 48, 22), 5+4*glow, red, red);
+  label("SEND", 0, 182, { h: 27, color: dark });
+}
+const thumb = (x, y, s) => place(x, y, s, 0, () => ink("M-34 -2 L-34 44 L-14 44 L-14 -2 Z M-14 0 L4 -46 Q22 -48 20 -26 L16 -8 L42 -8 Q53 -2 46 10 Q52 19 44 26 Q46 38 34 44 L-14 44", 6, white, slate));
+const smile = (x, y, r) => { oval(x, y, r, r, 6, white); dot(x-r*0.33, y-r*0.2, r*0.12); dot(x+r*0.33, y-r*0.2, r*0.12); ink(`M${x-r*0.46} ${y+r*0.2} Q${x} ${y+r*0.75} ${x+r*0.46} ${y+r*0.2}`, 5); };
+/** The whole conversation. reply and typing are 0..1 as each bubble pops in. */
+function chat(u, { reply = 1, typing = 0 } = {}) {
+  header();
+  ink(box(14, -146, 86, 58, 22), 5, red, red); label("HI", 57, -117, { h: 30, color: dark });
+  if (reply > 0) place(-100, 34, reply, 0, () => { ink(box(0, -100, 178, 98, 28), 5, white, slate); thumb(46, -50, 0.78); smile(132, -50, 33); });
+  if (typing > 0) place(-100, 150, typing, 0, () => {
+    ink(box(0, -96, 166, 78, 34), 6, red, "#3A0B0C");
+    range(3, i => { const k = max(0, sin(u*9-i*1.1)); dot(42+i*41, -55-15*k, 11+3*k, red); });
+  });
+}
+
+/** His bed from the side, with room for one coward. eyes: [blink, look, wide] in the dark. */
+function bedside(eyes = null) {
+  ink(`M-176 1380 L430 1380 L430 ${G-4} L-176 ${G-4} Z`, 0, dark, "rgba(0,0,0,0.93)");
+  if (eyes) for (const s of [-1, 1]) { const [blink, look, wide] = eyes, x = 100+34*s+14*look; if (blink > 0.7) ink(`M${x-14} 1492 l28 0`, 7); else oval(x, 1490, 13+5*wide, (24+12*wide)*(1-blink), 0, white, white); }
+  ink(`M-190 1110 L-190 ${G} M430 1300 L430 ${G}`, 15);
+  ink("M-182 1290 L422 1290 L422 1380 L-182 1380 Z", 11, white, slate);
+  ink("M-176 1284 Q-180 1222 -120 1220 Q-32 1214 -22 1284 Z", 10, white, slate);
+  ink("M-2 1288 Q140 1240 422 1262 L426 1345 Q400 1362 376 1345 T326 1345 T276 1345 T226 1345 T176 1345 T126 1345 T76 1345 T26 1345 L6 1345 Z", 10, grey, slate);
+}
+const PX = 1115;
+/** Behind everything in the wide shots: it is the middle of the night. */
+function wall(u) {
+  ink("M560 700 L850 700 L850 980 L560 980 Z M705 700 L705 980 M540 984 L870 984", 8, grey);
+  ink("M640 745 Q596 790 640 838 Q590 838 588 790 Q590 748 640 745 Z", 6, grey);
+  range(4, i => { const k = 4+2.5*sin(u*3+i*2); oval([760, 812, 744, 800][i], [750, 806, 880, 930][i], k, k, 0, grey, grey); });
+  ink("M20 860 L190 860 L190 1050 L20 1050 Z", 8, grey); oval(105, 930, 26, 26, 6, grey); ink("M105 957 L105 1012 M105 975 L78 992 M105 975 L132 992 M105 1012 L88 1040 M105 1012 L122 1040", 6, grey);
+}
+/** The phone where it landed. */
+function fallen(u, { lit = 0, typing = false, x = PX, y = 1540, a = -0.05 } = {}) {
+  if (lit > 0) fade(lit, () => range(9, i => { const q = PI*(1.06+i*0.11), r = 150+10*sin(u*7+i); ink(`M${x+r*cos(q)} ${y+r*0.85*sin(q)} l${52*cos(q)} ${46*sin(q)}`, 8, gold); }));
+  place(x, y, 1, a, () => {
+    ink(box(-104, -48, 208, 96, 18), 10, white, slate);
+    if (lit > 0) ink(box(-86, -33, 172, 66, 8), 0, white, `rgba(255,255,255,${lit*(typing ? 0.12 : 0.92)})`);
+    if (typing) range(3, i => { const k = max(0, sin(u*9-i*1.1)); dot(-46+46*i, -4*k, 13+4*k, red); });
+  });
+}
+/** Lying flat, head towards the bed, face still turned to us. (x, 1504) is where his feet are. */
+const flat = (x, pose = {}) => man(x, 1500, S, { angle: -PI/2, tilt: 1.35, hands: [[-52, -190], [60, -205]], legs: "M0 -150 L-30 -78 L-44 0 M0 -150 L34 -76 L10 0", ...pose });
+
+/** On all fours, facing right. (x) is his head; low 0..1 presses him to the floor. */
+function crawl(x, step, low, pose) {
+  const a = lerp(1.22, 1.5, low), f = [x-395*S*sin(a), lerp(1530, 1520, low)+0];
+  const own = (wx, wy) => { const dx = (wx-f[0])/S, dy = (wy-f[1])/S; return [dx*cos(a)+dy*sin(a), -dx*sin(a)+dy*cos(a)]; };
+  const paw = i => own(x-70+(i ? 62 : 0)+34*sin(step+i*PI), G-12-22*max(0, cos(step+i*PI)));
+  const leg = i => { const [kx, ky] = own(x-255+34*sin(step+i*PI+2), G-20), [ex, ey] = own(x-350+34*sin(step+i*PI+2), G-10); return `M0 -150 L${kx} ${ky} L${ex} ${ey}`; };
+  man(f[0], f[1], S, { angle: a, tilt: -a+0.05, legs: leg(0)+leg(1), hands: [paw(0), paw(1)], ...pose });
+}
+
+// What he imagines. Origin is the middle of the cloud, about 940 by 400.
+const crowd = (u, angry) => range(3, r => range(15, i => {
+  const x = -455+i*64+(r%2)*32, y = 96+r*46-(8+14*angry)*abs(sin(u*11+i*1.9+r)), up = angry*((i+r)%3 === 0);
+  if (up) { ink(`M${x} ${y} L${x+16} ${y-62}`, 6, red); ink(`M${x+8} ${y-66} l18 0 M${x+18} ${y-66} l0 24`, 7, red); }
+  oval(x, y, 23, 23, 6, red);
+}));
+function stadium(u, angry) {
+  for (const s of [-1, 1]) { ink(`M${s*330} 90 L${s*330} -110`, 7, red); ink(box(s*330-42, -158, 84, 48, 6), 6, red); range(6, i => dot(s*330-26+(i%3)*26, -146+whole(i/3)*24, 6, red)); }
+  ink("M-150 90 L-150 0 M150 90 L150 0", 8, red); ink(box(-215, -196, 430, 200, 14), 9, red, "#3A0B0C");
+  if (angry < 0.5) { ink(box(-120, -146, 240, 100, 42), 7, white, slate); range(3, i => dot(-60+60*i, -96-10*max(0, sin(u*12-i)), 16, red)); }
+}
+const imagined = [
+  [0.4, 1.35, u => { // They laugh.
+    const j = 9*abs(sin(u*22));
+    man(-90, 420+j, 1.05, { color: red, blink: 1, mouth: 0.7+0.3*sin(u*22), tilt: 0.12*sin(u*11), hands: [[-90, -240], [150, -330]] });
+    phone(120, 70+j, 0.42, 0.12, () => dots(-55, 0, 20, 55, 3), red);
+    range(3, i => { const k = ease(u, 0.12+i*0.2, 0.24+i*0.2); if (k > 0) place([-300, 240, 335][i], [-60, -100, 15][i], k, 0.14*sin(i*2+u*9), () => label("HA", 0, 0, { h: 62, color: red })); });
+  }],
+  [1.35, 2.1, u => { // They keep it.
+    phone(0, 10, 0.78, 0, () => { header(); ink(box(-90, -40, 180, 80, 34), 7, red); dots(-48, 0, 13, 48, 3); }, red);
+    const k = 1.12-0.12*ease(u, 0, 0.18);
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ink(`M${a*230*k} ${b*110*k} L${a*230*k} ${b*170*k} L${a*160*k} ${b*170*k}`, 12, white);
+    fade(pulse(u, 0.2, 0.3), () => ink("M-700 -400 L700 -400 L700 400 L-700 400 Z", 0, white, "rgba(255,255,255,0.85)"));
+  }],
+  [2.1, 3.05, u => { stadium(u, 0); crowd(u, 0); }],
+  [3.05, 4.55, u => { // They boo, then they launch him.
+    const go = ease(u, 0.85, 1.4), y = 92-420*go*go;
+    stadium(u, 1);
+    if (go > 0) range(12, i => { const p = mod(u*3+i*0.31, 1); fade(1-p, () => oval((i%2 ? 1 : -1)*(20+130*p), 90+(i%3)*14-30*p, 16+26*p, 14+22*p, 6, red)); });
+    ink(`M-40 ${y-10} L-62 ${y+22} L62 ${y+22} L40 ${y-10} Z`, 7, red, "#3A0B0C");
+    if (go > 0) ink(`M-32 ${y+26} L${10*sin(u*80)} ${y+120} L32 ${y+26} Z`, 8, red, red);
+    man(0, y, 0.42, { worry: 1, wide: 0.9, mouth: 0.5*ease(u, 0.8, 0.9), hands: u > 0.8 ? [[-120, -430], [120, -430]] : [[-60, -170], [60, -170]] });
+    crowd(u, 1);
+    range(3, i => { const k = ease(u, 0.05+i*0.18, 0.17+i*0.18); if (k > 0 && go < 0.3) place([-215, 0, 215][i], [-60, -168, -60][i], k, 0.1*sin(i*2+u*9), () => label("BOO", 0, 0, { h: [56, 44, 56][i], color: white })); });
+  }],
+  [4.55, 9, u => { // Space.
+    range(26, i => { const x = mod(i*211-u*(160+(i%3)*160), 1040)-520, y = -190+(i*97)%390; ink(`M${x} ${y} l${10+(i%3)*14} 0`, 6, red); });
+    oval(-250, 170, 120, 118, 8, red, "#3A0B0C"); ink("M-320 130 q40 -40 80 -10 t50 30 M-300 210 q50 -20 90 10", 7, red);
+    place(150+40*u, -20-16*u, 0.62, u*2.6, () => man(0, 270, 1, { worry: 1, wide: 1, mouth: 0.4, hands: [[-130, -330], [130, -290]], legs: "M0 -150 L-80 -90 L-110 -20 M0 -150 L70 -80 L120 -30" }));
+  }]
+];
+
+const CUT = 0.62;
+/** Two hands around a phone, thumbs typing. press 0..1 for each side. */
+function typing(n, u, o = {}, a = 0) {
+  const beat = u*9, l = max(0, sin(beat*PI)), r = max(0, -sin(beat*PI)), del = o.del ? l+r : 0;
+  phone(540, 1110, 2, a, () => writing(n, { tap: o.del ? 0 : l+r, key: (whole(beat)*7+2)%22, del, glow: o.glow ?? 0 }));
+  const right = o.del ? [728, 1372+16*(1-del)] : [660, 1315+34*(1-r)];
+  ink(`M150 ${G} Q180 1440 292 1420`, 24); ink(`M930 ${G} Q960 1470 ${right[0]+120} ${right[1]+90}`, 24);
+  finger(o.del ? 320 : 400, o.del ? 1440 : 1320+34*(1-l), 0.8, -2.25); finger(...right, 0.8, 2.25);
+}
+
+story({
+  id: "the-send-button", title: "The Send Button", small: true,
+  cover: { scene: 0, u: 1.2, text: "TEXTING/*ANXIETY" },
+  scenes: [
+    // One millimetre.
+    { len: 4, text: "TEXTING/ANXIETY", sfx: [[0, "tension", 1], ...range(8, i => [i*0.5, "clock_tick", 0.9, i%2 ? 0.2 : -0.2]), [0.1, "heartbeat", 0.9], [1.05, "heartbeat", 1.1], [1.95, "heartbeat", 1.3], [2.8, "heartbeat", 1.5]],
+      draw(u) {
+        const glow = 0.5+0.5*sin(u*7), tx = 690+4*sin(u*61)+3*sin(u*37), ty = 1262+4*sin(u*73);
+        above(() => man(230, 1769, 2.2, { look: 0.75, up: -0.35, worry: 1, wide: 0.3+0.15*sin(u*3), blink: pulse(u, 2.2, 0.14), hands: [[-50, -200]], legs: "M0 -150 L3 -120" }));
+        teeth(230, 1769, 2.2, 0.75, -0.35);
+        ink("M352 1170 L1030 1170 Q1052 1170 1060 1192 L1176 1530 Q1180 1560 1150 1560 L232 1560 Q202 1560 206 1530 L322 1192 Q330 1170 352 1170 Z", 13, white, slate);
+        ink("M206 1534 L206 1562 Q208 1590 240 1590 L1142 1590 Q1174 1590 1176 1562 L1176 1534", 12);
+        fade(0.25+0.35*glow, () => ink(box(352, 1252, 676, 262, 130), 12, red));
+        ink(box(400, 1320, 580, 160, 78), 10, red, DEEP); ink(box(400, 1280, 580, 160, 78), 12, red, red);
+        label("SEND", 690, 1362, { h: 88, color: dark });
+        for (const [w, col] of [[44, slate], [22, white]]) ink(`M250 1180 Q500 1250 ${tx-46} ${ty-214}`, w, col);
+        finger(tx, ty, 1);
+        range(3, i => { const k = mod(u*0.75+i/3, 1), x = [330, 400, 120][i]; if (k < 0.8) drop(x+20*min(1, k*4), 760+30*k*4+[400, 460, 760][i]*max(0, k-0.2)**2*2.2, 1.7); else if (i < 2) for (const s of [-1, 1]) fade((1-k)*5, () => drop(x+20+s*200*(k-0.8), 1245-90*sin(PI*(k-0.8)*4), 0.8)); });
+      } },
+    // Three dots.
+    { len: 1.5, sfx: hits(9, 0.08, 0.15, "keystroke", 0.9), draw(u) { typing(min(3, whole(max(0, u)/0.36)), u); } },
+    // It goes the way it always goes.
+    { len: 5.4, sfx: [[0.3, "pop", 1.2], [0.3, "whoosh", 0.8], [0.45, "laugh", 0.9], [1.4, "click", 0.7], [1.55, "shutter", 1.3], [2.1, "lamp_on", 0.9], [2.5, "cheer", 0.4], [3.05, "boo", 1.4], [3.85, "rocket", 1.4], [4.7, "slide_down", 0.5]],
+      draw(u) {
+        const k = bounce(u, 0.3), panic = ease(u, 1.4, 4.6), x = 540+(2+4*panic)*sin(u*53);
+        floor();
+        man(x, G, 0.78, { up: 0.95, worry: lerp(0.4, 1, panic), wide: lerp(0.1, 1, panic), blink: 1-ease(u, 0.32, 0.36), hands: [[-34, -190], [34, -190]] });
+        phone(x, G-0.78*205, 0.24, 0);
+        if (panic > 0.4) sweat(x, G-0.78*395, 84, u, 6, 0.8);
+        burst(540, 880, 330, 0.5*pulse(u, 0.3, 0.25), 12, red);
+        if (k > 0) place(540, 880, k, 0, () => {
+          oval(30, 292, 17, 14, 7, red); oval(14, 326, 9, 8, 6, red);
+          cloud(0, 0, 520, 226, red, 11);
+          c.save(); c.beginPath(); c.ellipse(0, 0, 512, 222, 0, 0, 7); c.clip();
+          const [from, , show] = imagined.find(([a, b]) => u < b);
+          c.translate(5*sin(u*71), 3*cos(u*83)); show(u-from);
+          const swipe = 1-ease(u-from, 0, 0.13);
+          if (swipe > 0) range(9, i => fade(swipe, () => ink(`M-520 ${-200+i*50} L520 ${-200+i*50+8*sin(i*3)}`, 12, red)));
+          c.restore();
+        });
+      } },
+    // Undo. Undo. Undo.
+    { len: 1.7, sfx: [...range(12, i => [0.05+i*0.13, "beep", 1.1, i%2 ? 0.15 : -0.15]), ...range(12, i => [0.05+i*0.13, "click", 0.6])],
+      draw(u) {
+        const hit = max(0, sin((u-0.05)*PI*2/0.13*0.5))**2, n = max(0, 3-whole(max(0, u-0.05)/0.26)), X = 760;
+        c.translate(5*sin(u*90), 4*cos(u*77));
+        floor(); man(150, G, 1.75, { look: 0.8, up: -0.3, worry: 1, wide: 0.8, hands: [] });
+        teeth(150, G, 1.75, 0.8, -0.3); sweat(150, G-691, 190, u, 6, 1.4);
+        phone(X, 1110, 2, 0.03, () => writing(n, { del: hit }));
+        const tx = X+150, ty = 1366-60*(1-hit);
+        for (const [w, col] of [[42, slate], [22, white]]) ink(`M152 1130 Q470 1640 ${tx-150} ${ty-120}`, w, col);
+        finger(tx, ty, 0.95, -0.85);
+        burst(tx, 1366, 62, 0.8*hit, 8, red);
+      } },
+    // Types, deletes, sweats, paces, types.
+    { len: 5*CUT, sfx: [[0.18, "snare_long", 1], ...hits(5, 0.05, 0.11, "keystroke", 0.8), ...hits(5, CUT+0.03, 0.11, "beep", 0.8), [2*CUT+0.1, "plink", 0.8], [2*CUT+0.3, "plink", 0.8], ...hits(5, 3*CUT+0.03, 0.12, "step", 0.8), ...hits(5, 4*CUT+0.05, 0.11, "keystroke", 0.9)],
+      draw(u) {
+        const n = min(4, whole(max(0, u)/CUT)), v = max(0, u)-n*CUT, z = lerp(1.08, 1, ease(v, 0, 0.12));
+        c.translate(540, 1200); c.scale(z, z); c.translate(-540, -1200);
+        const add = min(3, whole(v/0.15));
+        if (n === 0) typing(add, v, {}, -0.05);
+        if (n === 1) typing(3-add, v, { del: true }, 0.05);
+        if (n === 2) {
+          const x = 540+5*sin(u*70);
+          above(() => man(x, 2130, 2.6, { worry: 1, wide: 0.9, look: 0.5*sin(u*14), hands: [] })); teeth(x, 2130, 2.6, 0.5*sin(u*14));
+          above(() => sweat(x, 1103, 280, u*1.3, 16, 2));
+        }
+        if (n === 3) {
+          ink(`M-320 ${G} L90 ${G} Q120 ${G+70} 190 ${G+72} L890 ${G+72} Q960 ${G+70} 990 ${G} L1400 ${G}`, 9, grey);
+          const p = v/CUT*2, dir = p < 1 ? 1 : -1, x = lerp(250, 830, p < 1 ? p : 2-p);
+          man(x, G+68, 1.15, { walk: v*24, look: 0.7*dir, up: -0.4, worry: 1, angle: 0.12*dir, hands: [[-60, -200], [60, -200]].map(([a, b]) => [a*0.4+dir*62, b-20]) });
+          phone(x+dir*100, G+68-1.15*225, 0.28, 0.3*dir);
+          range(5, i => ink(`M${x-dir*(170+(i%2)*40)} ${1150+i*80} l${-dir*(90+30*(i%3))} 0`, 7, grey));
+        }
+        if (n === 4) typing(add, v, { glow: 1 }, -0.03);
+      } },
+    // Send.
+    { len: 2.2, cont: true, sfx: [[1.2, "iron_thud", 1], [1.2, "stamp", 1.2], [1.32, "whoosh", 1.3, 0.4]],
+      draw(u) {
+        const x = 380, y = G, s = 1.2, up = ease(u, 0.15, 0.6), down = ease(u, 1.1, 1.2), jolt = u > 1.2 ? Math.exp(-(u-1.2)*7) : 0, shake = up*(1-down);
+        c.translate(20*jolt*sin(u*95), 16*jolt*cos(u*80));
+        floor();
+        const px = 720, py = 1250+34*jolt, hold = [(px-88-x)/s, (py-y)/s+6];
+        const raised = [70+7*sin(u*50)*shake, -600+6*sin(u*63)*shake], land = [(px-6-x)/s, (py+122-y)/s], fist = mix2(mix2([120, -330], raised, up), land, down);
+        const lean = -0.06*shake+0.05*down, [fx, fy] = up < 0.05 ? [120, -330] : fist;
+        phone(px, py, 0.95, 0.04, () => writing(3, { glow: 1 }));
+        man(x, y, s, { look: 0.4*(1-up), worry: 1, blink: ease(u, 0.05, 0.2), angle: lean, hands: [hold, [fx, fy]] });
+        teeth(x-s*395*sin(-lean), y, s);
+        oval(x+s*(fx*cos(lean)-fy*sin(lean)), y+s*(fx*sin(lean)+fy*cos(lean)), lerp(16, 30, up), lerp(15, 28, up), 11);
+        burst(px, py+130, 150, 0.9*pulse(u, 1.18, 0.3), 14, red);
+        const fly = ease(u, 1.3, 1.85);
+        if (fly > 0 && fly < 1) { const ax = lerp(px+40, 1500, fly), ay = lerp(py, 640, fly); range(3, i => ink(`M${ax-90-i*20} ${ay+50+i*26} l-120 78`, 7, grey)); place(ax, ay, 1.3, -0.1, () => ink("M-60 6 L70 -44 L14 52 L-4 18 Z M-4 18 L70 -44", 9, red, slate)); }
+      } },
+    // Not his phone any more.
+    { len: 2.6, sfx: [[0.32, "whoosh", 1.1, 0.4], [0.82, "crash", 0.35, 0.6], [0.82, "rattle", 1.2, 0.6], [0.95, "boing", 0.7], [1.35, "zip", 1.2, -0.4], [1.62, "thud_soft", 1.2, -0.5]],
+      draw(u) {
+        const f = min(1, max(0, (u-0.32)/0.5)), hop = max(0, sin(PI*min(1, max(0, (u-0.82)/0.3))));
+        const hand = mix2(mix2([90, -330], [-80, -500], ease(u, 0, 0.2)), [130, -420], ease(u, 0.26, 0.36));
+        floor(); wall(u);
+        if (f < 1) phone(lerp(800+S*hand[0], PX, f), lerp(G+S*hand[1]-60, 1540, f)-300*sin(PI*f), 0.42, -0.3*(1-f)+f*11);
+        else fallen(u, { y: 1540-60*hop, a: -0.05+0.5*hop });
+        above(() => burst(PX, 1560, 120, 0.4*pulse(u, 0.82, 0.2), 8, grey));
+        const turn = ease(u, 0.92, 1.2), go = ease(u, 1.18, 1.55), let_go = ease(u, 0.26, 0.36), x = lerp(lerp(800, 900, turn), 390, go);
+        const air = 200*sin(PI*turn)*(1-go);
+        if (go < 1) man(x, lerp(G, 1500, turn)-air, S, { angle: -PI/2*turn, tilt: 1.1*turn, worry: 1, blink: 1-let_go, wide: 0.8*let_go, hands: [mix2([-62, -200], [-70, -500], turn), mix2(hand, [70, -500], turn)], legs: turn > 0 ? `M0 -150 L-26 -76 L${-48-16*sin(u*40)} 0 M0 -150 L26 -76 L${48-16*sin(u*40)} 0` : null });
+        if (go > 0 && go < 1) range(5, i => ink(`M${x+40} ${1430+i*32} l${150+(i%3)*60} 0`, 7, grey));
+        range(6, i => { const p = (u-1.45-i*0.03)/0.6; if (p > 0 && p < 1) fade(1-p, () => oval(470+(60+i*40)*p, 1570-(i%3)*34*p, 12+20*p, 10+16*p, 6, grey)); });
+        const open = ease(u, 2, 2.08);
+        bedside(open > 0 ? [1-open, 0, 0.2] : null);
+      } },
+    // Nothing. Then something.
+    { len: 3, cont: true, sfx: [[2, "ding", 1.3, 0.5]],
+      draw(u) {
+        const lit = ease(u, 2, 2.05), buzz = lit*Math.exp(-(u-2)*4);
+        floor(); wall(u); fallen(u, { lit, x: PX+7*buzz*sin(u*120), y: 1540-40*pulse(u, 2, 0.2) });
+        const blink = max(pulse(u, 0.45, 0.16), pulse(u, 0.7, 0.16), pulse(u, 1.55, 0.18));
+        bedside([blink, ease(u, 1.05, 1.15)*1.2-during(u, 0, 1.05, 0.08)*0.4, 0.2+0.8*lit]);
+      } },
+    // Raccoon.
+    { len: 2.6, cont: true, sfx: [[0.1, "creak", 0.8, -0.3], [1.0, "creak", 0.8], [1.8, "creak", 0.7, 0.3], ...range(5, i => [0.3+i*0.45, "click", 0.35])],
+      draw(u) {
+        const p = range(5, i => ease(u, 0.1+i*0.47, 0.42+i*0.47)).reduce((a, b) => a+b, 0)/5, x = lerp(100, 880, p), stop = abs(cos(p*5*PI));
+        floor(); wall(u); fallen(u, { lit: 1 });
+        crawl(x, p*5*PI, 1-ease(x, 420, 620), { look: u > 0.95 && u < 1.1 ? -0.8 : 0.85, up: -0.1, worry: 1, wide: 0.55+0.2*stop, blink: pulse(u, 1.45, 0.12) });
+        bedside(x < 260 ? [0, (x-100)/14, 0.8] : null);
+      } },
+    // It is fine.
+    { len: 2.3, sfx: [[0.15, "creak", 0.5], [0.95, "pop", 0.9], [1.0, "chime", 0.5]],
+      draw(u) {
+        const rise = ease(u, 0.1, 0.75), calm = ease(u, 1.35, 1.6), hy = lerp(960, 728, rise), s = 1.6;
+        above(() => man(540, hy+395*s, s, { up: -0.75, look: 0, worry: 1-calm, wide: 0.9*(1-calm), blink: max(pulse(u, 0.85, 0.12), pulse(u, 1.75, 0.16)), hands: [] }));
+        phone(540, 1215, 1.55, 0, () => chat(u, { reply: min(1.08, bounce(u, 0.95)) }));
+        for (const k of [-1, 1]) range(3, i => ink(`M${540+k*(100+i*30)} 846 l0 ${30-3*i}`, 20*rise+0.01));
+      } },
+    // Sigh.
+    { len: 2.4, sfx: [[0.72, "thud_soft", 1.2], [0.85, "deflate", 1.4]],
+      draw(u) {
+        const fall = ease(u, 0.3, 0.72)**2, sigh = during(u, 0.85, 2.5, 0.3), z = ease(u, 0.6, 1.1);
+        cam(520, 1330, 1.25, z);
+        floor(); wall(u); fallen(u, { lit: 1 }); bedside();
+        if (fall < 1) man(890, lerp(G, 1500, fall), S, { angle: -PI/2*fall, tilt: 1.35*fall, blink: 0.55, hands: [[-56, -165], [56, -165]] });
+        else flat(890, { blink: 0.6, mouth: 0.75*sigh });
+        range(7, i => { const k = (u-0.95-i*0.17)/1.0; if (k > 0 && k < 1) fade(1-k, () => oval(530-20*sin(i*2)-190*k, 1445-330*k-(i%2)*30, 14+44*k, 12+34*k, 7, grey)); });
+      } },
+    // They are typing.
+    { len: 1.5, sfx: [[0.25, "dun", 1.3], [0.25, "dun_low", 1]],
+      draw(u) {
+        const k = min(1.1, bounce(u, 0.25)), j = 14*pulse(u, 0.25, 0.4);
+        c.translate(j*sin(u*90), j*cos(u*75));
+        phone(540, 1110, 2, 0, () => chat(u, { typing: k }));
+        burst(422, 1310, 235, 0.35*pulse(u, 0.25, 0.35), 14, red);
+      } },
+    // No.
+    { len: 2.75, sfx: [[0.3, "squeak", 0.8], [1.3, "zip", 1.5, -0.4], [1.55, "thud_soft", 1.3, -0.5]],
+      draw(u) {
+        const snap = ease(u, 0.3, 0.36), go = ease(u, 1.3, 1.5), near = 1-ease(u, 0.95, 1.2), x = lerp(890, 390, go);
+        cam(570, 1470, 2.1, near);
+        floor(); wall(u); fallen(u, { lit: 1, typing: true });
+        if (go < 1) flat(x, { blink: 0.6*(1-snap), wide: 1.3*snap, worry: snap, look: 0.5*snap, hands: [[-52, -190+4*sin(u*70)*snap], [60, -205]] });
+        if (go > 0 && go < 1) range(5, i => ink(`M${x+40} ${1430+i*32} l${230+(i%3)*80} 0`, 7, grey));
+        range(6, i => { const p = (u-1.45-i*0.03)/0.6; if (p > 0 && p < 1) fade(1-p, () => oval(470+(60+i*40)*p, 1570-(i%3)*34*p, 12+20*p, 10+16*p, 6, grey)); });
+        const open = ease(u, 1.8, 1.86);
+        bedside(open > 0 ? [max(1-open, pulse(u, 2.0, 0.14)), 1, 0.9] : null);
+      } }
+  ]
+});
+</script>
+</body>
+</html>

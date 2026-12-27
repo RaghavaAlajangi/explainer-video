@@ -44,14 +44,15 @@ function heading({ lines: [first, last] = [], text }, age) {
 /**
  * Run a 9:16 loop. draw(t) must accept slightly negative t: the final page wipe
  * reveals draw(t - duration), so idle motion has to use whole cycles per loop.
+ * hardCut drops the wipe, for a last frame that already matches the first.
  */
-export function reel({ id, title, duration, says, events, draw, coverAt, coverSay = says[0], narration = null }) {
+export function reel({ id, title, duration, says, events, draw, coverAt, coverSay = says[0], narration = null, hardCut = false }) {
   const cover = new URLSearchParams(window.location.search).get("cover") === "1";
   const captions = says.map(({ start, end, lines, text }) => ({ start, end, text: (text?.replaceAll("*", "").replaceAll("/", " ") ?? lines.join(" ")).trim() }));
   const stage = new ExplainerStage({
     id, title, fps: 30, duration, bg: slate, captions,
     chapters: captions.map(({ start, end, text }) => ({ start, end, title: text })),
-    events: [...events, { t: duration-0.5, sfx: "paper_flip", gain: 0.9 }].sort((a, b) => a.t - b.t)
+    events: [...events, ...(hardCut ? [] : [{ t: duration-0.5, sfx: "paper_flip", gain: 0.9 }])].sort((a, b) => a.t - b.t)
   });
   stage.meta.bgm = "none";
   window.NARRATION = narration; // read by make.mjs
@@ -83,7 +84,7 @@ export function reel({ id, title, duration, says, events, draw, coverAt, coverSa
       return;
     }
     shot(t);
-    const wipe = ease(t, duration-0.5, duration-0.04);
+    const wipe = hardCut ? 0 : ease(t, duration-0.5, duration-0.04);
     if (wipe > 0) {
       const edge = 1080*(1-wipe);
       const old = st.frameTexts.filter(b => b.x1 < edge);

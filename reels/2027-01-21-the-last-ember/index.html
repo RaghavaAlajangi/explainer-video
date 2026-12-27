@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Last Ember</title>
+</head>
+<body>
+<script type="module">
+import { story, man, night, range, ease, lerp, pulse, during, place, ink, oval, dot, c, slate, white, red, grey, sin, cos, abs, PI, max, min } from "/reels/narrate.js";
+
+// No words after the opening heading. One campsite; everything is drawn in full light and then darkened by
+// distance from whatever still burns. Red is only the fire, and later him.
+const mod = (a, n) => ((a%n)+n)%n;
+const mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+const fade = (k, draw) => { if (k <= 0.01) return; c.save(); c.globalAlpha *= min(1, k); draw(); c.restore(); };
+
+// ---- Figures. Hip, hands and feet are given on the set; knees and elbows follow.
+/** Middle joint of a limb with two bones of length l. */
+function joint([x, y], [ex, ey], l, side) {
+  const dx = ex-x, dy = ey-y, d = Math.hypot(dx, dy) || 1, h = side*Math.sqrt(max(0, l*l-d*d/4))/d;
+  return [(x+ex)/2+dy*h, (y+ey)/2-dx*h];
+}
+/** (x, y) is the hip, a the lean, d the side he faces. A foot may carry its own knee: [x, y, kneeX, kneeY]. */
+function fig({ x, y, s = 1.1, a = 0, d = 1, hands, feet, tilt = 0, laugh = false, rim = 0, rx = 0, ...head }) {
+  const neck = [x+116*s*sin(a), y-116*s*cos(a)];
+  const body = color => {
+    for (const [fx, fy, ...knee] of feet) ink(`M${x} ${y} L${knee.length ? knee : joint([x, y], [fx, fy], 78*s, d)} L${fx} ${fy}`, 10*s, color);
+    for (const h of hands) { ink(`M${neck} Q${joint(neck, h, 88*s, h[1] < neck[1] ? -Math.sign(h[0]-neck[0]) : -d)} ${h}`, 10*s, color); oval(h[0], h[1], 13*s, 12*s, 8*s, color); }
+    place(x, y, s, a, () => {
+      man(0, 150, 1, { legs: "M0 0", hands: [], color, tilt: tilt-a, ...head });
+      if (laugh) place(0, -245, 98/270, tilt-a, () => {
+        c.translate((head.look ?? 0)*62, -(head.up ?? 0)*56);
+        oval(0, 160, 88, 50, 0, slate, slate);
+        ink("M-78 118 Q0 142 78 118 Q72 222 0 224 Q-72 222 -78 118 Z", 14, color, "#000000");
+      });
+    });
+  };
+  fade(rim, () => { c.translate(rx, 0); body(red); });
+  body(white);
+}
+const SEATS = [{ x: 20, y: 1600, s: 1.1, d: 1 }, { x: 280, y: 1535, s: 0.98, d: 1 }, { x: 800, y: 1535, s: 0.98, d: -1 }, { x: 1060, y: 1600, s: 1.1, d: -1 }];
+const seated = ({ x, y, s, d }) => ({ x, y: y-74*s, s, d, feet: [[x+d*96*s, y], [x+d*62*s, y+5]], hands: [[x+d*70*s, y-92*s], [x+d*46*s, y-86*s]] });
+/** Standing at x, or mid-stride once `dist` has been walked. */
+function upright(x, y, s, d, dist = 0) {
+  const w = dist/(240*s)*2*PI, go = min(1, dist/40), f = 60*s*go;
+  const foot = k => [x+k*(lerp(24*s, 0, go)+f*sin(w)*d), y-24*s*go*max(0, k*cos(w))];
+  const swing = 40*s*go*sin(w);
+  return { x, y: y-(150+6*go*abs(cos(w)))*s, s, d, feet: [foot(1), foot(-1)], hands: [[x+46*s-swing, y-150*s], [x-46*s+swing, y-150*s]] };
+}
+const blend = (p, q, k) => ({ x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k), s: p.s, d: k < 0.5 ? p.d : q.d, feet: p.feet.map((f, i) => mix(f, q.feet[i], k)), hands: p.hands.map((h, i) => mix(h, q.hands[i], k)) });
+
+// ---- Things.
+function log({ x, y, s, d }, color = grey, fill = "#1D1D21") {
+  place(x, y, s, 0, () => { c.scale(d, 1);
+    ink("M-92 -64 L88 -64 Q104 -32 88 0 L-92 0", 8, color, fill);
+    oval(-92, -32, 17, 32, 8, color, fill); oval(-92, -32, 6, 13, 4, color);
+    ink("M-48 -44 L6 -44 M30 -26 L72 -26 M-40 -15 L14 -15", 5, color);
+  });
+}
+const stick = (x, y, a, l = 74, color = white) => place(x, y, 1, a, () => ink(`M${-l} 0 L${l} 0 M${l*0.3} 0 L${l*0.52} -18`, 9, color));
+const mallow = (x, y, a = 0, s = 1) => place(x, y, s, a, () => ink("M-19 -15 Q0 -21 19 -15 L19 15 Q0 21 -19 15 Z", 5, white, white));
+const TONGUES = [[-92, 0.42, 48], [92, 0.46, 48], [-48, 0.74, 62], [52, 0.68, 60], [0, 1, 74]];
+/** k 1 is the big fire; lean is what the wind does to it. */
+function flame(k, u, lean = 0) {
+  if (k <= 0.008) return;
+  const w = lerp(0.2, 1, Math.sqrt(k)), h = 430*k+14;
+  for (const [color, p] of [[red, 1], ["#FF7A6B", 0.6], ["#FFD0C9", 0.32]]) TONGUES.forEach(([ox, hh, hw], i) => {
+    const th = h*hh*p*(1+0.13*sin(u*11+i*2)+0.08*sin(u*17+i*5)), r = hw*w*(p+0.08), x = 540+ox*w, tip = x+lean*th+16*w*p*sin(u*7+i*1.9);
+    ink(`M${x} 1572 C${x-1.6*r} 1572 ${x-r} ${1572-0.5*th} ${tip} ${1572-th} C${x+r} ${1572-0.45*th} ${x+1.6*r} 1572 ${x} 1572 Z`, p === 1 ? 8*w : 0, color, color);
+  });
+  range(14, i => { const p = mod(u*0.55+i*0.137, 1); fade((1-p)*k*1.6, () => dot(540+((i*67)%150-75)*w+30*sin(p*6+i), 1572-h*0.5-560*k*p, 5, red)); });
+}
+const smoke = (u, k, drift = 0, n = 7) => range(n, i => { const p = mod(u*0.5+i/n, 1); fade(k*0.75*sin(PI*p), () => oval(540+drift*p+26*sin(p*7+i*2), 1535-330*p, 18+50*p, 16+44*p, 0, grey, "rgba(169,169,174,0.4)")); });
+const ember = (x, y, s, u) => {
+  halo(x, y, 90*s*(1+0.12*sin(u*3)), 0.9);
+  place(x, y, s, 0.2, () => ink("M-17 6 L-9 -12 L7 -14 L18 -2 L11 13 L-7 14 Z", 6, red, "#FF7A6B"));
+};
+function halo(x, y, r, k, flat = 1) {
+  if (k <= 0.01 || r <= 1) return;
+  c.save(); c.translate(x, y); c.scale(1, flat);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, `rgba(255,51,45,${0.5*k})`); g.addColorStop(0.45, `rgba(255,51,45,${0.17*k})`); g.addColorStop(1, "rgba(255,51,45,0)");
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 2*PI); c.fill(); c.restore();
+}
+function sky(m) {
+  range(26, i => dot(-560+(i*397)%2900, 640+(i*181)%420, 2.5+(i%3), grey));
+  if (m === undefined) return;
+  place(lerp(-60, 1140, m), 790-130*sin(PI*m), 1, 0.3, () => ink("M10 -48 A50 50 0 1 0 44 26 A42 42 0 0 1 10 -48 Z", 7, white, slate));
+}
+const ground = () => range(34, i => {
+  const x = -420+i*88+(i*53)%47, y = 1525+(i*71)%122;
+  if (x > 370 && x < 710) return;
+  if (i%3) ink(`M${x} ${y} l-9 -24 M${x+7} ${y} l1 -33 M${x+14} ${y} l10 -22`, 5, grey); else ink(`M${x-22} ${y} q4 -20 22 -20 q20 0 24 20 Z`, 5, grey, slate);
+});
+
+/**
+ * fire: 0..1. light: { x, y, r, deep } moves the light somewhere else; deep is how black it gets.
+ * cam: [x, zoom], with the ground staying where it is. back and front draw figures, over() what glows by itself.
+ */
+function camp(u, { fire = 0, lean = 0, moon, cam = [540, 1], light, extra = 0, back, front, over }) {
+  c.translate(540, 1592); c.scale(cam[1], cam[1]); c.translate(-cam[0], -1592);
+  sky(moon); ground();
+  log(SEATS[1]); log(SEATS[2]); back?.();
+  ink("M432 1580 Q540 1540 648 1580 Z", 6, grey, slate);
+  const v = Math.round(lerp(82, 255, ease(fire, 0, 0.03))), wood = `rgb(${v},${v},${v})`; // burnt once the fire is out
+  stick(516, 1560, -0.34, 80, wood); stick(566, 1560, 0.36, 80, wood); range(extra, i => stick(540+((i*37)%70-35), 1550-i*9, [0.7, -0.6, 0.15, -0.9, 0.5][i%5], 66, wood));
+  log(SEATS[0]); log(SEATS[3]); front?.();
+  const flick = 1+0.02*sin(u*9)+0.015*sin(u*15);
+  const { x, y, r, deep } = light ?? { x: 540, y: 1450, r: lerp(480, 1350, fire)*flick, deep: lerp(0.52, 0.88, min(1, fire*3)) };
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.36, "rgba(0,0,0,0)"); g.addColorStop(1, `rgba(0,0,0,${deep})`);
+  c.fillStyle = g; c.fillRect(-3000, -3000, 8000, 8000);
+  const heat = min(1, 0.35+fire)*ease(fire, 0, 0.1);
+  halo(540, 1480, lerp(120, 640, fire)*flick, 0.55*heat); halo(540, 1585, lerp(160, 760, fire)*flick, 0.8*heat, 0.15);
+  flame(fire, u, lean);
+  over?.();
+}
+/** Red edge on the side that faces the fire. */
+const warm = (p, k) => ({ rim: 0.9*k, rx: p.x < 540 ? 7 : -7 });
+
+const jolly = (i, u, more = {}) => {
+  const p = seated(SEATS[i]), d = p.d, up = 5*abs(sin(u*9+i));
+  return { ...p, y: p.y-up, a: -d*(0.13+0.09*sin(u*2.6+i*1.7)), tilt: -d*(0.1+0.07*sin(u*2.6+i*1.7)), look: d*0.55, up: 0.25, blink: 0.75, laugh: true, ...warm(p, 1), ...more };
+};
+/** Our man on his log. */
+const him = (more = {}) => { const p = seated(SEATS[3]); return { ...p, look: -0.55, ...more }; };
+
+// ---- Seconds that sounds and drawings share.
+const WALK1 = 1.85, GRAB = 0.72, GO = 1.3, PING = 0.35, THROW = 0.52, BLOWS = [0.3, 0.85, 1.4, 1.95, 2.45], COUGHS = [1.3, 1.75, 2.2], OUT = 2.45;
+const puff = u => BLOWS.reduce((n, b) => n+pulse(u, b, 0.4), 0);
+const PICK = 2.75, CHEST = 3.95;
+
+/** The last walk. x is where he is, g how far his own light has grown. */
+const chestOf = p => [p.x+92*p.s*sin(p.a ?? 0), p.y-92*p.s*cos(p.a ?? 0)];
+const ownLight = (p, g, u) => { const [x, y] = chestOf(p); return { x, y, r: lerp(480, 1000, g)*(1+0.015*sin(u*4)), deep: lerp(0.52, 0.86, g) }; };
+function inside(p, g, u) {
+  const [x, y] = chestOf(p), b = 1+0.05*sin(u*4);
+  halo(x, y, 560*g*b, 0.75*g); halo(x+60*g, 1615, 700*g*b, 0.95*g, 0.14);
+  ember(x, y, 1+0.35*g, u);
+}
+
+story({
+  id: "the-last-ember", title: "The Last Ember", small: true,
+  cover: { scene: 8, u: 5.9, text: "GROWING/*APART" },
+  scenes: [
+    { len: 4, text: "GROWING/*APART", sfx: [[0, "campfire", 1], [0.05, "guitar", 1.1], [0.2, "laugh_warm", 0.8], [0.05, "pop", 0.25], [1.05, "pop", 0.25], [2.05, "pop", 0.25], [3.05, "pop", 0.25]],
+      draw(u) {
+        // One marshmallow goes back and forth over the fire.
+        const p = mod(u, 1), out = mod(u, 2) < 1, A = [112, 1400], B = [968, 1400], [from, to] = out ? [A, B] : [B, A], near = max(0, 1-min(p, 1-p)*4);
+        const toss = i => { const q = i ? B : A, on = near*70; return [[q[0], q[1]+18-on*0.5], seated(SEATS[i ? 3 : 0]).hands[1]]; };
+        const roast = (i, tx) => { const s = SEATS[i], h = [s.x+s.d*72, 1405+8*sin(u*3+i)]; ink(`M${h} L${tx} ${1325+10*sin(u*2.3+i)}`, 6, white); mallow(tx, 1325+10*sin(u*2.3+i), 0.4*s.d); return [h, seated(s).hands[1]]; };
+        camp(u, { fire: 1, moon: 0.06+0.01*u,
+          back() { fig(jolly(1, u, { hands: roast(1, 432) })); fig(jolly(2, u, { hands: roast(2, 650) })); },
+          front() { fig(jolly(0, u, { hands: toss(0) })); fig(jolly(3, u, { hands: toss(1) })); },
+          over() { mallow(lerp(from[0], to[0], p), 1385-4*440*p*(1-p), u*7); } });
+      } },
+    // The one who has to be up early.
+    { len: 3.3, sfx: [[0, "campfire", 0.75], [0.35, "clock_tick", 0.6], [0.7, "clock_tick", 0.6], [1.15, "sweep", 0.3], ...range(5, i => [WALK1+0.15+i*0.3, "step", 0.75-0.13*i, -0.3-i*0.12])],
+      draw(u) {
+        const S = SEATS[0], rise = ease(u, 0.8, 1.15), dist = 560*max(0, u-WALK1)/1.45, away = ease(u, WALK1-0.1, WALK1+0.1);
+        const p = blend(seated(S), upright(S.x-dist, S.y, S.s, away > 0.5 ? -1 : 1, dist), rise);
+        const watch = ease(u, 0.1, 0.3)*(1-ease(u, 0.85, 1.05)), wave = during(u, 1.05, 1.9, 0.15), hand = mix(mix(p.hands[0], [p.x+72, p.y-190], watch), [p.x-152+26*sin(u*17), p.y-222], wave);
+        camp(u, { fire: lerp(1, 0.75, ease(u, WALK1, 2.9)), moon: 0.2+0.05*u,
+          back() { fig(jolly(1, u)); fig(jolly(2, u)); },
+          front() {
+            fig({ ...p, hands: [hand, p.hands[1]], look: lerp(0.5, -0.7, away), up: -0.5*watch, ...warm(p, 1-0.8*away) });
+            if (watch > 0.4) { oval(hand[0]-14, hand[1]+20, 17, 17, 6, white, slate); ink(`M${hand[0]-14} ${hand[1]+20} l0 -9 M${hand[0]-14} ${hand[1]+20} l7 3`, 4); }
+            const w = during(u, 1.3, 2.1, 0.15), h = him(); fig(him({ hands: [mix(h.hands[0], [1206+22*sin(u*15), 1296], w), h.hands[1]], ...warm(h, 0.9) }));
+          } });
+      } },
+    // The one with the job.
+    { len: 2.9, sfx: [[0, "campfire", 0.5], [0.4, "thud_soft", 1.2, -0.3], [GRAB, "click", 1], [GRAB+0.12, "click", 0.8], [GO, "whoosh", 0.9, -0.5], [GO+0.05, "slide_down", 0.35, -0.5]],
+      draw(u) {
+        const S = SEATS[1], land = ease(u, 0.12, 0.4), run = max(0, u-GO), bx = 10-1150*(run/1.35)**1.7, by = 1612-900*(1-land*land)-26*abs(sin(run*13))*min(1, run*5);
+        const lean = -0.12*min(1, run*5)+0.05*pulse(u, 1.0, 0.3), grip = [bx+66, by-318], sit = seated(S), k = ease(u, GO-0.05, GO+0.2);
+        const reach = ease(u, 0.45, GRAB), flap = 26*sin(u*23);
+        const drag = { x: grip[0]+225, y: grip[1]+92, s: S.s, d: 1, feet: [[grip[0]+365, grip[1]+70+flap], [grip[0]+372, grip[1]+138-flap]], hands: [grip, [grip[0]+190, grip[1]-90+flap]] };
+        const p = blend(sit, drag, k);
+        camp(u, { fire: lerp(0.75, 0.5, ease(u, GO, 2.6)), moon: 0.42+0.05*u,
+          back() {
+            fig({ ...p, a: lerp(-0.12*reach, -1.2, k), hands: [mix(sit.hands[0], grip, reach), k > 0 ? p.hands[1] : sit.hands[1]], look: lerp(0.4, lerp(-0.7, 0.6, k), reach), worry: reach, wide: 0.9*reach, mouth: 0.6*k, tilt: -0.35*k, ...warm(p, 0.8*(1-k)) });
+            const q = seated(SEATS[2]); fig({ ...q, look: -0.55, wide: 0.4*reach, ...warm(q, 0.8) });
+          },
+          front() {
+            place(bx, by, 1, lean, () => {
+              ink("M-62 -252 L-62 -300 Q-60 -322 -38 -322 L38 -322 Q60 -322 62 -300 L62 -252", 16, white);
+              ink("M-200 -236 Q-200 -254 -182 -254 L182 -254 Q200 -254 200 -236 L200 -18 Q200 0 182 0 L-182 0 Q-200 0 -200 -18 Z", 12, white, white);
+              ink("M-196 -142 L196 -142", 8, slate);
+              const open = u < GRAB ? 14 : 0;
+              for (const x of [-105, 105]) ink(`M${x-22} ${-160-open} L${x+22} ${-160-open} L${x+22} ${-122-open} L${x-22} ${-122-open} Z`, 7, slate, white);
+            });
+            const h = him(); fig(him({ look: -0.7, worry: 0.5*k, wide: 0.5*reach, ...warm(h, 0.7) }));
+          } });
+      } },
+    // The one who never says he is leaving.
+    { len: 3.7, sfx: [[0, "campfire", 0.3], [PING, "chime", 0.8, 0.2], [0.7, "guitar_two", 0.6], [2.45, "guitar_one", 0.45], ...range(5, i => [1.5+i*0.4, "step", 0.55-0.08*i, 0.2+i*0.12])],
+      draw(u) {
+        const S = SEATS[2], look = ease(u, PING, PING+0.3), rise = ease(u, 0.85, 1.3), dist = 330*max(0, u-1.35), turn = ease(u, 1.15, 1.4), dir = turn < 0.5 ? -1 : 1;
+        const p = blend(seated(S), upright(S.x+dist, S.y+85*ease(u, 1.35, 1.9), S.s, dir, dist), rise), at = [p.x+lerp(-88, 92, turn), p.y-168];
+        const leaver = () => fig({ ...p, hands: [mix(p.hands[0], [at[0], at[1]+26], look), p.hands[1]], look: lerp(-0.4, dir*0.6, look), up: -0.75*look, tilt: dir*0.16*look, ...warm(p, 0.6*(1-rise)) });
+        camp(u, { fire: lerp(0.5, 0.12, ease(u, 1.3, 3.1)), moon: 0.66+0.05*u,
+          back() { if (rise < 0.5) leaver(); },
+          front() { const h = him(), f = ease(u, 1.5, 2.8); fig(him({ look: lerp(-0.6, 0.75, f), worry: 0.4+0.6*f, up: 0.1, ...warm(h, 0.5*(1-f)) })); if (rise >= 0.5) leaver(); },
+          over() { fade(look, () => {
+            const g = c.createRadialGradient(...at, 0, ...at, 150); g.addColorStop(0, "rgba(255,255,255,0.42)"); g.addColorStop(1, "rgba(255,255,255,0)");
+            c.fillStyle = g; c.beginPath(); c.arc(...at, 150, 0, 2*PI); c.fill();
+            place(...at, 1, dir*0.2, () => { ink("M-24 -42 L24 -42 L24 42 L-24 42 Z", 7, white, white); dot(24, -42, 11+5*pulse(u, PING, 0.4), red); });
+          }); } });
+      } },
+    // More sticks.
+    { len: 2.9, sfx: [[0, "campfire", 0.25], ...range(5, i => [0.08+i*THROW, "twigs", 1, 0.2]), ...range(5, i => [0.46+i*THROW, "tom", 0.35])],
+      draw(u) {
+        const v = max(0, u), n = Math.floor(v/THROW), q = v/THROW-n, swing = ease(q, 0.3, 0.6)*(1-ease(q, 0.85, 1)), x = 800, y = 1612, p = upright(x, y, 1.1, -1);
+        const a = lerp(0.62, -0.38, swing), hip = p.y+34*(1-swing), hold = mix([x+120, y-60], [x-150, y-300], swing), landed = min(5, Math.floor((v+THROW*0.12)/THROW));
+        const catchK = pulse(u, landed*THROW-0.05, 0.45);
+        camp(u, { fire: lerp(0.12, 0.085, u/2.9)+0.07*(landed ? catchK : 0), extra: landed, cam: [690, 1.3],
+          front() {
+            range(max(0, 5-n), i => stick(x+128+(i%2)*18, y-6-i*14, 0.1*(i%3-1), 52));
+            fig({ ...p, y: hip, a, hands: [hold, [hold[0]+24, hold[1]+34]], look: lerp(0.4, -0.8, swing), worry: 1, wide: 0.8, mouth: 0.3, ...warm(p, 0.55) });
+            if (q > 0.12 && q < 0.56) stick(hold[0], hold[1], 0.3+swing*1.4, 66);
+          },
+          over() {
+            range(8, i => { const s = mod(u*1.5+i*0.23, 1); fade(1-s, () => ink(`M${x+270*sin(a)+(i%2 ? 1 : -1)*(122+50*s)} ${hip-270*cos(a)-60+34*(i%3)-30*s+120*s*s} l${i%2 ? 8 : -8} 18`, 6)); });
+            for (const k of [n-1, n]) { const f = (v-(k+0.56)*THROW)/(THROW*0.32); if (k >= 0 && k < 5 && f > 0 && f < 1) stick(lerp(x-150, 540, f), lerp(y-300, 1550, f*f)-60*sin(PI*f), 1.7+f*5, 66); }
+          } });
+      } },
+    // Hands and knees.
+    { len: 3, sfx: [[0, "campfire", 0.15], ...BLOWS.map(b => [b, "huff", 1.1])],
+      draw(u) {
+        const b = min(1, puff(u)), suck = BLOWS.reduce((n, t) => n+pulse(u, t-0.24, 0.24), 0), x = 985+12*suck-10*b, y = 1516-6*suck;
+        const p = { x, y, s: 1.1, d: -1, a: -1.2+0.13*suck-0.05*b, feet: [[x+105, 1612, x-8, 1606], [x+125, 1604, x+14, 1602]], hands: [[815, 1612], [890, 1606]] };
+        camp(u, { fire: lerp(0.085, 0.06, u/3)+0.06*b, lean: -0.6*b, extra: 5, cam: [735, 1.62],
+          front() { fig({ ...p, tilt: -0.12, look: -1, up: -0.3, worry: 1, wide: 0.5*suck, blink: 0.7*b, mouth: 0.12+0.2*suck, ...warm(p, 0.6) }); },
+          over() { fade(b, () => range(4, i => { const k = mod(u*3.4+i*0.25, 1), px = lerp(672, 575, k), py = lerp(1488, 1545, k)+(i-1.5)*13; ink(`M${px} ${py} q-16 ${i%2 ? 9 : -5} -34 8`, 6); })); smoke(u, 0.35, -60, 4); } });
+      } },
+    // Fanning, smoke, and that was it.
+    { len: 3.5, cont: true, sfx: [...range(6, i => [0.1+i*0.2, "sweep", 0.4]), ...COUGHS.map(t => [t, "cough", 1]), [OUT, "fizzle", 1.1]],
+      draw(u) {
+        const cough = min(1, COUGHS.reduce((n, t) => n+pulse(u, t, 0.38), 0)), fan = 1-ease(u, 1.15, 1.35), still = ease(u, OUT+0.1, OUT+0.6), x = 800;
+        const p = { x, y: 1516, s: 1.1, d: -1, a: -0.3-0.2*cough+0.18*still, feet: [[x+110, 1612, x-6, 1606], [x+128, 1604, x+16, 1602]] }, f = 46*sin(u*31);
+        const mouthAt = [x-120, 1352], rest = [[x-62, 1580], [x-28, 1590]];
+        const hands = [mix(mix([660, 1455+f], mouthAt, 1-fan), rest[0], still), mix(mix([690, 1485-f], [x-50, 1560], 1-fan), rest[1], still)];
+        camp(u, { fire: u < OUT ? lerp(0.075, 0.022, ease(u, 0, OUT))*(1+0.35*sin(u*31)*fan) : 0.022*(1-ease(u, OUT, OUT+0.12)), lean: 0.35*sin(u*31)*fan, extra: 5, cam: [700, 1.62],
+          front() { fig({ ...p, hands, look: -0.9, up: -0.3, worry: 1, wide: 0.7*fan+0.4*still, blink: 0.95*cough, mouth: 0.7*cough, ...warm(p, 0.45*(1-ease(u, 1.5, OUT))) }); },
+          over() { smoke(u, 0.4+0.6*during(u, 1, 3.2, 0.4), lerp(20, 150, ease(u, 0.7, 1.4))); if (u > OUT) fade(ease(u, OUT, OUT+0.2), () => ember(540, 1562, 0.8, u)); } });
+      } },
+    // Two seconds of nothing, then the three logs, one at a time.
+    { len: 5, cont: true, sfx: [[0, "empty_hall", 0.32]],
+      draw(u) {
+        const LOOKS = [[2.05, 2, -0.5, -0.1], [2.85, 1, -0.95, 0], [3.6, 0, -1.25, 0.05]];
+        const [look, up] = LOOKS.reduce((v, [t, , l, w]) => mix(v, [l, w], ease(u, t, t+0.4)), [-0.45, -0.75]), down = ease(u, 4.4, 4.8);
+        camp(u, { extra: 5,
+          front() { fig(him({ look: lerp(look, -0.6, down), up: lerp(up, -0.75, down), worry: 1, tilt: lerp(-0.1, 0, ease(u, 2, 2.5)), blink: pulse(u, 2.55, 0.2)+pulse(u, 4.35, 0.2) })); },
+          over() {
+            for (const [t, i] of LOOKS) fade(0.6*during(u, t+0.15, t+0.95, 0.25), () => log(SEATS[i], white, "#000000"));
+            const w = range(9, i => `${540+(4+i*2.4)*sin(i*0.9-u*1.6)} ${1530-i*30}`); fade(0.35*(1-ease(u, 2, 4)), () => ink(`M${w.join(" L")}`, 5, grey));
+            ember(540, 1562, 0.8, u);
+          } });
+      } },
+    // He takes what is left.
+    { len: 6.3, cont: true, sfx: [[0.8, "step", 0.4], [1.25, "step", 0.4], [1.65, "step", 0.4], [PICK, "piano_low", 0.9], [PICK+0.03, "piano", 0.9], [CHEST-0.25, "warm_hum", 1.2]],
+      draw(u) {
+        const S = SEATS[3], walk = 350*ease(u, 0.75, 1.95), stand = upright(S.x-walk, lerp(1600, 1612, ease(u, 0.8, 1.8)), 1.1, -1, walk*(1-ease(u, 1.85, 1.95)));
+        const x = 710, kneel = { x, y: 1514, s: 1.1, d: -1, feet: [[x+110, 1612, x-2, 1606], [x-82, 1612, x-86, 1512]], hands: [[x-70, 1500], [x-30, 1500]] };
+        const down = ease(u, 1.95, 2.45), rise = ease(u, 4.75, 5.6), g = ease(u, CHEST, 5.6), reach = ease(u, 2.35, PICK), lift = ease(u, PICK+0.15, CHEST-0.1);
+        const flat = f => f.length === 4 ? f : [...f, ...joint([stand.x, stand.y], f, 85.8, -1)];
+        const low = { ...stand, feet: stand.feet.map(flat) }, end = upright(x, 1612, 1.1, -1);
+        let p = u < 0.8 ? blend(seated(S), stand, ease(u, 0.1, 0.8)) : down > 0 ? blend(low, kneel, down) : stand;
+        if (rise > 0) p = blend(kneel, { ...end, feet: end.feet.map(f => [...f, ...joint([end.x, end.y], f, 85.8, -1)]) }, rise);
+        p.d = -1; p.a = -0.55*reach*(1-lift);
+        const chest = chestOf(p), spot = [540, 1562], palm = mix(spot, [chest[0]-8, chest[1]], lift), off = ease(u, CHEST+0.5, CHEST+1.1);
+        const hands = reach > 0 ? [mix(mix(p.hands[0], [spot[0]+12, spot[1]-2], reach), palm, lift > 0 ? 1 : 0), mix(p.hands[1], [palm[0]+20, palm[1]+26], lift)].map((h, i) => mix(h, p.hands[i], off)) : p.hands;
+        const near = ease(u, 1.7, 2.9)*(1-ease(u, 4.3, 6.1));
+        camp(u, { extra: 5, cam: [lerp(lerp(540, 660, near), 700, ease(u, 4.3, 6.1)), 1+0.62*near], light: u < CHEST ? undefined : ownLight(p, g, u),
+          front() { fig({ ...p, hands, look: lerp(-0.7, -0.35, lift), up: lerp(-0.75, -0.3, g), worry: 1-0.95*ease(u, PICK, CHEST+0.5), blink: during(u, CHEST-0.1, CHEST+0.9, 0.25), rim: 0.85*g, rx: 5 }); },
+          over() { const [ex, ey] = lift > 0 ? palm : spot; u < CHEST ? ember(ex, ey, 0.8+0.2*lift, u) : inside(p, g, u); } });
+      } },
+    // And goes.
+    { len: 3.7, cont: true, sfx: range(5, i => [0.75+i*0.6, "step", 0.65]),
+      draw(u) {
+        const go = max(0, u-0.4), dist = 215*(go < 0.5 ? go*go : go-0.25), x = 710+dist, turn = ease(u, 0.05, 0.4), p = upright(x, 1612, 1.1, 1, dist);
+        const start = upright(710, 1612, 1.1, -1), q = dist > 0 ? p : start;
+        camp(u+6.3, { extra: 5, cam: [lerp(700, x+70, ease(u, 0.3, 2)), 1], light: ownLight(q, 1, u+6.3),
+          front() { fig({ ...q, look: lerp(-0.35, 0.7, turn), up: lerp(-0.3, 0.1, turn), worry: 0.05, rim: 0.85, rx: 5 }); },
+          over() { inside(q, 1, u+6.3); } });
+      } }
+  ]
+});
+</script>
+</body>
+</html>

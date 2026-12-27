@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Glitching Mirror</title>
+</head>
+<body>
+<script type="module">
+import { narrate, man, floorLine, phone, label, tangle, range, bounce, during, pulse, ease, lerp, place, ink, oval, dot, c, slate, white, red, grey, dark, sin, cos, abs, PI, TAU, floor } from "/reels/narrate.js";
+
+// Red is only what the glasses add: the glasses, the monster, and the phone that brings both back.
+const MAROON = "#2B0809";
+
+/** Tinted glasses in head units, centred between the eyes. */
+const specs = () => {
+  for (const s of [-1, 1]) oval(s*96, 0, 82, 76, 19, red, "rgba(255,51,45,0.34)");
+  ink("M-16 -12 Q0 -30 16 -12", 19, red);
+};
+/** Loose glasses, the same size as on a man() of that size. */
+const loose = (x, y, size, angle = 0) => place(x, y, size*98/270, angle, specs);
+/** Where the glasses sit on a man() standing at (x, y). */
+const eyes = (x, y, size, look = 0) => [x+look*62*98/270*size, y-(395-38*98/270)*size];
+
+/** man() plus what this story adds to him. smile: "fake" or "warm". */
+function guy(x, y, size, pose = {}, { glasses = false, smile, tie = 0, beanie = false } = {}) {
+  man(x, y, size, pose);
+  const bob = pose.walk == null ? 0 : -8*abs(cos(pose.walk));
+  place(x, y, size, pose.angle ?? 0, () => {
+    if (tie > 0) place(0, -292+bob, tie, 0, () => ink("M0 0 L-34 16 M0 0 L34 16 M-13 2 L13 2 L9 20 L22 92 L0 118 L-22 92 L-9 20 Z", 6, white, white));
+    place(0, -395+bob, 98/270, pose.tilt ?? 0, () => {
+      if (beanie) { ink("M-240 -130 Q-236 -330 0 -334 Q236 -330 240 -130 Z", 24, grey, slate); ink("M-262 -160 L262 -160 L258 -92 L-258 -92 Z", 22, grey, slate); oval(0, -362, 42, 38, 20, grey); }
+      c.translate((pose.look ?? 0)*62, -(pose.up ?? 0)*56);
+      if (smile) oval(0, 172, 104, 58, 0, slate, slate);
+      if (smile === "warm") ink("M-74 138 Q0 232 74 138", 27/Math.sqrt(size));
+      if (smile === "fake") ink("M-112 118 Q0 160 112 118 Q104 222 0 226 Q-104 222 -112 118 Z M-108 168 Q0 196 108 168 M-58 134 L-52 214 M0 142 L0 224 M58 134 L52 214", 12, white, slate);
+      if (glasses) place(0, 38, 1, 0, () => { for (const s of [-1, 1]) ink(`M${s*176} -8 L${s*255-(pose.look ?? 0)*62} -24`, 17, red); specs(); });
+    });
+  });
+}
+
+/** Shaggy outline that redraws itself eight times a second. */
+const shag = (x, y, rx, ry, u, n = 46) => "M"+range(n, i => {
+  const a = i*TAU/n, r = (i%2 ? 1.1 : 0.93)+0.06*sin(i*7.3+floor(u*8)*2.1);
+  return `${x+rx*r*cos(a)} ${y+ry*r*sin(a)}`;
+}).join(" L")+" Z";
+
+/** Hunched red scribble, laughing and pointing left. (x, y) is its base; about 500 tall. */
+function monster(x, y, s, u, { tie = 0, point = 1 } = {}) {
+  const ha = abs(sin(u*11));
+  place(x, y-10*ha*s, s, 0.03*sin(u*11), () => {
+    const w = 9/Math.sqrt(s);
+    ink(shag(80, -350, 135, 128, u), w, red, MAROON);
+    ink(shag(20, -110, 175, 215, u+3), w, red, MAROON);
+    tangle(95, -365, 105, 95, 0.4, 4); tangle(30, -130, 140, 160, 0.7, 4);
+    if (tie > 0) place(-34, -212, 1.15*tie, 0.35, () => ink("M-13 2 L13 2 L9 20 L24 92 L8 84 L0 118 L-10 88 L-22 92 L-9 20 Z", 5, white, white));
+    ink(shag(-45, -325, 126, 112, u+5), w, red, MAROON);
+    ink("M-90 -425 l-22 -46 l34 24 l4 -46 l24 38 l24 -36 l4 46", w, red);
+    for (const [ex, k] of [[-98, 1], [-8, -1]]) {
+      ink(`M${ex-36} ${-352-14*k} Q${ex} ${-388+6*ha} ${ex+36} ${-352+14*k} Q${ex} -318 ${ex-36} ${-352-14*k} Z`, 0, white, white);
+      dot(ex-9, -350, 9, dark);
+    }
+    const d = 34+40*ha;
+    ink(`M-140 -302 Q-52 -276 44 -302 Q36 ${-262+d} -50 ${-258+d} Q-134 ${-262+d} -140 -302 Z`, w, red, dark);
+    ink(range(7, i => `M${-130+i*24} ${-300+9*sin((i+0.5)*PI/7)} l12 22 l12 -22 Z`).join(" "), 0, white, white);
+    if (point > 0) {
+      const px = -150-55*point+8*sin(u*11), py = -178;
+      ink(`M-70 -150 Q-120 -90 ${px} ${py}`, 26, red);
+      ink(shag(px, py, 26, 24, u+7, 18), w, red, MAROON);
+      ink(`M${px-16} ${py-6} l-52 -10`, 15, red);
+    }
+  });
+}
+
+/** Tears the picture into sideways bands. k 0 leaves it alone. */
+function glitch(u, k, x0, y0, x1, y1, draw) {
+  if (k < 0.02) return draw();
+  const n = 11, h = (y1-y0)/n, f = floor(u*18);
+  range(n, i => {
+    c.save(); c.beginPath(); c.rect(x0, y0+i*h, x1-x0, h+1); c.clip();
+    c.translate(k*110*sin(i*12.9+f*4.7), 0); draw(); c.restore();
+  });
+}
+
+function mirror(x0, y0, x1, y1, u, draw, torn = 0) {
+  const frame = `M${x0+40} ${y0} L${x1-40} ${y0} Q${x1} ${y0} ${x1} ${y0+40} L${x1} ${y1-40} Q${x1} ${y1} ${x1-40} ${y1} L${x0+40} ${y1} Q${x0} ${y1} ${x0} ${y1-40} L${x0} ${y0+40} Q${x0} ${y0} ${x0+40} ${y0} Z`;
+  c.save(); c.clip(new Path2D(frame));
+  ink(`M${x1-150} ${y0} L${x1-60} ${y0} L${x0+60} ${y1} L${x0-30} ${y1} Z`, 0, white, "rgba(255,255,255,0.05)");
+  glitch(u, torn, x0, y0, x1, y1, draw);
+  c.restore();
+  ink(frame, 13);
+}
+
+const M = [550, 690, 990, 1330], MX = 770;            // the wide shot's mirror
+/** Bathroom wall: mirror, sink and the phone that waits on it. */
+function room(u, reflection, { torn = 0, buzz = 0 } = {}) {
+  floorLine();
+  mirror(...M, u, reflection, torn);
+  ink("M735 1500 L722 1590 M805 1500 L818 1590", 9, grey);
+  ink("M500 1420 L1040 1420 L1008 1482 Q990 1502 950 1502 L590 1502 Q550 1502 532 1482 Z", 10, grey, slate);
+  ink("M770 1418 L770 1372 Q768 1352 738 1360", 9, grey);
+  glow(945+5*buzz*sin(u*90), 1372, 95, buzz);
+  place(945+5*buzz*sin(u*90), 1370, 1, 0.1, () => ink("M-26 -46 L26 -46 L26 46 L-26 46 Z", 8, white, buzz > 0 ? red : slate));
+}
+function glow(x, y, r, k) {
+  if (k <= 0) return;
+  const g = c.createRadialGradient(x, y, 0, x, y, r*2);
+  g.addColorStop(0, `rgba(255,51,45,${0.45*k})`); g.addColorStop(1, "rgba(255,51,45,0)");
+  c.fillStyle = g; c.fillRect(x-2*r, y-2*r, 4*r, 4*r);
+}
+const HX = 270, HY = 1590;
+const haha = (u, spots) => spots.forEach(([x, y, h], i) => { const k = (u*1.3+i*0.5+4)%1; c.save(); c.globalAlpha *= sin(PI*k); label("HA", x, y-24*k, { h, color: red }); c.restore(); });
+/** Close shot: nothing below the counter line. */
+const above = draw => { c.save(); c.beginPath(); c.rect(-400, 0, 1900, 1590); c.clip(); draw(); c.restore(); floorLine(); };
+const bust = "M0 -150 L0 0"; // reflections have no legs
+const tired = { bags: 1, worry: 0.35 };
+
+narrate({
+  id: "the-glitching-mirror", title: "The Glitching Mirror", tail: 1.7,
+  cover: { scene: 0, u: 1.35, text: "THE MIRROR/*IS LYING." },
+  scenes: [
+    { say: "The mirror is *laughing at you.*", sfx: [[0.1, "laugh", 0.9, 0.2], ["laughing", "glitch", 0.5]],
+      draw(u, { at }) {
+        room(u, () => monster(MX+20, 1340, 0.98, u), { torn: 0.5*pulse(u, at("laughing"), 0.25) });
+        haha(u, [[1095, 790, 62], [1105, 960, 50]]);
+        guy(HX, HY, 1.3, { look: 0.8, worry: 0.8, wide: 0.5, angle: 0.05, tilt: 0.06, blink: pulse(u, 1.7, 0.14) }, { glasses: true });
+      } },
+    { say: "So you stand *up straight.*", sfx: [["straight.", "squeak", 0.7], ["straight.", "pop", 0.5]],
+      draw(u, { at }) {
+        const k = bounce(u, at("up")+0.1), g = bounce(u, at("straight.")+0.15);
+        room(u, () => monster(MX+20, 1345, 0.98+0.14*g, u), { torn: 0.5*pulse(u, at("straight."), 0.3) });
+        guy(HX, HY, 1.3+0.07*k, { look: 0.7, worry: lerp(0.8, -0.3, k), angle: 0.17*(1-k), tilt: lerp(0.2, -0.05, k), hands: [[-50, lerp(-120, -165, k)], [50, lerp(-110, -165, k)]] }, { glasses: true });
+      } },
+    { say: "You put on *a tie.*", sfx: [["tie.", "stamp", 0.6], ["tie.", "glitch", 0.4]],
+      draw(u, { at }) {
+        const k = bounce(u, at("tie.")), wig = 1-ease(u, at("tie.")+0.2, at("tie.")+0.4);
+        room(u, () => monster(MX+20, 1350, 1.12+0.16*k, u, { tie: k }), { torn: 0.5*pulse(u, at("tie."), 0.3) });
+        guy(HX, HY, 1.37, { look: 0.7, worry: -0.3, hands: [[lerp(-58, -26+8*sin(u*22), wig), lerp(-165, -262, wig)], [lerp(58, 26+8*sin(u*22+2), wig), lerp(-165, -262, wig)]] }, { glasses: true, tie: k });
+      } },
+    { say: "You smile, *really hard.*", sfx: [["smile,", "pop", 0.7], ["really", "creak", 0.9], ["hard.", "laugh", 0.6, 0.3]],
+      draw(u, { at }) {
+        const on = u >= at("smile,"), hard = ease(u, at("Really"), at("hard.")+0.2);
+        above(() => {
+          mirror(610, 640, 1260, 1640, u, () => monster(975, 1640, lerp(1.45, 1.75, hard), u, { tie: 1 }), 0.4*pulse(u, at("hard."), 0.3));
+          guy(210+4*hard*sin(u*50), 1985, 2.25, { look: 0.45, wide: 0.9*hard, worry: 0.7*hard, hands: [] }, { glasses: true, tie: 1, smile: on ? "fake" : undefined });
+        });
+      } },
+    { say: "It just gets *bigger.*", sfx: [[0.1, "riser", 0.7], ["bigger.", "sub_drop", 0.9], ["bigger.", "laugh", 0.9]],
+      draw(u, { at }) {
+        const g = ease(u, at("gets"), at("bigger.")+0.25), out = g > 0.15;
+        room(u, () => { if (!out) monster(MX+20, 1350, 1.28, u, { tie: 1 }); });
+        if (out) { c.save(); c.beginPath(); c.rect(-400, 0, 1900, 1590); c.clip(); monster(MX+20+30*g, lerp(1350, 1590, g), lerp(1.28, 1.95, g), u, { tie: 1 }); c.restore(); }
+        guy(lerp(HX, 150, g)+3*sin(u*47), HY, lerp(1.37, 1.05, g), { look: 0.8, up: 0.6*g, worry: 1, wide: 0.7*g, angle: -0.08*g }, { glasses: true, tie: 1, smile: "fake" });
+      } },
+    { say: "A friend walks up | and smiles *at it.*", sfx: [[0.3, "step", 0.7, -0.4], [0.65, "step", 0.7, -0.3], [1.0, "step", 0.7, -0.2], [1.35, "step", 0.7, -0.1], ["smiles", "chime", 0.6]],
+      draw(u, { at }) {
+        const go = Math.min(1, Math.max(0, u/1.6)), fx = lerp(-420, 40, go), arm = ease(u, 1.6, 2), warm = ease(u, at("smiles")-0.1, at("smiles")+0.1);
+        const mx = 320;
+        room(u, () => {
+          if (go > 0.6) guy(lerp(420, 625, ease(go, 0.6, 1)), 1410, 0.95, { legs: bust, look: 0.4, hands: [], blink: pulse(u, 3.1, 0.15) }, { beanie: true, smile: warm > 0.5 ? "warm" : undefined });
+          monster(MX+75, 1350, 0.98, u, { tie: 1, point: 0 });
+        });
+        guy(mx, HY, 1.25, { look: lerp(0.8, -0.8, ease(u, 2, 2.25)), worry: 0.8, wide: 0.5*arm }, { glasses: true, tie: 1 });
+        guy(fx, HY, 1.25, { walk: go < 1 ? u*11 : null, look: 0.8, blink: pulse(u, 3.1, 0.15), hands: [[-62, -165], [lerp(62, (mx-20-fx)/1.25, arm), lerp(-165, -268, arm)]] }, { beanie: true, smile: warm > 0.5 ? "warm" : undefined });
+      } },
+    { say: "You look at them. | You look at *that.*", sfx: [[0.15, "whoosh", 0.4, -0.3], ["that.", "glitch", 0.5, 0.3], ["that.", "laugh", 0.5, 0.4]],
+      draw(u, { at }) {
+        const turn = ease(u, at("that.")-0.65, at("that.")-0.4);
+        above(() => {
+          mirror(905, 640, 1330, 1640, u, () => monster(1160, 1640, 1.3, u, { tie: 1, point: 0 }), 0.4*pulse(u, at("that."), 0.3));
+          guy(0, 1960, 2, { look: 0.85, hands: [], blink: pulse(u, 1.1, 0.16) }, { beanie: true, smile: "warm" });
+          guy(520, 1985, 2, { look: lerp(-0.95, 0.95, turn), tilt: lerp(-0.1, 0.1, turn), worry: 0.9, wide: 0.4+0.5*turn, blink: pulse(u, at("that.")-0.6, 0.18), hands: [] }, { glasses: true, tie: 1 });
+        });
+      } },
+    { say: "So they take off *your glasses.*", sfx: [["off", "slide_down", 0.4], ["glasses.", "pop", 0.7]],
+      draw(u, { at }) {
+        const reach = ease(u, 0.1, at("off")), k = ease(u, at("off"), at("glasses.")+0.3), size = 2, x = 700, y = 1985;
+        above(() => {
+          guy(120, 1960, size, { look: 0.8, hands: [] }, { beanie: true, smile: "warm" });
+          guy(x, y, size, { look: -0.3, bags: k, wide: 0.7*k, worry: 0.6, hands: [] }, { tie: 1 });
+          const [ex, ey] = eyes(x, y, size, -0.3), gx = lerp(ex, 440, k), gy = lerp(ey, 1330, k)-90*sin(PI*k), a = -0.35*k;
+          loose(gx, gy, size, a);
+          const hx = lerp(330, gx-128, reach), hy = lerp(1700, gy+20+42*k, reach);
+          ink(`M120 1428 Q${lerp(200, 300, reach)} ${1560} ${hx} ${hy}`, 14);
+          oval(hx, hy, 27, 25, 12);
+        });
+      } },
+    { say: "Oh. | It was *just you.* | A bit tired.", sfx: [[0.02, "glitch", 0.8], ["just", "chime", 0.6], ["bit", "exhale", 1]],
+      draw(u, { at }) {
+        const torn = 1-ease(u, 0.12, 0.42), sigh = during(u, at("bit"), at("bit")+1.6, 0.35), soft = ease(u, at("bit")+0.2, at("bit")+0.6);
+        above(() => mirror(90, 640, 990, 1640, u, () => {
+          if (u < 0.2) return monster(600, 1650, 1.6, u, { tie: 1, point: 0 });
+          guy(290, 1800, 1.6, { legs: bust, look: 0.3, hands: [], blink: pulse(u, 1.9, 0.16) }, { beanie: true, smile: "warm" });
+          guy(690, 1880+22*sigh, 1.85, { ...tired, legs: bust, look: -0.1, worry: 0.45*(1-soft), blink: Math.max(pulse(u, 1.1, 0.15), 0.95*during(u, at("bit"), at("bit")+0.9, 0.2)), hands: [] }, { tie: 1, smile: soft > 0.5 ? "warm" : undefined });
+          range(3, i => { const k = (u-at("bit")-0.1)/1.2-i*0.13; if (k > 0 && k < 1) { c.save(); c.globalAlpha *= 1-k; oval(890+70*k, 1290+50*k-i*22, 13+24*k, 11+19*k, 6, grey); c.restore(); } });
+        }, torn));
+      } },
+    { say: "You put them down. | *Buzz.* | Someone tagged you in a photo.", sfx: [["down.", "click", 0.9], ["Buzz.", "phone_buzz", 1], ["tagged", "phone_buzz", 0.7]],
+      draw(u, { at }) {
+        const k = ease(u, 0.1, at("down.")), away = ease(u, at("down.")+0.25, at("down.")+0.7), lit = u >= at("Buzz.") ? 1 : 0;
+        const shake = lit*(during(u, at("Buzz."), at("Buzz.")+0.9)+during(u, at("tagged"), at("tagged")+0.9)), px = 790+9*shake*sin(u*95);
+        ink("M-60 1440 L1140 1440 L1100 1530 Q1080 1590 1010 1590 L70 1590 Q0 1590 -20 1530 Z", 12, grey, slate);
+        glow(px, 1190, 330, lit*(0.7+0.3*sin(u*8)));
+        phone(px, 1196, 1, 0.05, () => {
+          if (!lit) return;
+          ink("M-120 -240 L120 -240 L120 240 L-120 240 Z", 0, red, "#3A0B0C");
+          // The photo is of him.
+          ink("M-76 -110 L76 -110 L76 60 L-76 60 Z", 9, red, slate);
+          c.save(); c.beginPath(); c.rect(-72, -106, 144, 162); c.clip(); man(0, 170, 0.5, { hands: [], worry: 0.5 }); c.restore();
+          ink("M-66 104 L66 104 M-66 142 L20 142", 10, red);
+        });
+        if (lit) { const b = bounce(u, at("Buzz.")); place(px+118, 962, b, 0, () => { oval(0, 0, 50, 50, 0, red, red); ink("M-10 -16 L4 -26 L4 26", 11, dark); }); }
+        const gx = lerp(60, 300, k), gy = lerp(1100, 1378, k);
+        loose(gx, gy, 2.1, 0.2*(1-k));
+        const hx = lerp(gx-140, -420, away), hy = lerp(gy, 1000, away);
+        if (away < 1) { ink(`M-420 960 Q-200 ${hy-60} ${hx} ${hy}`, 14); oval(hx, hy, 30, 28, 12); }
+      } },
+    { say: "You should *probably check.*", sfx: [[0.1, "phone_buzz", 0.6, 0.3], ["check.", "click", 0.9], [1.68, "glitch", 0.9], [1.75, "laugh", 0.8, 0.2]],
+      draw(u, { at, len }) {
+        // He ends in the pose the first scene starts with.
+        const grab = at("probably")+0.1, on = at("check.")+0.1, turned = on+0.12, size = 1.3, look = 0.8;
+        const reach = ease(u, at("should"), grab), lift = ease(u, grab, on), rest = ease(u, on+0.1, on+0.5), red_ = u >= turned;
+        room(u, () => red_ ? monster(MX+20, 1340, 0.98, u-len) : guy(MX, 1430, 1.15, { ...tired, legs: bust, look: -0.3, hands: [] }, { smile: reach < 0.5 ? "warm" : undefined }),
+          { torn: during(u, turned-0.12, turned+0.35, 0.1), buzz: 1-rest });
+        const [ex, ey] = eyes(HX, HY, size, look), gx = lerp(590, ex, lift), gy = lerp(1392, ey, lift);
+        guy(HX, HY, size, { bags: red_ ? 0 : 1, look, worry: 0.8*lift, wide: 0.5*rest, up: -0.4*(1-lift), angle: 0.05, tilt: 0.06,
+          hands: [[-62, -165], [lerp(lerp(62, 236, reach), lerp(lerp(236, 62, lift), 62, rest), lift), lerp(lerp(-165, -152, reach), lerp(-370, -165, rest), lift)]] }, { glasses: u >= on });
+        if (u < on) loose(gx, gy, size, 0.05*lift);
+      } }
+  ]
+});
+</script>
+</body>
+</html>

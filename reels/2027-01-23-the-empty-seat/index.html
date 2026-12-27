@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Empty Seat</title>
+</head>
+<body>
+<script type="module">
+import { story, man, spotlight, range, ease, lerp, pulse, during, place, ink, oval, dot, c, slate, white, red, grey, sin, cos, abs, PI, TAU, max, min } from "/reels/narrate.js";
+
+// No words after the opening heading. One theatre: the stage at the back, the crowd from behind, one camera.
+// Red is his act, his heart, and the seat he plays to.
+const STAGE = 1080, S = 0.5, SEAT = [540, 1330, 0.85], DIM = "#6E1C1A", CLOTH = "#2C2C31";
+const mod = (a, n) => ((a%n)+n)%n;
+const mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+const fade = (k, draw) => { if (k <= 0.01) return; c.save(); c.globalAlpha *= min(1, k); draw(); c.restore(); };
+
+/** White dimmed towards the page. Unlike alpha, things in front still hide what is behind. */
+const tone = k => { const v = Math.round(lerp(16, 255, min(1, max(0, k)))); return `rgb(${v},${v},${v})`; };
+
+const HEART = "M0 34 C-52 -4 -34 -40 -8 -26 L0 -16 L8 -26 C34 -40 52 -4 0 34 Z";
+/** glow 1 is a burning heart, 0 a dim one. */
+const heart = (x, y, s, { a = 0, glow = 1 } = {}) => place(x, y, s, a, () => { ink(HEART, 7, DIM, "#3A0F0E"); fade(glow, () => ink(HEART, 7, red, red)); });
+const sweat = (x, y, r, u, k = 1, n = 8) => range(n, i => {
+  const p = mod(u*1.4+i*0.37, 1), d = i%2 ? 1 : -1;
+  fade(k*(1-p), () => place(x+d*(r+45*p), y-r*0.5+((i%3)*24-60*p+170*p*p)*0.62, 0.62, 0, () => ink("M0 -16 Q13 4 0 8 Q-13 4 0 -16 Z", 4, white, white)));
+});
+/** Draws on the face of a man() with the same x, y and size. */
+const face = (x, y, size, look, up, draw) => place(x, y, size, 0, () => place(0, -395, 98/270, 0, () => { c.translate(look*62, -up*56); draw(); }));
+const cover = () => oval(0, 160, 84, 46, 0, slate, slate);
+
+/** A stickman seen from behind: no face. */
+function back(x, y, s, pose) {
+  man(x, y, s, pose);
+  place(x, y, s, 0, () => place(0, -395, 98/270, pose.tilt ?? 0, () => oval(0, 0, 246, 244, 0, slate, slate)));
+}
+
+/** The seat from behind: a hood and two shoulders, so it passes for a person. */
+function seatBack(x, y, s, { w = 5, glow = 1 } = {}) {
+  place(x, y, s, 0, () => {
+    const l = w/s, shape = color => {
+      ink("M-104 0 L-94 -126 Q-84 -158 -30 -169 Q-22 -171 -24 -180 C-58 -200 -50 -254 0 -262 C50 -254 58 -200 24 -180 Q22 -171 30 -169 Q84 -158 94 -126 L104 0 Z", l, color, "#000000");
+    };
+    shape("#5A1614"); fade(glow, () => shape(red));
+  });
+}
+/** The same seat from the front. coat: it hangs over the backrest; sag 0..1 lets the empty hood drop. */
+function seatFront(x, y, s, { coat = false, sag = 0, w = 7, color = white } = {}) {
+  place(x, y, s, 0, () => {
+    const l = w/s;
+    ink("M-74 -56 L-74 -150 Q-72 -168 -54 -168 L54 -168 Q72 -168 74 -150 L74 -56 Z", l, color, slate);
+    for (const [bx, by] of [[-26, -88], [26, -88], [0, -110]]) dot(bx, by, 3, color);
+    ink("M-70 -28 L-74 0 M70 -28 L74 0", l, color);
+    ink("M-70 -62 L70 -62 L84 -28 L-84 -28 Z", l, color, slate);
+    if (!coat) return;
+    // Two empty sleeves, then the yoke of the coat over the top of the backrest.
+    for (const k of [-1, 1]) ink(`M${k*72} -156 Q${k*98} -140 ${k*103} -104 L${k*(106+3*sag)} -20 L${k*84} -16 L${k*76} -110 Z`, l, white, CLOTH);
+    ink("M-18 -174 Q-70 -170 -88 -140 L-76 -104 Q-40 -122 -10 -134 L0 -146 L10 -134 Q40 -122 76 -104 L88 -140 Q70 -170 18 -174 Z", l, white, CLOTH);
+    place(56, -134, 1, 0.3, () => { ink("M-9 -9 L9 -9 L9 9 L-9 9 Z", l*0.6, red); });
+    place(0, -170, 1, 0.95*sag, () => {
+      c.scale(1+0.12*sag, 1-0.42*sag);
+      ink("M0 -92 Q46 -84 43 -42 Q40 -4 0 -3 Q-40 -4 -43 -42 Q-46 -84 0 -92 Z", l, white, CLOTH);
+      oval(0, -41, 28, 31, l*0.8, white, "#000000");
+    });
+  });
+}
+
+// ---- The crowd: three rows from behind, with an aisle down to the seat.
+const ROWS = [[1352, 0.42, 112, 85], [1470, 0.54, 142, 150], [1610, 0.68, 178, 190]];
+const CROWD = ROWS.flatMap(([y, s, gap, aisle], r) => [-1, 1].flatMap(d => range(7-r, i => ({ x: 540+d*(aisle+i*gap+(r%2)*20), y, s, n: r*3+i+(d > 0 ? 5 : 0) }))));
+/** up 0..1: how far they have risen from their seats. */
+function crowd(u, up, color) {
+  for (const { x, y, s, n } of CROWD) {
+    const beat = u*(11+n%3)+n*1.7, g = 12+88*abs(sin(beat)), fy = y-70*s*abs(sin(beat*0.5))+420*(1-up);
+    back(x, fy, s, { hands: [], tilt: 0.07*sin(beat*0.5), color });
+    place(x, fy, s, 0, () => { for (const d of [-1, 1]) { ink(`M0 -262 Q${d*215} -330 ${d*g} -540`, 10/Math.sqrt(s), color); oval(d*g, -540, 14, 13, 8/Math.sqrt(s), color); } });
+  }
+}
+/** White hearts drifting from the crowd to the stage. They pass beside him. */
+const love = u => range(16, i => {
+  const k = mod(u*0.42+i*0.271, 1), d = i%2 ? 1 : -1;
+  if (u-i*0.09 > 0) fade(sin(PI*k)*1.6, () => place(540+d*(lerp(560, 170, k)-(i*53)%120+18*sin(u*3+i)), 1290-600*k, 0.42+0.1*(i%3), 0.25*sin(u*4+i), () => ink(HEART, 7, white, white)));
+});
+
+/** The camera: (x, y) of the theatre in the middle of the picture, z times bigger. */
+function hall(u, { x = 540, y = 845, z = 2, full = 0, dim = 0, lit = 1, lx = 540, dark = false, glow = 1, hearts = 0, act }) {
+  c.save(); c.beginPath(); c.rect(-700, 590, 2500, 1050); c.clip();
+  c.translate(540, 1100); c.scale(z, z); c.translate(-x, -y);
+  const w = Math.sqrt(z);
+  if (z < 1.9) for (const d of [-1, 1]) ink(`M${540+d*560} 640 Q${540+d*330} 690 ${540+d*350} 860 Q${540+d*430} 960 ${540+d*400} ${STAGE} M${540+d*470} 660 Q${540+d*410} 780 ${540+d*430} 850 M${540+d*560} 700 Q${540+d*500} 860 ${540+d*490} ${STAGE}`, 6/w, tone(0.66*ease(z, 1.85, 1.5)));
+  spotlight(lx, STAGE, 640, 150, 0.9*lit);
+  ink(`M-400 ${STAGE} L1480 ${STAGE} M-400 ${STAGE+30} L1480 ${STAGE+30}`, 6/w, grey);
+  fade(dark ? 0.16 : 1, () => act(u));
+  if (hearts > 0) love(hearts);
+  if (full > 0.01) crowd(u, full, tone(1-dim));
+  if (y > 900 && z < 2 || y > 1100) seatBack(...SEAT, { w: z > 2.4 ? 3.2 : 4.5, glow });
+  c.restore();
+  // The picture fades into the page, so the camera never leaves a cut edge.
+  const wide = ease(z, 1.9, 1.3)+(y > 1100 ? 1 : 0);
+  for (const [a, b, k] of [[1480, 1612, min(1, wide)], [668, 586, 1]]) fade(k, () => {
+    const g = c.createLinearGradient(0, a, 0, b);
+    g.addColorStop(0, "rgba(15,15,17,0)"); g.addColorStop(1, slate);
+    c.fillStyle = g; c.fillRect(-700, min(a, b), 2500, abs(b-a)+(b > a ? 40 : 0));
+  });
+}
+const whip = (u, at) => { const k = pulse(u, at, 0.26); if (k > 0) range(14, i => ink(`M-300 ${640+i*68} L1380 ${640+i*68+20*sin(i)}`, 13*k*(0.4+(i*0.37)%0.6), i%3 ? grey : white)); };
+
+// ---- His acts, on the stage. Inside place(…, S) he is 493 tall.
+const STORK = "M0 -150 L-5 -75 L0 0 M0 -150 L74 -122 L52 -46";
+const pin = (x, y, a) => place(x, y, 1, a, () => { ink("M-9 -46 Q0 -62 9 -46 Q13 -30 7 -14 Q24 10 19 34 Q14 50 0 50 Q-14 50 -19 34 Q-24 10 -7 -14 Q-13 -30 -9 -46 Z", 5, red, red); ink("M-9 -20 L9 -20", 6, white); });
+function unicycle(u) {
+  const a = 0.075*sin(u*4.1)+0.03*sin(u*9.7), x = 540+15*sin(u*4.1+0.7), roll = 0.9*sin(u*4.1+0.7);
+  place(x, STAGE, S, a, () => {
+    oval(0, -80, 78, 78, 15, red, slate);
+    range(6, i => { const b = roll+i*PI/3; ink(`M0 -80 L${70*cos(b)} ${-80+70*sin(b)}`, 4, red); });
+    ink(`M${-34*cos(roll*2)} ${-80-34*sin(roll*2)} L${34*cos(roll*2)} ${-80+34*sin(roll*2)}`, 9, white);
+    ink("M-13 -80 L-10 -180 L10 -180 L13 -80 M0 -180 L0 -208", 11, red);
+    ink("M-46 -222 Q0 -206 46 -222 L38 -204 Q0 -194 -38 -204 Z", 9, red, red);
+    // One high arc from hand to hand, then a quick pass back underneath.
+    const lift = d => -262-26*sin(u/0.38*PI+(d > 0 ? 0 : PI));
+    place(0, -216, 1, -1.5*a, () => {
+      man(0, 0, 1, { legs: STORK, up: -0.35, worry: 1, wide: 0.9, hands: [[-150, lift(-1)], [150, lift(1)]] });
+      range(3, i => {
+        const p = mod(u/1.14+i/3, 1), q = p/0.8, b = (p-0.8)/0.2;
+        p < 0.8 ? pin(lerp(160, -160, q), -300-1420*q*(1-q), 0.3+q*TAU*2) : pin(lerp(-150, 150, b), -285, 0.3+PI/2);
+      });
+    });
+  });
+  sweat(x, STAGE-306, 62, u);
+}
+function fire(u) {
+  const blow = during(u, 0.4, 1.75, 0.15), gulp = ease(u, 0.05, 0.3)*(1-ease(u, 0.38, 0.46)), x = 385;
+  place(x, STAGE, S, -0.1*gulp+0.06*blow, () => {
+    man(2*sin(u*60)*blow, 0, 1, { look: 0.9, up: 0.1, worry: 1, wide: 0.9*blow, mouth: 0.3+0.6*blow, blink: gulp, hands: [mix([-80, -190], [-150, -330], blow), mix([80, -190], [128, -160], blow)] });
+    if (blow > 0) {
+      const reach = 720*ease(u, 0.4, 0.75);
+      const edge = (k, d) => [62+reach*k, -334+d*(10+230*Math.pow(k, 0.9)*Math.pow(max(0, 1-k), 0.45)*(1+0.22*sin(k*15-u*34+d)))-50*k*k];
+      const top = range(25, i => edge(i/24, -1)), low = range(25, i => edge(1-i/24, 1));
+      fade(blow, () => {
+        ink(`M${top.map(p => p.join(" ")).join(" L")} L${low.map(p => p.join(" ")).join(" L")} Z`, 8, red, red);
+        ink(`M${range(9, i => { const p = edge(i/8*0.6, -0.42*(1-(i/8)**3)); return p.join(" "); }).join(" L")} L${range(9, i => edge((1-i/8)*0.6, 0.42*(1-(1-i/8)**3)).join(" ")).join(" L")} Z`, 0, white, "#FFB3AC");
+        range(5, i => { const k = mod(u*2.4+i*0.2, 1), d = i%2 ? 1 : -1; fade(1.4*(1-k), () => place(62+reach*(0.45+0.65*k), -345+d*(130+50*k)-50*k, 0.9-0.4*k, PI/2-d*0.3, () => ink("M0 36 C-44 34 -40 -8 -18 -30 Q-10 -50 6 -84 Q10 -40 26 -20 C46 8 36 36 0 36 Z", 5, red, red))); });
+        range(14, i => { const k = mod(u*2.2+i*0.139, 1); fade(1-k, () => dot(120+reach*(0.35+0.85*k), -350+((i*97)%340-170)*(0.6+k)-90*k, 13*(1-k)+4, red)); });
+      });
+    }
+  });
+  sweat(x, STAGE-198, 62, u, 1-blow);
+}
+function flip(u) {
+  const f = min(1, max(0, (u-0.25)/1.02)), air = sin(PI*f), a = -3*TAU*ease(f, 0.02, 0.98), low = pulse(u, 0, 0.3)+pulse(u, 1.27, 0.22), done = ease(u, 1.3, 1.42);
+  const cy = STAGE-S*(250+300*air), tuck = air > 0.25 ? 1 : air*4;
+  for (const i of range(3, n => n)) fade(air*(0.7-i*0.2), () => { const b = a+PI*0.75+i*0.5, r = 175; ink(`M${540+r*cos(b)} ${cy+r*sin(b)} A${r} ${r} 0 0 1 ${540+r*cos(b+0.4)} ${cy+r*sin(b+0.4)}`, 7-i*1.5, red); });
+  man(540-sin(a)*250*S, cy+cos(a)*250*S, S, {
+    angle: a, up: -0.5*(1-air), worry: 1, wide: 0.9, legs: `M0 -150 L${-36-30*tuck-22*low} ${-78-50*tuck} L-34 ${-60*tuck} M0 -150 L${36+30*tuck+22*low} ${-78-50*tuck} L34 ${-60*tuck}`,
+    hands: [mix(mix([-90, -160+40*low], [-74, -110], tuck), [-160, -480], done), mix(mix([90, -160+40*low], [74, -110], tuck), [160, -480], done)]
+  });
+  sweat(540, STAGE-198, 62, u, 1-tuck);
+}
+const redChair = flipX => { c.scale(flipX, 1); ink("M-40 0 L-42 -78 M36 0 L40 -78 M-50 -80 L-56 -160 M-39 -38 L38 -38", 10, red); ink("M-54 -86 L50 -86 L50 -72 L-54 -72 Z", 8, red, red); ink("M-64 -168 L-46 -168 L-44 -128 L-60 -128 Z", 8, red, red); };
+function chairs(u) {
+  const a = 0.05*sin(u*5.2), x = 540+12*sin(u*5.2+0.8);
+  place(x, STAGE, S, 0, () => {
+    const step = 10*sin(u*10.4);
+    man(0, 0, 1, { up: 2.1, worry: 0.9, wide: 0.7, legs: `M0 -150 L-52 -84 L${-56+step} 0 M0 -150 L52 -84 L${56+step} 0`, hands: [[-175, -300+30*sin(u*9)], [175, -300-30*sin(u*9)]] });
+    c.translate(0, -486);
+    range(4, i => { const drop = 1-ease(u, 0.06+i*0.12, 0.18+i*0.12); if (drop < 1) { c.rotate(a*(0.5+i*0.2)); c.save(); c.translate(0, -160*drop); redChair(i%2 ? -1 : 1); c.restore(); c.translate(0, -88); } });
+  });
+  sweat(x, STAGE-198, 62, u);
+}
+
+// ---- The heart. BEATS are the seconds it thumps, in its own scene.
+const PULL = 1.15, HIGH = 2.05, BEATS = [3.05, 3.95];
+const thump = u => BEATS.reduce((n, b) => n+pulse(u, b, 0.17)+0.75*pulse(u, b+0.2, 0.17), 0);
+function trophyHeart(u, { drop = 0, glow = 1 } = {}) {
+  const grab = ease(u, 0.45, 0.8), out = ease(u, PULL, PULL+0.35), high = ease(u, HIGH-0.3, HIGH+0.15)*(1-drop), up = ease(u, HIGH-0.3, HIGH+0.15);
+  const shake = 2.4*sin(u*61)*max(grab*(1-out), high), knee = 7*sin(u*47)*(1-drop), smile = ease(u, HIGH+0.2, HIGH+0.5)*(1-ease(drop, 0.1, 0.5));
+  const hx = lerp(lerp(0, 60, out*(1-up)), 0, high), hy = lerp(lerp(-235, -240, out), -640, high), low = [lerp(-70, -34, drop), lerp(-165, -190, drop)];
+  place(540+shake*S, STAGE, S, 0, () => {
+    fade(high*glow, () => range(12, i => { const a = i*TAU/12+u*0.5, l = 24+16*thump(u)+8*sin(u*9+i*2); ink(`M${104*cos(a)} ${-640+104*sin(a)} L${(104+l)*cos(a)} ${-640+(104+l)*sin(a)}`, 8, red); }));
+    const sad = up*drop, eyes = { look: 0, up: lerp(-0.2, -0.5, sad) };
+    man(0, 0, 1, {
+      ...eyes, worry: 1-0.6*sad, wide: 0.5*(1-sad), mouth: 0.55*out*(1-up), blink: 0.8*grab*(1-out), legs: `M0 -150 L${-40+knee} -78 L-36 0 M0 -150 L${40+knee} -78 L36 0`,
+      hands: drop > 0 ? [mix([-52, -606], low, drop), mix([52, -606], [34, -190], drop)] : [mix(mix([-70, -165], [-10, -234], grab), [-52, -606], up), mix(mix([70, -165], [10, -234], grab), [52, -606], up)]
+    });
+    if (smile > 0.3) face(0, 0, 1, 0, eyes.up, () => { cover(); const j = 5*sin(u*50); ink(`M-74 132 Q0 ${166+j} 74 132 Q66 ${204+j} 0 ${206+j} Q-66 ${204+j} -74 132 Z M-68 162 Q0 ${190+j} 68 162 M-26 148 L-24 198 M26 148 L24 198`, 9, white, slate); });
+    if (sad > 0.35) face(0, 0, 1, 0, eyes.up, () => { cover(); ink("M-34 164 L34 166", 13); fade(ease(sad, 0.35, 0.8), () => { for (const s of [-1, 1]) oval(s*92, 38, 30, 46, 11, white, "#000000"); }); });
+    // What is left where it was.
+    if (out > 0) place(0, -235, 0.8, 0, () => ink(HEART, 6, grey, "#000000"));
+    if (u > PULL-0.35) heart(hx, hy, lerp(0.7+0.5*out, 1.9, high)*ease(u, PULL-0.35, PULL)*(1+0.2*thump(u)), { glow });
+  });
+  sweat(540, STAGE-198, 62, u, 1-drop);
+}
+
+/** Him, walking or standing, with the dim heart in his hand. */
+function carry(x, y, s, u, { walk = null, turned = false, ...pose } = {}) {
+  (turned ? back : man)(x, y, s, { walk, worry: 1, up: -0.35, hands: [[-58, -162], [66, -190]], ...pose });
+  heart(x+74*s, y-205*s-(walk === null ? 0 : 8*s*abs(cos(walk))), 0.95*s, { a: 0.25, glow: 0.12+0.1*sin(u*4) });
+}
+/** Hollow eyes: he has seen it. */
+const hollow = (x, y, s, look, up, k) => fade(k, () => face(x, y, s, look, up, () => { cover(); ink("M-32 164 L32 166", 13); for (const d of [-1, 1]) oval(d*92, 38, 30, 46, 11, white, "#000000"); }));
+
+/** Rows of empty seats behind the front row, k 0..1 as the eye gets used to the dark. */
+const emptyRows = k => range(4, i => 3-i).forEach(r => {
+  const on = ease(k, 0.1+0.16*r, 0.4+0.16*r), s = 1.9-0.3*r, gap = 225*s;
+  if (on > 0.01) range(17, i => seatFront(700+(i-8+(r%2 ? 0 : 0.5))*gap, 1410-190*r, s, { w: 9-r, color: tone(on*(0.6-0.09*r)) }));
+});
+
+story({
+  id: "the-empty-seat", title: "The Empty Seat", small: true,
+  cover: { scene: 6, u: 3.12, text: "ONE PERSON'S/*APPROVAL" },
+  scenes: [
+    // Dark, then the light snaps on: he is already in the middle of it.
+    { len: 3, text: "ONE PERSON'S/*APPROVAL", sfx: [[0.07, "lamp_on", 1.1], [0.15, "snare_roll", 0.75], ...range(7, i => [0.2+i*0.38, "whoosh", 0.4, i%2 ? 0.35 : -0.35])],
+      draw(u) { hall(u, { lit: u < 0.07 ? 0 : 1, dark: u < 0.07, z: 2+0.05*max(0, u)/3, act: unicycle }); } },
+    // The whole house is up. His eyes do not move.
+    { len: 4, cont: true, sfx: [[0, "whoosh", 0.6], [0.1, "applause", 1.8], [0.15, "cheer", 1.5], [2.55, "crowd_muffled", 1]],
+      draw(u) { const k = ease(u, 0.05, 0.85), deaf = ease(u, 2.5, 2.9); hall(u+3, { z: lerp(2.05, 1, k), y: lerp(845, 1100, k), full: ease(u, 0.1, 0.8), dim: 0.45*deaf, hearts: max(0.001, u-0.4), glow: 0.25, act: unicycle }); } },
+    // The one he is looking at.
+    { len: 4, cont: true, sfx: [[0, "whoosh", 1.1], [0.25, "hum", 0.17], ...range(4, i => [0.55+i*0.9, "clock_tick", 1])],
+      draw(u) {
+        const k = ease(u, 0.03, 0.27);
+        hall(u+7, { z: lerp(1, 2.9, k)+0.35*max(0, u-0.27)/3.7, y: lerp(1100, 1222, k), full: 1, dim: 0.45+0.4*k, glow: lerp(0.25, 0.8+0.2*cos(u*3.5), k), act: unicycle });
+        whip(u, 0.02);
+      } },
+    // Three quick cuts.
+    { len: 1.75, sfx: [[0, "frantic_strings", 0.9], [0.4, "fire_breath", 1.2]], draw(u) { hall(u, { lx: 385, z: 2.05, act: fire }); } },
+    { len: 1.7, sfx: [[0.22, "boing", 1], ...range(3, i => [0.3+i*0.3, "whoosh", 0.45]), [1.27, "stamp", 0.6]], draw(u) { hall(u, { z: 1.85, y: 832, act: flip }); } },
+    { len: 1.6, sfx: [[0, "drumroll", 0.8], ...range(4, i => [0.16+i*0.12, "click", 0.7])], draw(u) { hall(u, { z: 1.95+0.05*u, y: 848, act: chairs }); } },
+    // Everything he has left.
+    { len: 4.8, sfx: [[0.1, "cymbal_swell", 0.9], [PULL, "pop", 0.8], [PULL-0.1, "halo", 1], ...BEATS.map(b => [b, "heartbeat", 1.2]), [3.45, "exhale", 0.55]],
+      draw(u) { const k = ease(u, HIGH-0.45, HIGH+0.1); hall(u, { z: lerp(3, 2.15, k)+0.04*u, y: lerp(945, 874, k), act: trophyHeart }); } },
+    // Nothing.
+    { len: 1.4, sfx: [[0.5, "cricket", 0.8]],
+      draw(u) { hall(u, { z: 2.9+0.12*u, y: 1222, glow: 0.8, act: () => trophyHeart(4.6+u*0.4) }); } },
+    { len: 1.8, sfx: [[0.1, "empty_hall", 0.45]],
+      draw(u) { const d = ease(u, 0.15, 1.35); hall(u, { z: 2.24+0.04*u, y: 880, lit: 1-0.35*d, act: () => trophyHeart(4.9+0.2*u, { drop: d, glow: 1-0.9*ease(u, 0.3, 1.3) }) }); } },
+    // Down the steps, round the seat.
+    { len: 5.2, sfx: [[0.3, "thud_soft", 1], ...range(6, i => [0.72+i*0.42, "step_echo", 0.9, -0.3+i*0.05]), [3.15, "slowmo", 0.35], [4.2, "piano", 1.1], [4.75, "sweep", 0.45]],
+      draw(u) {
+        const turn = ease(u, 3.1, 4.25), t = min(1, max(0, (u-0.1)/2.95)), away = 1-ease(turn, 0, 0.5);
+        const stair = min(4, t*9), n = Math.floor(stair)+ease(stair%1, 0.2, 0.8), low = max(0, (t-4/9)*9/5);
+        // The stage slides off as the camera swings.
+        fade(away, () => { c.save(); c.translate(-900*turn, 0);
+          spotlight(250, 1010, 420, 105, 0.55);
+          ink("M-400 1010 L1500 1010", 7, grey);
+          range(4, i => ink(`M${190-i*16} ${1010+i*42} L${310+i*16} ${1010+i*42} L${318+i*16} ${1052+i*42} L${182-i*16} ${1052+i*42} Z`, 6, grey, slate));
+          c.restore(); });
+        fade(turn, () => ink("M-400 1592 L1500 1592", 8, grey));
+        const s = lerp(lerp(0.5, 0.62, n/4), 1.12, low), x = lerp(250, 150, low)+75*turn, y = lerp(1010+n*42, 1590, low);
+        const him = () => carry(x, y, s, u, { walk: t < 1 || (turn > 0.05 && turn < 0.95) ? u*7.5 : null, look: lerp(0, 0.85, ease(u, 1.6, 2.2)), wide: 0.8*ease(u, 4.2, 4.3) });
+        him();
+        const flat = cos(PI*turn);
+        c.save(); c.translate(700, 0); c.scale(max(0.04, abs(flat)), 1);
+        if (flat > 0) seatBack(0, 1592, 2.3, { w: 8, glow: 0.8 }); else seatFront(0, 1592, 2.3, { coat: true, w: 8, color: grey, sag: ease(u, 4.7, 5.05) });
+        c.restore();
+      } },
+    // He looks for the others.
+    { len: 3.9, cont: true, sfx: [[0.7, "crowd_echo", 0.9], [1.2, "empty_hall", 1], [2.3, "piano_low", 1.1]],
+      draw(u) {
+        const z = lerp(1, 0.6, ease(u, 0.8, 3.4)), away = ease(u, 1.15, 1.75), gone = away >= 1;
+        c.save(); c.beginPath(); c.rect(-700, 590, 2500, 1050); c.clip();
+        c.translate(540, 1592); c.scale(z, z); c.translate(-540, -1592);
+        emptyRows(ease(u, 1.3, 2.7));
+        // The place on his side of the seat is an aisle, so he stands clear of the row.
+        const near = ease(u, 1.3, 2);
+        if (near > 0.01) range(11, i => { if (i !== 5 && i !== 4) seatFront(700+(i-5)*520, 1592, 2.3, { w: 11, color: tone(near) }); });
+        ink("M-1200 1592 L2400 1592", 8, grey);
+        seatFront(700, 1592, 2.3, { coat: true, w: lerp(8, 11, away), color: grey, sag: 1 });
+        // He stands in front of the row: the page colour keeps the seats off him.
+        const x = 225, s = 1.12, look = gone ? 0 : lerp(0.85, -1.7, away);
+        carry(x, 1590, s, u, { turned: gone, look, wide: 0.8*(1-away), tilt: gone ? 0.06*sin((u-1.75)*1.6) : 0, blink: pulse(u, 0.45, 0.18) });
+        c.restore();
+      } },
+    // The middle of the aisle.
+    { len: 2.5, sfx: [[0.35, "exhale", 0.8]],
+      draw(u) {
+        const z = 1.04-0.03*u;
+        c.save(); c.translate(540, 1592); c.scale(z, z); c.translate(-540, -1592);
+        range(5, i => 4-i).forEach(r => { const s = 1.45*0.8**r, y = 1580-470*(1-0.74**r); { for (const d of [-1, 1]) range(9, i => seatFront(540+d*(250*0.8**r+(i+0.5)*200*s*0.95), y, s, { w: 6.5-r*0.6, color: tone(0.9-0.15*r) })); } });
+        const sigh = during(u, 0.35, 1.7, 0.5);
+        carry(540, 1590+5*sigh, 1.05, u, { look: 0, blink: 0.9*during(u, 0.5, 1.3, 0.2) });
+        hollow(540, 1590+5*sigh, 1.05, 0, -0.35, ease(u, 1.3, 1.6));
+        c.restore();
+      } }
+  ]
+});
+</script>
+</body>
+</html>

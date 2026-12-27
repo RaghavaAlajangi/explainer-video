@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Last 15 Percent</title>
+</head>
+<body>
+<script type="module">
+import { story, man, label, range, hits, ease, lerp, pulse, during, place, ink, oval, dot, c, slate, white, red, grey, sin, cos, abs, max, min } from "/reels/narrate.js";
+
+// No words after the opening heading, only the numbers on the batteries. Red is energy: batteries, cables, plugs.
+const FLOOR = 1592;
+const floor = () => ink(`M-900 ${FLOOR} L2000 ${FLOOR}`, 8, grey);
+const fade = (k, draw) => { if (k <= 0.01) return; c.save(); c.globalAlpha *= min(1, k); draw(); c.restore(); };
+const mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+const mod = (a, n) => ((a%n)+n)%n;
+/** Zoom that keeps the floor where it is and puts x in the middle. */
+const cam = (x, z, y = 0) => { c.translate(540, FLOOR+y); c.scale(z, z); c.translate(-x, -FLOOR); };
+
+/** (x, y) is the middle of its base, the number sits on top. */
+function battery(x, y, level, u) {
+  const low = level <= 10.5, on = low ? 0.55+0.45*(sin(u*9)+0.6*sin(u*23) > -0.3 ? 1 : 0) : 1;
+  ink(`M${x-64} ${y-52} L${x+64} ${y-52} L${x+64} ${y} L${x-64} ${y} Z M${x+74} ${y-36} L${x+74} ${y-16}`, 8, white, slate);
+  fade(on, () => ink(`M${x-54} ${y-42} l${108*max(0.05, level/100)} 0 l0 32 l${-108*max(0.05, level/100)} 0 Z`, 3, red, red));
+  // Numbers leave before they reach the edge of the page.
+  fade(on*(1-ease(abs(x-540), 560, 640)), () => label(`${Math.round(level)}%`, x, y-86, { h: 42, color: low ? red : white }));
+}
+
+const CHEST = [0, -232];
+/** A person: x on the floor, kneel and sit 0..1, hop lifts him. at(lx, ly) turns his own units into the set's. */
+function body(x, { angle = 0, kneel = 0, sit = 0, hop = 0 } = {}) {
+  const y = FLOOR+110*kneel+140*sit-hop, s = sin(angle), k = cos(angle);
+  return { x, y, angle, kneel, sit, at: (lx, ly) => [x+lx*k-ly*s, y+lx*s+ly*k], to: ([wx, wy]) => [(wx-x)*k+(wy-y)*s, -(wx-x)*s+(wy-y)*k] };
+}
+function person(b, level, u, pose = {}, shown = 1) {
+  const legs = d => b.kneel ? `M0 -150 L${d*lerp(15, 72, b.kneel)} ${lerp(-75, -118, b.kneel)} L${d*lerp(30, 20, b.kneel)} ${-110*b.kneel}`
+    : `M0 -150 Q${d*lerp(15, 60, b.sit)} ${lerp(-75, -202, b.sit)} ${d*lerp(30, 118, b.sit)} ${-140*b.sit}`;
+  man(b.x, b.y, 1, { angle: b.angle, legs: b.kneel || b.sit ? legs(-1)+legs(1) : null, ...pose });
+  const [px, py] = b.at(...CHEST);
+  oval(px, py, 15, 15, 7, white, "#000000");
+  const [hx, hy] = b.at(98*sin(pose.tilt ?? 0), -395);
+  fade(shown, () => battery(hx, hy-122, level, u));
+}
+
+const plug = (x, y, a) => place(x, y, 1, a, () => { ink("M22 -9 L42 -9 M22 9 L42 9", 6, white); ink("M-20 -16 L18 -20 L22 -20 L22 20 L18 20 L-20 16 Z", 6, red, red); });
+/** Red cable from a to b with a plug on the b end. flow > 0 sends light through it. */
+function cable(a, b, sag, { turn = 0, flow = 0, u = 0 } = {}) {
+  const e = [b[0]-20*cos(turn), b[1]-20*sin(turn)], m = [(a[0]+e[0])/2, (a[1]+e[1])/2+sag];
+  ink(`M${a} Q${m} ${e}`, 10, red);
+  dot(...a, 10, red);
+  if (flow > 0) range(6, i => { const k = mod(u*1.9+i/6, 1), q = 1-k; fade(flow, () => dot(q*q*a[0]+2*q*k*m[0]+k*k*e[0], q*q*a[1]+2*q*k*m[1]+k*k*e[1], 11, white)); });
+  plug(...b, turn);
+}
+/** The plug seated in a chest, coming from the left. */
+const seated = ([x, y]) => [x-36, y];
+const glow = (x, y, r, k, color = "255,60,45") => fade(k, () => {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${color},0.42)`); g.addColorStop(1, `rgba(${color},0)`);
+  c.fillStyle = g; c.fillRect(x-r, y-r, 2*r, 2*r);
+});
+/** Everything but the middle goes dark. */
+const edges = (k, r = 880) => fade(k, () => {
+  const g = c.createRadialGradient(540, 1240, r*0.45, 540, 1240, r);
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.92)");
+  c.fillStyle = g; c.fillRect(-3000, -3000, 7000, 8000);
+});
+/** Swaps the mouth of a person drawn with the same look and up. */
+const mouth = (b, look, up, path, fill = null) => place(b.x, b.y, 1, b.angle, () => place(0, -395, 98/270, 0, () => { c.translate(look*62, -up*56); oval(0, 164, 96, 46, 0, slate, slate); ink(path, 13, white, fill); }));
+const FLAT = "M-40 170 L38 158", GRIN = "M-78 128 Q0 150 78 128 Q70 212 0 214 Q-70 212 -78 128 Z";
+
+/** The party in the background. */
+const party = (u, k) => fade(k*0.6, () => range(5, i => {
+  const x = 965+i*112, y = FLOOR-6-46*abs(sin(u*6.5+i*1.3)), w = 26*sin(u*8+i*2);
+  man(x, y, 0.6, { color: grey, hands: [[-92+w, -450], [92+w, -450]], mouth: 0.5, tilt: 0.12*sin(u*6.5+i) });
+  ink(`M${x-26} ${y-292} L${x} ${y-352} L${x+26} ${y-292} Z`, 6, grey, slate);
+}));
+
+const LIE = 1.33, REST = [[-62, -165], [62, -165]];
+const fallen = body(590, { angle: LIE, hop: 14 });
+const FLOP = [[-34, -120], [22, -118]];
+
+story({
+  id: "the-last-15-percent", title: "The Last 15 Percent", small: true,
+  cover: { scene: 0, u: 3.5, text: "WHO CHARGES/*YOU?" },
+  scenes: [
+    // 100% meets 5%.
+    { len: 4.2, text: "WHO CHARGES/*YOU?", sfx: [[0, "battery_hum", 1], ...hits(5, 0.15, 0.33, "step", 0.6), [1.75, "battery_beep", 0.9], [1.97, "battery_beep", 0.9], [2.45, "whoosh", 0.4], [3.05, "plug_in", 1.2]],
+      draw(u) {
+        floor();
+        const k = min(1, u/1.8), lean = 0.34*ease(u, 2.3, 2.9), a = body(lerp(-70, 530, k), { angle: lean }), chest = a.at(...CHEST);
+        const grab = ease(u, 2, 2.25), reach = ease(u, 2.45, 3.05), goal = fallen.at(...CHEST), turn = lerp(0, 0.75, reach);
+        const end = mix([chest[0]+20, chest[1]+10], [goal[0]-34*cos(0.75), goal[1]-34*sin(0.75)], reach);
+        glow(...a.at(0, -300), 330, 0.35);
+        person(fallen, 5, u, { hands: FLOP, blink: 1, worry: 1 });
+        person(a, 100, u, { walk: k < 1 ? u*9.5 : null, look: lerp(0.5, 0.75, ease(u, 1.3, 1.6)), up: -0.7*ease(u, 1.5, 1.8), wide: 0.6*during(u, 1.6, 2.6, 0.15), hands: [REST[0], mix(REST[1], a.to(end), grab)] });
+        if (grab > 0.9) { cable(chest, end, 60*reach, { turn }); }
+        const hit = pulse(u, 3.05, 0.35);
+        if (hit > 0) range(8, i => { const b = i*0.785+0.3, r = 50+40*hit; ink(`M${goal[0]+r*cos(b)} ${goal[1]+r*sin(b)} l${26*cos(b)} ${26*sin(b)}`, 7, red); });
+      } },
+    // It all goes one way.
+    { len: 4.4, cont: true, sfx: [[0.15, "charge", 1.1], [3.8, "chime", 1.2]],
+      draw(u) {
+        floor();
+        const k = ease(u, 0.2, 3.75), up = ease(u, 1.5, 3), back = ease(u, 0.3, 1), shiver = 3*sin(u*51)*ease(k, 0.6, 1);
+        const a = body(lerp(530, 420, back)+shiver, { angle: 0.34*(1-ease(u, 0.1, 0.5)) });
+        const b = body(lerp(590, 760, up), { angle: LIE*(1-up)+0.05*sin(u*30)*(1-k)*up, hop: 14*(1-up) });
+        const goal = b.at(...CHEST), chest = a.at(...CHEST), turn = 0.75*(1-up);
+        glow(...a.at(0, -300), 330, 0.35*(1-k)); glow(...b.at(0, -300), 330, 0.35*k);
+        person(b, lerp(5, 100, k), u, { hands: [mix(FLOP[0], REST[0], up), mix(FLOP[1], REST[1], up)], blink: 1-ease(u, 0.9, 1.1), wide: 0.8*ease(u, 1, 1.3), worry: 1-ease(k, 0.3, 0.7) });
+        const plugged = [goal[0]-34*cos(turn), goal[1]-34*sin(turn)];
+        person(a, lerp(100, 10, k), u, { walk: back > 0.02 && back < 0.98 ? -u*9 : null, look: 0.7, worry: ease(k, 0.5, 0.9), hands: [REST[0], mix(a.to(plugged), REST[1], ease(u, 0, 0.35))] });
+        cable(chest, plugged, lerp(60, 170, back), { turn, flow: ease(u, 0.1, 0.3)*(1-ease(u, 3.7, 3.9)), u });
+        const ding = pulse(u, 3.8, 0.5), [hx, hy] = b.at(0, -395);
+        if (ding > 0) for (const d of [-1, 1]) range(3, i => ink(`M${hx+d*(105+14*ding)} ${hy-190+i*42} l${d*36*ding} ${(i-1)*14}`, 7, red));
+      } },
+    // Thanks for nothing.
+    { len: 5, cont: true, sfx: [[0.2, "pop", 1.1], [0.35, "cheer", 1], ...hits(5, 1.35, 0.14, "step", 0.6), [1.5, "laugh", 0.9, 0.5], [2.6, "crowd_muffled", 0.5, 0.6], [3.2, "battery_beep", 0.8], [4.2, "battery_beep", 0.6]],
+      draw(u) {
+        const z = ease(u, 2.3, 3.7), shiver = 3*sin(u*51);
+        cam(lerp(540, 420, z), lerp(1, 1.5, z));
+        floor();
+        const run = min(1, max(0, (u-1.3)/0.95)), a = body(420+shiver, { angle: 0.1*ease(u, 1.6, 2.6) }), chest = a.at(...CHEST);
+        const hop = u < 1.3 ? 95*abs(sin(max(0, u-0.3)*Math.PI*2)) : run >= 1 ? 60*abs(sin(u*7)) : 0, b = body(lerp(760, 1110, run), { hop, angle: run > 0 && run < 1 ? 0.16 : 0 });
+        party(u, ease(u, 0.6, 1.2)*(1-ease(u, 2.4, 2.9)));
+        fade(1-ease(u, 2.4, 2.9), () => {
+          glow(...b.at(0, -300), 330, 0.35);
+          const cheer = ease(u, 0.25, 0.4), wave = 24*sin(u*14);
+          person(b, 100, u, { walk: run > 0 && run < 1 ? u*17 : null, look: run > 0 ? 0.8 : 0, blink: cheer, hands: [mix(REST[0], [-105+wave, -470], cheer), mix(REST[1], [105+wave, -470], cheer)] });
+          if (cheer > 0.5) mouth(b, run > 0 ? 0.8 : 0, 0, GRIN, "#000000");
+        });
+        person(a, 10, u, { look: lerp(0.8, 0.2, ease(u, 3.4, 4)), up: -0.6*ease(u, 3.4, 4), worry: 1, hands: [[-50, -158], [50, -158]], blink: pulse(u, 3.1, 0.2) });
+        // The plug drops out of B and swings back to the one it came from.
+        const f = ease(u, 0.2, 0.75), swing = 40*sin(u*7)*Math.exp(-max(0, u-0.7)*1.6)*ease(u, 0.6, 0.8);
+        cable(chest, [lerp(724, chest[0]+66+swing, f), lerp(1360, 1530, f*f)], lerp(170, 95, f), { turn: lerp(0, 1.5, f) });
+      } },
+    // His turn to ask.
+    { len: 7.4, sfx: [...range(4, i => [0.15+i*0.66, "drag", 0.9, -0.3+i*0.08]), [2.9, "battery_beep", 0.45], [4.25, "pat", 1.2], [4.55, "pat", 1.2], ...range(6, i => [5.35+i*0.3, "step", 0.75-i*0.09, 0.1+i*0.12])],
+      draw(u) {
+        floor();
+        const p = min(3.999, max(0, u-0.15)/0.66), n = Math.floor(p), x = 20+112*(n+ease(p%1, 0.1, 0.75)), done = u > 2.75;
+        const pats = pulse(u, 4.15, 0.26)+pulse(u, 4.45, 0.26), off = max(0, u-5.3), a = body(x+2*sin(u*47), { angle: 0.2+0.02*pats });
+        const b = body(790+470*off), offer = ease(u, 2.9, 3.4)*(1-ease(u, 6.4, 7)), see = ease(u, 3.25, 3.5)*(1-ease(u, 5, 5.3)), cross = ease(u, 3.7, 3.85);
+        const chest = a.at(...CHEST), held = a.at(lerp(62, 150, offer), lerp(-150, -165, offer)), arm = ease(u, 3.95, 4.15)*(1-ease(u, 4.8, 5.05));
+        glow(...b.at(0, -300), 330, 0.35);
+        person(b, 100, u, { walk: off > 0 ? u*10.5 : null, look: off > 0 ? 0.8 : lerp(-0.3, -0.75, see), up: -0.75*see*(1-arm), worry: -0.6*cross*(off > 0 ? 0 : 1), blink: pulse(u, 3.62, 0.2)+(off > 0 ? 1 : 0),
+          hands: [mix(REST[0], b.to([a.at(0, -395)[0]+90, a.at(0, -395)[1]-88+26*(1-pats)]), arm), REST[1]] });
+        if (cross > 0.5 && off <= 0) mouth(b, lerp(-0.3, -0.75, see), -0.75*see*(1-arm), FLAT);
+        person(a, lerp(10, 6, ease(u, 0, 6)), u, { walk: null, look: 0.75, up: lerp(-0.7, 0.25, ease(u, 2.8, 3.2))-0.8*ease(u, 6.4, 7), worry: 1, tilt: 0.1*pats, blink: 0.8*pulse(u, 4.15, 0.6), legs: done ? null : `M0 -150 L${-30-34*sin(3.14*(p%1))} 0 M0 -150 L30 -6`, hands: [[-30, -140], a.to(held)] });
+        cable(chest, [held[0]+16, held[1]], lerp(150, 90, offer), { turn: lerp(1.2, 0.05, offer) });
+      } },
+    // 1%.
+    { len: 4.6, sfx: [[0.3, "power_down", 1.2], [0.95, "thud_soft", 0.6], [3.3, "beep_dying", 0.4]],
+      draw(u) {
+        c.save(); cam(672, 1.8+0.02*u); floor(); low(u); c.restore();
+        edges(ease(u, 0.6, 2.2));
+      } },
+    // Someone with 30% sits down.
+    { len: 7.6, cont: true, sfx: [...range(6, i => [0.25+i*0.34, "step", 0.4, -0.5+i*0.08]), [3.4, "thud_soft", 0.35], [4.65, "plug_in", 1.1], [5, "piano_warm", 1.3]],
+      draw(u) {
+        const z = ease(u, 2.35, 3.2), warm = ease(u, 4.8, 6.4);
+        c.save(); cam(lerp(672, 540, z), lerp(1.892, 1.22, z)); floor();
+        together(u, z); c.restore();
+        edges(1-0.35*warm, lerp(880, 1100, warm));
+      } },
+    // Enough for both.
+    { len: 3, cont: true, sfx: [[0.45, "exhale", 0.5]],
+      draw(u) {
+        c.save(); cam(540, 1.22+0.05*ease(u, 0, 2.5)); floor(); together(7.6+u, 1, ease(u, 0.1, 0.9)); c.restore();
+        edges(0.65, 1100);
+      } }
+  ]
+});
+
+/** A going down. u runs from the start of the 1% scene. */
+function low(u) {
+  const fall = ease(u, 0.4, 1), a = body(672+2.5*sin(u*47)*(1-ease(u, 1, 2)), { kneel: fall+0.0001, angle: 0.1*(1-fall) }), sag = ease(u, 1.1, 1.8);
+  person(a, lerp(6, 1, ease(u, 0.3, 1.3)), u, { worry: 1, up: lerp(-0.4, -1, sag), tilt: 0.16*sag, blink: 0.5*sag+0.5*pulse(u, 2.4, 0.5), hands: [mix([-50, -158], [-50, -122], fall), mix([50, -158], [54, -122], fall)] });
+  dropped(a);
+}
+/** A's own plug, on the floor beside him. */
+const dropped = a => cable(a.at(...CHEST), [a.x+185, FLOOR-24], 95, { turn: 0.05 });
+
+/** C arrives, sits and shares. z reveals his battery as the camera tilts up. lean 0..1 is the last scene. */
+function together(u, z, lean = 0) {
+  const k = min(1, max(0, (u-0.2)/2)), sit = ease(u, 3.25, 3.75), pull = ease(u, 3.9, 4.15), reach = ease(u, 4.15, 4.65), let_go = ease(u, 5, 5.5), even = ease(u, 4.9, 6.6), breath = 4*sin(u*2.1)*even;
+  const C = body(lerp(-120, 408, k), { sit: sit+(u > 3.25 ? 0.0001 : 0), angle: 0.09*lean }), a = body(672, { kneel: 1, angle: -0.09*lean });
+  const from = C.at(...CHEST), goal = seated(a.at(...CHEST)), end = mix([from[0]+24, from[1]+6], goal, reach), notice = ease(u, 2.2, 2.5);
+  glow(540, 1420, 430, even*(0.75+0.2*sin(u*4.2)));
+  const calm = ease(u, 5.4, 6.3), shut = ease(lean, 0.5, 1);
+  person(C, lerp(30, 15.2, even), u, { walk: k > 0 && k < 1 ? u*9 : null, look: lerp(0.45, 0.6, notice)*(1-calm*0.6), up: lerp(-0.2, -0.5, notice)*(1-calm), blink: shut,
+    hands: [[-62, lerp(-165, -185, sit)+breath], mix(mix(REST[1], C.to(end), pull), [58, -185+breath], let_go)] }, z);
+  person(a, lerp(1, 15.2, even), u, { worry: 1-calm, look: lerp(0, -0.7, notice)*(1-calm*0.6), up: lerp(-1, 0.35, notice)*(1-calm), tilt: 0.16*(1-notice), wide: 0.5*during(u, 4.6, 5.6, 0.2), blink: max(0.5*(1-notice), shut),
+    hands: [[-50, -122+breath], [54, -122+breath]] });
+  dropped(a);
+  if (pull > 0.9) cable(from, end, 80*reach, { flow: even > 0 ? 0.9*(1-ease(u, 6.3, 6.8)) : 0, u: u*0.6 });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Last Feather</title>
+</head>
+<body>
+<script type="module">
+import { story, man, range, ease, lerp, pulse, during, place, ink, oval, c, slate, white, red, grey, sin, cos, abs, PI, floor, max, min } from "/reels/narrate.js";
+
+// No words after the opening heading. Red is only the weight he carries; the feather is white.
+const G = 1592, BLOOD = "#3A0B0C", CLOTH = "#5A1614";
+const mod = (a, n) => ((a%n)+n)%n;
+/** Fixed pseudo-random number in 0..1 for an index. */
+const rnd = (i, k = 0) => mod(sin(i*127.1+k*311.7)*43758.5453, 1);
+const mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+const fade = (k, draw) => { if (k <= 0.01) return; c.save(); c.globalAlpha *= min(1, k); draw(); c.restore(); };
+const ground = () => ink(`M-3200 ${G} L3200 ${G}`, 8);
+/** Puts floor point x in the middle at zoom z; the floor stays where it is. */
+const view = (x, z) => { c.translate(540, G); c.scale(z, z); c.translate(-x, -G); };
+/** Knocks the picture about; k is how hard. */
+const shake = (u, k) => c.translate(16*k*sin(u*83), 13*k*sin(u*97+1));
+
+// ---- What people put in the bag. Each is centred on (0, 0).
+const brick = (w = 9) => {
+  ink("M-72 -20 L-44 -48 L92 -48 L72 -20 Z M72 -20 L92 -48 L92 14 L72 44 Z", w, red, CLOTH);
+  ink("M-72 -20 L72 -20 L72 44 L-72 44 Z", w, red, BLOOD);
+  ink("M-40 4 L40 4 L40 22 L-40 22 Z", w*0.6, red);
+};
+const anvil = (w = 11) => {
+  ink("M-176 -84 Q-120 -92 -96 -92 L150 -92 L150 -46 Q80 -34 52 -14 L58 44 L104 92 L-104 92 L-58 44 L-50 -14 Q-84 -40 -176 -84 Z", w, red, BLOOD);
+  ink("M-92 -64 L146 -64", w*0.6, red);
+};
+const boulder = (w = 11) => {
+  ink("M-128 22 L-112 -62 L-46 -112 L42 -116 L112 -64 L132 18 L88 92 L-6 112 L-92 88 Z", w, red, BLOOD);
+  ink("M-46 -112 L-22 -50 L-60 4 M-22 -50 L42 -30 L112 -64 M42 -30 L58 40 L88 92", w*0.6, red);
+};
+const THING = [brick, anvil, boulder];
+
+/** White feather, quill tip at (0, 0). */
+const feather = (x, y, s, a) => place(x, y, s, a, () => {
+  ink("M0 0 Q6 -16 10 -24", 4);
+  ink("M10 -24 Q-6 -30 -10 -46 L0 -48 Q-14 -62 -10 -82 L2 -78 Q-2 -104 14 -122 Q26 -138 46 -146 Q54 -120 46 -100 L38 -98 Q46 -82 36 -64 L28 -64 Q32 -42 10 -24 Z", 3, white, white);
+  ink("M9 -24 Q10 -84 40 -136", 3, slate);
+});
+
+// ---- The man. His hip leads: the body leans around it and the feet stay on the floor.
+/** Maps points between the floor and the drawing space of a man() whose hip is at (hx, hy). */
+function frame(hx, hy, s, a) {
+  const C = cos(a), D = sin(a), x = hx-150*s*D, y = hy+150*s*C;
+  return {
+    x, y, s, a,
+    out: ([lx, ly]) => [x+s*(lx*C-ly*D), y+s*(lx*D+ly*C)],
+    inn: ([wx, wy]) => [((wx-x)*C+(wy-y)*D)/s, (-(wx-x)*D+(wy-y)*C)/s]
+  };
+}
+/** Knee for a hip and a foot, bending forward. */
+function knee([hx, hy], [fx, fy], l) {
+  const dx = fx-hx, dy = fy-hy, d = Math.hypot(dx, dy), k = Math.sqrt(max(0, l*l-d*d/4));
+  return [(hx+fx)/2+k*dy/d, (hy+fy)/2-k*dx/d];
+}
+/** Feet of a walk at step count p, for steps L long: one stands still while the other passes. A foot lands at every whole p. */
+function gait(x, p, L) {
+  const f = p-floor(p);
+  return [[x+(0.5-f)*L, G], [x+(f-0.5)*L, G-34*sin(PI*f)]];
+}
+
+const PACK = "M-14 -332 C-40 -380 -92 -352 -112 -372 C-150 -392 -196 -360 -198 -318 C-240 -290 -214 -246 -226 -214 C-248 -170 -206 -148 -208 -118 C-180 -70 -130 -98 -104 -82 C-70 -66 -40 -84 -16 -108 Z";
+/** Pack coordinates grow by g around his lower back. */
+const inPack = ([x, y], g) => [-12+(x+12)*g, -110+(y+110)*g];
+const SLOT = [[-168, -392, 0.95, -0.35], [-92, -432, 0.78, 0.08], [-128, -566, 0.92, 0.3]];
+function pack(g, items, swell = 0) {
+  c.save(); c.translate(-12, -110); c.scale(g*(1+swell), g*(1+swell)); c.translate(12, 110);
+  for (let i = items-1; i >= 0; i--) { const [x, y, s, a] = SLOT[i]; place(x, y, s, a, () => THING[i]()); }
+  ink(PACK, 10/Math.sqrt(g), red, BLOOD);
+  ink("M-16 -258 Q-70 -222 -118 -240 Q-176 -226 -222 -252 M-118 -262 L-104 -262 L-104 -214 L-118 -214 Z", 7, red);
+  ink("M-184 -188 Q-112 -170 -52 -186 L-56 -122 Q-114 -104 -178 -122 Z M-42 -318 l-18 22 M-190 -310 l22 18 M-208 -160 l18 8", 6, red);
+  c.restore();
+}
+
+/**
+ * hip and legs are floor points; hands are in man() space, or "hang".
+ * bag: { g, items, swell }. face: "smile" | "grin". thumb: 0..1 raises the thumb on the second hand.
+ */
+function guy({ hip, legs, s, lean = 0, hands, bag, face, thumb = 0, sob = null, ...pose }) {
+  const f = frame(...hip, s, lean);
+  if (hands === "hang") { const [x, y] = f.out([0, -266]); hands = [[-30, 128], [34, 134]].map(([dx, dy]) => f.inn([x+dx*s, y+dy*s])); }
+  if (bag) place(f.x, f.y, s, lean, () => pack(bag.g, bag.items ?? 0, bag.swell));
+  const path = [[legs[0], legs[1]], [legs[2], legs[3]]].map(leg => "M0 -150 L"+leg.map(p => f.inn(p).join(" ")).join(" L")).join(" ");
+  man(f.x, f.y, s, { angle: lean, legs: path, hands: sob === null ? hands : [], ...pose });
+  place(f.x, f.y, s, lean, () => {
+    if (bag) ink("M-14 -300 Q30 -304 28 -246 Q24 -190 -8 -168", 13, red);
+    if (thumb > 0) { const [x, y] = hands[1]; ink(`M${x} ${y-8} l-2 ${-40*thumb}`, 17); oval(x, y, 23, 20, 9); ink(`M${x+2} ${y-6} l18 0 M${x+2} ${y+5} l17 0`, 4); }
+    place(0, -395, 98/270, pose.tilt ?? 0, () => {
+      c.translate((pose.look ?? 0)*62, -(pose.up ?? 0)*56);
+      if (face) oval(0, 160, 88, 48, 0, slate, slate);
+      if (face === "smile") ink("M-96 118 Q0 232 96 118 M-112 122 l26 -14 M112 122 l-26 -14", 15);
+      if (face === "grin") ink("M-108 106 Q0 146 108 106 Q100 214 0 216 Q-100 214 -108 106 Z M-104 152 Q0 186 104 152 M-54 124 L-50 204 M0 128 L0 214 M54 124 L50 204", 11, white, slate);
+    });
+    // Both hands over his face. sob 0..1 lowers one enough to look out.
+    if (sob !== null) for (const k of [1, -1]) {
+      const x = 14+k*40, y = -372+(k > 0 ? 44*sob : 0);
+      ink(`M0 -266 Q${k*96+10} -246 ${x+k*8} ${y+22}`, 10/Math.sqrt(s));
+      ink(`M${x-28} ${y+26} L${x-30} ${y-20} q8 -14 15 0 q6 -20 15 -2 q8 -18 15 2 q9 -12 14 4 L${x+27} ${y+26} Q${x} ${y+44} ${x-28} ${y+26} Z`, 8, white, slate);
+    }
+  });
+  return f;
+}
+
+/** Jagged break in the floor, spreading as it ages. */
+function crack(x, age, k = 1, seed = 0) {
+  if (age <= 0) return;
+  const e = ease(age, 0, 0.12);
+  for (const side of [-1, 1]) {
+    let px = x, py = G, d = `M${px} ${py}`;
+    for (let i = 0; i < 4; i++) { px += side*(12+20*rnd(seed+i, side))*k*e; py += (i%2 ? -7 : 20+12*rnd(seed+i, 5))*k*e; d += ` L${px} ${py}`; }
+    ink(d, 6);
+  }
+  ink(`M${x} ${G} l${-9*k*e} ${22*k*e} l${16*k*e} ${15*k*e} l${-10*k*e} ${26*k*e}`, 7);
+  range(4, i => { const q = age/0.5; if (q < 1) { const a = PI*(1.15+0.23*i); fade(1-q, () => ink(`M${x+90*k*cos(a)*q} ${G+100*k*sin(a)*q+90*q*q} l8 -8`, 7)); } });
+}
+const drop = (x, y, s = 1) => ink(`M${x} ${y-16*s} Q${x+13*s} ${y+4*s} ${x} ${y+8*s} Q${x-13*s} ${y+4*s} ${x} ${y-16*s} Z`, 4, white, white);
+/** Drops flying off a head at (x, y). */
+const spray = (x, y, r, u, k, n = 9) => range(n, i => {
+  const q = mod(u*1.5+i*0.37, 1), s = i%2 ? 1 : -1;
+  fade(k*(1-q), () => drop(x+s*(r+110*q), y-r*0.4+(i%3)*24-80*q+200*q*q, 1.1));
+});
+
+// ---- Walking. p counts steps; he is at x0 when p is 0.
+const L = 135, S = 1.12;
+/** Everything of the walk: cracks, man, bag. */
+function walk(x0, p, when, { bend = 14, tremble = 0, u = 0, crackSize = 0.8, from = -6, ...rest }) {
+  const x = x0+p*L, feet = gait(x, p, L), bob = 9*sin(PI*(p-floor(p)));
+  const hip = [x+tremble*3*sin(u*61), G-150*S+(bend-bob)*S];
+  ground();
+  for (let n = from; n <= floor(p); n++) crack(x0+(n+0.5)*L, u-when(n), crackSize, n+20);
+  const legs = feet.flatMap((f, i) => { const k = knee(hip, f, 80*S); return [[k[0]+tremble*12*sin(u*71+i*2), k[1]], f]; });
+  return guy({ hip, legs, s: S, look: 0.6, ...rest });
+}
+const HIT = 1.1, GO = 2.35, PACE = 0.5;
+/** Steps taken in the three gift scenes: he stops when it lands, then sets off again. */
+const steps = u => u < HIT ? (u-HIT)/PACE : u < GO ? 0 : (u-GO)/0.6;
+const stepTime = n => n <= 0 ? HIT+n*PACE : GO+n*0.6;
+const STEPS = [[0.1, "stomp", 0.7], [0.6, "stomp", 0.7]];
+/** Where the bag's slot i is when the thing lands in it. */
+const target = (x0, bend, lean, g, i) => frame(x0, G-150*S+bend*S, S, lean).out(inPack(SLOT[i], g));
+/** Thing i on its way from (ax, ay), taking `air` seconds and rising `arc`. */
+function flying(i, u, [ax, ay], [bx, by], g, air, arc, spin) {
+  if (u >= HIT) return;
+  const q = max(0, (u-HIT+air)/air), size = S*g*SLOT[i][2];
+  place(lerp(ax, bx, q), lerp(ay, by, arc ? q : q*q)-arc*4*q*(1-q), size, SLOT[i][3]+spin*(1-q), () => THING[i]());
+}
+const impact = (x, y, u) => { const q = (u-HIT)/0.3; if (q > 0 && q < 1) range(9, i => { const a = PI*(1.02+i*0.12), r = 130+190*q; fade(1-q, () => ink(`M${x+r*cos(a)} ${y+r*sin(a)} l${60*cos(a)} ${60*sin(a)}`, 9)); }); };
+
+// ---- The room.
+const R = 1.25, X = 600, BAG = 1.42, LEAN = 0.785, BOOM = 0.68;
+const DOOR = [1030, 300, 600];
+function room(open = 0, broken = 0, inside) {
+  const [dx, dw, dh] = DOOR, top = G-dh;
+  ground();
+  ink("M690 850 L900 850 L900 1090 L690 1090 Z M795 850 L795 1090 M690 970 L900 970", 7, grey);
+  if (broken) ink("M700 862 L738 904 L722 930 L784 962 M738 904 L776 880 M810 1078 L838 1030 L826 1006 L890 980 M838 1030 L872 1052", 5, grey);
+  ink(`M${dx} ${G} L${dx} ${top} L${dx+dw} ${top} L${dx+dw} ${G}`, 10, white, "#000000");
+  if (inside) { c.save(); c.beginPath(); c.rect(dx+5, top+5, dw-10, dh-9); c.clip(); inside(); c.restore(); }
+  const e = lerp(dx+dw, dx+46, open), k = 34*open;
+  ink(`M${dx} ${top} L${e} ${top+k} L${e} ${G-k*0.2} L${dx} ${G} Z`, 9, white, slate);
+  if (open < 0.7) oval(e-32, G-280, 11, 11, 7);
+}
+/** Bent double under the bag. */
+function hunch(x, p, u, extra = {}) {
+  const l = 74, feet = gait(x, p, l), hip = [x-40, G-118*R+3*sin(u*2.6)];
+  const legs = feet.flatMap((f, i) => { const k = knee(hip, f, 80*R); return [[k[0]+5*sin(u*39+i*2), k[1]], f]; });
+  return { hip, legs, s: R, lean: LEAN, hands: "hang", bag: { g: BAG, swell: 0.012*sin(u*2.6) }, look: 0.35, up: -0.4, tilt: -0.35, worry: 1, blink: 0.5, bags: 1, ...extra };
+}
+/** Highest point of the bag while he is bent double. */
+const TOP = frame(X-40, G-118*R, R, LEAN).out(inPack([-181, -346], BAG));
+const KNEEL = { hip: [X-24, G-76*R], legs: [[X+50, G-8], [X-60, G-6], [X+16, G-6], [X-94, G-6]], lean: 0.2 };
+const LAND = [820, G-14];
+
+/** On his knees with his face in his hands. */
+function crying(u, peek = 0) {
+  const heave = abs(sin(u*5.2))*during(mod(u, 2.1), 0.1, 1.7, 0.3), [hx, hy] = KNEEL.hip;
+  const f = guy({ ...KNEEL, hip: [hx, hy-5*heave], s: R, lean: 0.3+0.06*heave, tilt: 0.12+0.05*sin(u*19)*heave, look: 0.35, up: -0.35, worry: 1, mouth: 0.35+0.4*heave, bags: 1, sob: peek });
+  const [x, y] = f.out([10, -372]);
+  spray(x, y, 118, u, 0.35+0.65*heave, 8);
+  oval(X+130, G+3, 50, 7, 5, white, white);
+}
+
+// The mountain: rows from the top down, so the front ones overlap the ones behind.
+const PEAK = -650, HIGH = 1750, HALF = 930;
+const PILE = range(15, row => {
+  const y = G-HIGH+row*(HIGH-60)/14, half = (150+(HALF-150)*(row/14)**0.75)*(0.88+0.2*rnd(row, 8)*(row < 13)), n = 1+Math.round(half*2/150);
+  return range(n, i => {
+    const id = row*40+i, r = rnd(id), kind = r < 0.5 ? 0 : r < 0.72 ? 1 : 2;
+    return { x: PEAK-half+(n > 1 ? i*half*2/(n-1) : half)+60*(rnd(id, 1)-0.5), y: y+50*(rnd(id, 2)-0.5), kind, s: [1.45, 1, 1.05][kind]*(0.85+0.4*rnd(id, 3)), a: (rnd(id, 4)-0.5)*[1.6, 1.1, 5][kind] };
+  });
+}).flat();
+function mountain() {
+  ink(`M${PEAK-HALF} ${G} Q${PEAK-420} ${G-1150} ${PEAK-90} ${G-HIGH} L${PEAK+90} ${G-HIGH} Q${PEAK+420} ${G-1150} ${PEAK+HALF} ${G} Z`, 0, red, BLOOD);
+  for (const { x, y, kind, s, a } of PILE) place(x, min(y, G-(kind ? 100 : 50)*s), s, a, () => THING[kind](13));
+}
+
+/** The two at the door. in 0..1 slides them into view; look and up are for both. */
+function witnesses(u, seen, up) {
+  const chat = during(u, 1.55, 2.3, 0.15);
+  man(lerp(1560, 1286, ease(seen, 0.1, 1)), G, 1.12, { angle: -0.16, look: lerp(-0.9, -0.5, chat), up: lerp(0.05-0.5*chat, 0.9, up), worry: 0.8*(1-up), wide: 0.8*up, mouth: 0.5*up, tilt: -0.1-0.12*chat });
+  const x = lerp(1500, 1236, ease(seen, 0, 0.8)), look = lerp(-0.9, 0.7, chat), high = lerp(0.5*chat, 0.95, up), tilt = -0.05+0.15*chat;
+  man(x, G+120, 1, { angle: -0.24, look, up: high, worry: lerp(-0.9, 0, up), wide: 0.8*up, mouth: 0.5*up, tilt });
+  if (up < 0.01) place(x, G+120, 1, -0.24, () => place(0, -395, 98/270, tilt, () => {
+    c.translate(look*62, -high*56); oval(0, 160, 84, 40, 0, slate, slate); ink("M-46 176 Q0 156 46 170", 18);
+  }));
+}
+const CLOSE = [960, 1.45], WIDE = [-150, 0.5];
+
+const HOOK = n => 0.35+n*0.6;
+story({
+  id: "the-last-feather", title: "The Last Feather", small: true,
+  cover: { scene: 8, u: 4.4, text: "IT WAS JUST/A FEATHER." },
+  scenes: [
+    // He's fine. The floor isn't.
+    { len: 3.4, text: "I'M/*FINE.", sfx: [[0, "ukulele", 0.75], ...range(5, n => [HOOK(n), "stomp", 1.05, -0.3+0.15*n])],
+      draw(u) {
+        const p = (u-0.35)/0.6;
+        shake(u, 0.7*Math.exp(-mod(p, 1)*6));
+        const arm = 34*sin(PI*p);
+        walk(330, p, HOOK, { u, crackSize: 1.5, bag: { g: 1.35, swell: 0.02*sin(PI*p) }, face: "smile", blink: during(u, 0.9, 2.3, 0.15), up: 0.15, lean: 0.04, tilt: 0.05*sin(PI*p), hands: [[32, -236], [66+arm, -176-abs(arm)*0.4]] });
+      } },
+    // A coworker's brick.
+    { len: 3.05, sfx: [...STEPS, [0.72, "whoosh", 0.4], [HIT, "stamp", 0.9], [HIT, "thud_soft", 1.1], [1.25, "creak", 0.9], [1.95, "pop", 0.5], [2.95, "stomp", 0.8]],
+      draw(u) {
+        const p = steps(u), hit = pulse(u, HIT, 0.35), sag = ease(u, HIT, HIT+0.1), up = ease(u, 1.75, 1.95), throwing = ease(u, 0.6, 0.76), x0 = 640;
+        shake(u, 0.5*hit);
+        const hx = lerp(92, 118, throwing), hy = lerp(-215, -370, throwing);
+        man(60, G, 1.08, { look: 0.7, up: 0.2, hands: [[-66, lerp(-170, -200, throwing)], [hx, hy]], angle: 0.05*throwing });
+        ink(`M56 ${G-300*1.08} l10 14 l-6 74 l-10 14 l-10 -14 l4 -74 Z`, 5, grey, grey);
+        const end = target(x0, 14, 0.04, 1.35, 0);
+        walk(x0, p, stepTime, { u, bend: 14+34*sag+26*hit, tremble: 0.45*sag, lean: 0.04+0.06*sag, bag: { g: 1.35, items: u >= HIT ? 1 : 0 }, face: "smile", wide: 0.7*during(u, HIT, 1.75, 0.08), worry: 0.7*sag, thumb: up,
+          hands: [[32, -236], [lerp(74, 122, up)+5*sag*sin(u*44), lerp(-176, -300, up)+4*sag*sin(u*51)]] });
+        flying(0, u, [60+hx*1.08, G+hy*1.08-30], end, 1.35, 0.36, 130, -5);
+        impact(...end, u);
+      } },
+    // A friend's anvil.
+    { len: 3.15, sfx: [...STEPS, [0.8, "slide_down", 0.35], [HIT, "clang", 1.2], [HIT, "iron_thud", 1], [1.3, "boing", 0.9], [1.6, "rattle", 0.7], [2.95, "stomp", 1]],
+      draw(u) {
+        const p = steps(u), hit = pulse(u, HIT, 0.45), sag = ease(u, HIT, HIT+0.08), x0 = 650, let_go = ease(u, HIT-0.3, HIT-0.2), wave = ease(u, 1.5, 1.7);
+        shake(u, 1.1*hit);
+        const fy = G-330, end = target(x0, 24, 0.08, 1.38, 1), hold = [end[0]-20, 760];
+        ink(`M10 ${G} L74 ${fy} L206 ${fy} L270 ${G} M54 ${G-220} L226 ${G-220} M32 ${G-110} L248 ${G-110}`, 9, grey);
+        man(140, fy, 0.95, { look: 0.8, up: -0.3*let_go, angle: 0.12, hands: [[lerp(150, -78, wave), lerp(-420, -320, wave)], [lerp(190, 120, wave), lerp(-400, -430, wave)+26*wave*sin(u*15)]] });
+        walk(x0, p, stepTime, { u, bend: 24+28*sag+16*hit, tremble: 0.3+0.95*sag, lean: 0.08+0.08*sag, crackSize: 0.8+0.6*sag, bag: { g: 1.38, items: u >= HIT ? 2 : 1 }, face: sag ? "grin" : "smile", wide: 0.9*sag, worry: 0.8, hands: [[32, -236], [58+6*sag*sin(u*57), -200]] });
+        spray(x0+30+max(0, p)*L, G-395*S+80, 118, u, sag, 10);
+        flying(1, u, hold, end, 1.38, 0.28, 0, 0);
+        impact(...end, u);
+      } },
+    // Somebody's boulder. He is still fine.
+    { len: 3.2, sfx: [...STEPS, [0.62, "whoosh", 0.5], [HIT, "stomp", 1.3], [HIT, "sub_drop", 1], [1.3, "creak", 1], [1.95, "chime", 1], [2.95, "stomp", 1.2]],
+      draw(u) {
+        const p = steps(u), hit = pulse(u, HIT, 0.5), sag = ease(u, HIT, HIT+0.08), up = ease(u, 1.75, 1.95), throwing = ease(u, 0.5, 0.66), x0 = 670;
+        shake(u, 1.5*hit);
+        // The third one never looks up from the phone.
+        const hx = lerp(96, 112, throwing), hy = lerp(-250, -390, throwing);
+        man(20, G, 1.08, { look: -0.35, up: -0.7, blink: 0.3, tilt: -0.1, hands: [[-70, -240], [hx, hy]] });
+        place(-62, G-262, 1, -0.15, () => ink("M-20 -34 L20 -34 L20 34 L-20 34 Z", 7, white, slate));
+        const end = target(x0, 34, 0.12, 1.42, 2);
+        const f = walk(x0, p, stepTime, { u, bend: 34+28*sag+14*hit, tremble: 0.6+0.9*sag, lean: 0.12+0.12*sag, crackSize: 1.1+0.9*sag, bag: { g: 1.42, items: u >= HIT ? 3 : 2, swell: 0.03*hit }, face: "grin", wide: 0.6+0.7*sag, worry: 1, thumb: up,
+          hands: [[32, -236], [lerp(64, 126, up)+7*sag*sin(u*49), lerp(-190, -306, up)+6*sag*sin(u*57)]] });
+        spray(x0+50+max(0, p)*L, G-395*S+110, 118, u, 0.5+0.5*sag, 11);
+        if (u > 1.95 && u < 2.5) { const [tx, ty] = f.out([126, -346]), q = (u-1.95)/0.55; fade(1-q, () => range(5, i => { const a = PI*(1.1+i*0.2), r = 34+40*q; ink(`M${tx+r*cos(a)} ${ty+r*sin(a)} l${26*cos(a)} ${26*sin(a)}`, 7); })); }
+        flying(2, u, [20+hx*1.08, G+hy*1.08-90], end, 1.42, 0.45, 60, -3);
+        impact(...end, u);
+      } },
+    // A quiet room.
+    { len: 2.9, sfx: [[0, "empty_hall", 0.8], [0.3, "step_echo", 0.8], [1.0, "step_echo", 0.7], [1.7, "step_echo", 0.6], [1.9, "exhale", 0.7]],
+      draw(u) {
+        const p = -3+floor(min(u, 2.1)/0.7)+ease(min(u, 2.1)/0.7%1, 0.05, 0.75), x = X+74*min(0, p);
+        room();
+        guy(hunch(x, min(0, p), u, { blink: 0.55+0.45*during(u, 2.2, 2.8, 0.2) }));
+      } },
+    // The feather.
+    { len: 4.2, cont: true, sfx: [[0.3, "slowmo", 0.35], [0.9, "harp", 0.9]],
+      draw(u) { featherDown(u); } },
+    // It touches.
+    { len: 5.3, cont: true, sfx: [[0.3, "tink", 1], [BOOM, "kaboom", 1.4], [BOOM, "crash", 1.1], [BOOM+0.05, "sub_drop", 1], [1.05, "thud_soft", 0.8], [2.5, "sob", 0.9], [4.3, "sob", 0.8]],
+      draw(u) { u < BOOM ? featherDown(4.2+u) : after(u); } },
+    // Two people have opinions about it.
+    { len: 2.9, cont: true, sfx: [[0.2, "creak", 1.1, 0.4], [1.6, "sob", 0.7]],
+      draw(u) {
+        view(...CLOSE);
+        const open = ease(u, 0.2, 1);
+        room(open, 1, () => witnesses(u, ease(u, 0.6, 1.3), 0));
+        rubbleFloor(); crying(5.3+u); feather(...LAND, 0.8, 1.2);
+      } },
+    // What it landed on.
+    { len: 6.6, cont: true, sfx: [[0.3, "piano_swell", 1.2], [4.75, "exhale", 1.1], [5.1, "stamp", 0.35, -0.4]],
+      draw(u) {
+        const k = ease(u, 0.2, 4), z = CLOSE[1]*(WIDE[1]/CLOSE[1])**k, q = (1/z-1/CLOSE[1])/(1/WIDE[1]-1/CLOSE[1]);
+        view(lerp(CLOSE[0], WIDE[0], q), z);
+        mountain();
+        room(1, 1, () => witnesses(3+u, 1, ease(u, 3.4, 3.8)));
+        rubbleFloor(); crying(8.2+u*(u < 4.6 ? 1 : 4.6/u)); feather(...LAND, 0.8, 1.2);
+        // One more slides off the top.
+        const fall = min(1, max(0, (u-4.5)/0.6)); 
+        place(PEAK+130+610*fall, G-HIGH+230+1220*fall*fall-70, 1.5, 0.3+7*fall, () => brick(13));
+      } }
+  ]
+});
+
+/** Bent double, camera closing in on the bag, feather on its way. It arrives at 4.5. */
+function featherDown(u) {
+  const k = ease(u, 0, 1.3), z = 1+1.25*k, touch = 4.5, q = min(1, max(0, (u-0.7)/(touch-0.7)));
+  c.translate(540, 1100); c.scale(z, z); c.translate(-lerp(540, TOP[0], k), -lerp(1100, TOP[1]+20, k));
+  room();
+  const still = 1-ease(u, 4.2, touch);
+  guy(hunch(X, 0, 2.9+min(u, touch)));
+  const sway = sin(q*PI*4.5)*(1-q)*95;
+  feather(TOP[0]+sway, TOP[1]-3-lerp(560, 0, q), 0.8, 0.5*cos(q*PI*4.5)*(1-q)+0.15*still);
+}
+
+/** Broken floor under him. */
+function rubbleFloor() {
+  range(7, i => crack(X-330+i*105, 9, 1.5+0.8*rnd(i, 9), i+50));
+}
+
+/** From the bang to the sobbing. */
+function after(u) {
+  const v = u-BOOM, down = ease(v, 0.25, 0.55), close = ease(v, 0.9, 1.9);
+  view(lerp(540, CLOSE[0], close), lerp(0.92, CLOSE[1], close));
+  shake(u, 5*Math.exp(-v*3.2));
+  room(0, 1); rubbleFloor();
+  if (v < 0.95) {
+    const h = hunch(X, 0, 7.4), bent = { ...h, bag: null, hands: [[-120, -330], [120, -330]], wide: 1.2, blink: 0, bags: 0, mouth: 0.9, up: 0.2, tilt: 0 };
+    guy({ ...bent, hip: mix(h.hip, KNEEL.hip, down), legs: h.legs.map((p, i) => mix(p, KNEEL.legs[i], down)), lean: lerp(0.1, KNEEL.lean, down) });
+  } else crying(u, during(u, 3.5, 4.9, 0.25));
+  // Everything in the bag leaves it.
+  const cx = TOP[0]-40, cy = TOP[1]+130;
+  if (v < 1.3) range(16, i => {
+    const a = PI*(1.02+0.96*rnd(i, 1)), sp = 900+900*rnd(i, 2), kind = i%3;
+    place(cx+sp*cos(a)*v*1.2, cy+sp*sin(a)*v+1500*v*v, [1, 0.7, 0.7][kind]*(0.7+0.5*rnd(i, 3)), i+v*(6+5*rnd(i, 4)), () => THING[kind]());
+  });
+  range(46, i => {
+    const a = i*2.4, far = (180+620*rnd(i, 5))*(1-Math.exp(-v*9)), r = (60+130*rnd(i, 6))*(0.6+0.65*ease(v, 0, 0.35));
+    fade(0.75*(1-ease(v, 0.7+0.9*rnd(i, 7), 1.6+0.9*rnd(i, 7))), () => oval(cx+far*cos(a), min(G-r*0.5, cy+far*0.72*sin(a)+40*v), r, r*0.88, 0, red, i%3 ? "rgba(150,28,26,0.62)" : "rgba(255,72,60,0.5)"));
+  });
+  if (v < 0.4) range(18, i => { const a = i*PI/9+0.1, r = 180+1500*v; fade(1-v/0.4, () => ink(`M${cx+r*cos(a)} ${cy+r*sin(a)} l${190*cos(a)} ${190*sin(a)}`, 14, i%2 ? white : red)); });
+  // The feather takes its time.
+  const q = ease(v, 0, 2.3);
+  feather(lerp(TOP[0], LAND[0], q)+60*sin(q*PI*3)*(1-q), lerp(TOP[1], LAND[1], q*q)-330*sin(PI*min(1, q*1.15))*(1-q), 0.8, lerp(0.15, 1.2, q)+0.4*sin(q*PI*3)*(1-q));
+}
+</script>
+</body>
+</html>

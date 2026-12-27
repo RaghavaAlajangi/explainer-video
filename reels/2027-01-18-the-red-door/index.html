@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Red Door</title>
+</head>
+<body>
+<script type="module">
+import { story, man, label, range, ease, lerp, pulse, during, bounce, place, ink, oval, c, dark, slate, white, red, gold, grey, sin, cos, abs, PI, max, min } from "/reels/narrate.js";
+
+// No captions after the opening heading. GRRR is drawn so the speaker joke also works on mute.
+const G = 1592, S = 0.92, WOOD = "#3A0B0C";
+const mod = (a, n) => ((a%n)+n)%n;
+const lerp2 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+const fade = (k, draw) => { c.save(); c.globalAlpha *= max(0, min(1, k)); draw(); c.restore(); };
+const floor = () => ink(`M-320 ${G} L2300 ${G}`, 8, grey);
+/** Points the camera at (x, y): k 0 is the normal framing, 1 is zoom z on the target. */
+function cam(x, y, z, k = 1) {
+  c.translate(540, 1040); c.scale(1+(z-1)*k, 1+(z-1)*k); c.translate(-lerp(540, x, k), -lerp(1040, y, k));
+}
+/** How loud the monster is at u, for growls starting at these times. */
+const roar = (u, ...starts) => max(0, ...starts.map(a => during(u, a, a+1.5, 0.2)));
+const quake = (u, k) => c.translate(11*k*sin(u*83), 9*k*cos(u*71));
+
+function puff(x, y, r, a) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(255,48,42,${a})`); g.addColorStop(1, "rgba(255,48,42,0)");
+  c.fillStyle = g; c.fillRect(x-r, y-r, 2*r, 2*r);
+}
+/** Smoke leaking out along the floor between two points. */
+const smoke = (x0, x1, u, k = 1) => range(26, i => {
+  const p = mod(u*0.4+i*0.618, 1), f = mod(i*0.377, 1);
+  puff(lerp(x0, x1, f)+(f-0.5)*330*p, G-14-(60+(i%4)*45)*p, 40+110*p, 0.42*k*sin(PI*p));
+});
+function growlText(text, x, y, h, u, k, color = red, angle = -0.12) {
+  if (k > 0.05) fade(k*2, () => place(x+5*sin(u*61), y+5*cos(u*53), 0.6+0.4*k, angle, () => label(text, 0, 0, { h, color })));
+}
+
+/** A door in its frame, hinges on the right. (x, G) is the middle of its foot; open 0..1 swings it into the room. */
+function door(x, w, h, u, { rattle = 0, open = 0, inside = null, locks = 0 } = {}) {
+  const l = x-w/2, r = x+w/2, top = G-h;
+  if (open > 0) {
+    c.save(); c.beginPath(); c.rect(l, top, w, h); c.clip();
+    c.fillStyle = "#1A1A1D"; c.fillRect(l, top, w, h); inside?.(); c.restore();
+  }
+  ink(`M${l-26} ${G} L${l-26} ${top-26} L${r+26} ${top-26} L${r+26} ${G}`, 11, white);
+  c.save();
+  c.translate(x, G); c.rotate(0.011*rattle*sin(u*57)); c.translate(-x+7*rattle*sin(u*91), -G+4*rattle*sin(u*77));
+  const L = l+open*w*0.8, P = (f, v) => `${lerp(L, r, f)} ${lerp(lerp(top+0.09*h*open, top, f), lerp(G-0.07*h*open, G, f), v)}`;
+  ink(`M${P(0, 0)} L${P(1, 0)} L${P(1, 1)} L${P(0, 1)} Z`, 14, red, WOOD);
+  for (const f of [0.25, 0.5, 0.75]) ink(`M${P(f, 0.02)} L${P(f, 0.98)}`, 5, red);
+  for (const v of [0.16, 0.8]) ink(`M${P(0.24, v-0.03)} L${P(1, v-0.03)} L${P(1, v+0.03)} L${P(0.24, v+0.03)} Z`, 8, red, slate);
+  if (open < 0.3) {
+    const kx = lerp(L, r, 0.08), ky = G-362;
+    oval(kx, ky, 25, 25, 9, white, slate);
+    oval(kx, ky+62, 8, 8, 0, white, white); ink(`M${kx} ${ky+62} l0 24`, 8);
+  }
+  range(locks, i => { const y = G-620-i*190; ink(`M${l+30} ${y} l26 -18 l26 18 l26 -18 l26 18 l26 -18`, 8, white); ink(`M${l+140} ${y-20} l70 0 l0 58 l-70 0 Z M${l+154} ${y-20} q0 -44 21 -44 q21 0 21 44`, 9, white, slate); });
+  c.restore();
+}
+const D = { x: 600, w: 640, h: 920 }, KNOB = [331, G-362];
+const redDoor = (u, o) => door(D.x, D.w, D.h, u, o);
+
+/** Origin is the ring, the bit points right. */
+const key = (x, y, s, angle = 0) => place(x, y, s, angle, () => { const w = 9/Math.sqrt(s); oval(0, 0, 17, 17, w, gold); ink("M17 0 L74 0 M56 0 L56 18 M71 0 L71 22", w, gold); });
+/** Upside down saucepan, origin in the middle of its rim. */
+const pot = (x, y, s, angle = 0) => place(x, y, s, angle, () => {
+  ink("M-100 -92 L-196 -108", 17); ink("M-108 0 L-98 -118 Q0 -134 98 -118 L108 0 Z", 10, white, "#2C2C30"); ink("M-116 0 L116 0", 12); ink("M62 -100 L68 -36", 6, grey);
+});
+const shoe = (x, y, dir = 1) => place(x, y, 0.95, 0, () => { c.scale(dir, 1); ink("M-13 -26 L11 -26 Q14 -12 34 -9 Q42 2 36 6 L-15 6 Z", 8, white, white); });
+/** Cardboard plate over his chest, arrow pointing the wrong way. k 0..1 for each strip of tape. */
+function armour(a = 1, b = 1) {
+  ink("M-56 -284 L56 -288 L60 -152 L-58 -148 Z", 9, white, "#2C2C30");
+  ink("M0 -252 L0 -190 M-18 -208 L0 -188 L18 -208", 7, grey);
+  if (a > 0) ink(`M-74 -270 L${lerp(-74, 76, a)} ${lerp(-270, -274, a)}`, 15, grey);
+  if (b > 0) ink(`M-74 -166 L${lerp(-74, 76, b)} ${lerp(-166, -170, b)}`, 15, grey);
+}
+
+const STAND = [-18, -75, -30, 0, 18, -75, 30, 0], KNEEL = [-48, -76, -108, -74, 48, -76, 108, -74], LAP = [82, -140, 78, -15, 104, -148, 100, -15];
+const mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+/** Covers the normal mouth, which smiles when he is not worried. Drawn in face units. */
+const flatMouth = (look = 0, up = 0) => { c.save(); c.beginPath(); c.arc(0, 0, 250, 0, 7); c.clip(); oval(look*62, 182-up*56, 128, 54, 0, slate, slate); c.restore(); ink(`M${look*62-42} ${166-up*56} l84 -2`, 14); };
+/** man() with shoes, and armour or a pot when he has them. legs is [knee, foot, knee, foot]. */
+function hero(x, y, size, { legs = null, walk = null, dir = 1, shoes = true, flat = false, ...pose } = {}, { plate = null, hat = null } = {}) {
+  const p = legs ?? STAND;
+  man(x, y, size, { ...pose, walk, legs: walk === null ? `M0 -150 L${p[0]} ${p[1]} L${p[2]} ${p[3]} M0 -150 L${p[4]} ${p[5]} L${p[6]} ${p[7]}` : null });
+  const swing = walk === null ? 0 : 46*sin(walk), bob = walk === null ? 0 : -8*abs(cos(walk));
+  place(x, y, size, pose.angle ?? 0, () => {
+    if (shoes) (walk === null ? [[p[2], p[3]], [p[6], p[7]]] : [[-30+swing, -16*max(0, cos(walk))], [30-swing, -16*max(0, -cos(walk))]]).forEach(([a, b]) => shoe(a, b, dir));
+    c.translate(0, bob);
+    if (flat || hat) place(0, -395, 98/270, pose.tilt ?? 0, () => { if (!pose.mouth) flatMouth(pose.look, pose.up); });
+    if (plate) armour(...plate);
+    if (hat) pot(0, -432+(hat.y ?? 0), 1, hat.a ?? 0);
+  });
+}
+/** A point in his units, on the set. */
+const spot = (x, y, size, [hx, hy], a = 0) => [x+size*(hx*cos(a)-hy*sin(a)), y+size*(hx*sin(a)+hy*cos(a))];
+/** (x, y) is where the bristles touch the floor. */
+const broom = (x, y, angle, s = 1) => place(x, y, s, angle, () => {
+  ink("M0 -96 L0 -450", 12);
+  ink("M-34 -96 L34 -96 L58 0 L-58 0 Z", 10, white, slate); ink("M-18 -70 L-28 -6 M0 -70 L0 -6 M18 -70 L28 -6", 6, grey);
+});
+const drop = (x, y, s = 1) => ink(`M${x} ${y-16*s} Q${x+13*s} ${y+4*s} ${x} ${y+8*s} Q${x-13*s} ${y+4*s} ${x} ${y-16*s} Z`, 4, white, white);
+const sweat = (x, y, r, u, n = 6) => range(n, i => { const k = mod(u*1.4+i*0.37, 1), d = i%2 ? 1 : -1; fade(1-k, () => drop(x+d*(r+70*k), y-r*0.5+(i%3)*24-60*k+170*k*k)); });
+
+const lamp = (x, y, s, k = 1) => place(x, y, s, 0, () => {
+  ink("M58 -196 L150 0 L-60 0 L16 -170 Z", 0, white, `rgba(255,200,30,${0.17*k})`);
+  ink("M-90 0 L-34 0 M-62 0 L-84 -110 L-6 -196", 9); ink("M-14 -222 L64 -196 L16 -152 Z", 9, gold, slate);
+});
+const note = (x, y, s) => ink(`M${x-17*s} ${y-34*s} L${x+17*s} ${y-34*s} L${x+17*s} ${y} L${x-17*s} ${y} Z`, 3, red, red);
+/** Desk with its top at y, from x0 to x1. */
+const desk = (x0, x1, y, foot, w = 11) => { ink(`M${x0+24} ${y+10} L${x0+24} ${foot} M${x1-24} ${y+10} L${x1-24} ${foot}`, w); ink(`M${x0} ${y} L${x1} ${y} L${x1} ${y+22} L${x0} ${y+22} Z`, w, white, slate); };
+const room = () => { ink("M200 1500 L1000 1500", 6, grey); desk(400, 730, 1330, 1520, 9); lamp(505, 1326, 0.72); note(645, 1328, 1.15); };
+
+/** At the desk. sit 0..1 takes the chair, hat 0..1 takes the pot from his head to the desk. */
+const X = 400, BROOM = 215;
+function office(u, { sit, hat, look = 0.6, up = -0.35, wide = 0, blink = 0, worry = 0, grab = 0, work = 0 }) {
+  floor();
+  ink(`M${X-82} 1212 L${X-73} 1451 L${X-82} ${G} M${X-73} 1451 L${X+72} 1451 L${X+80} ${G}`, 11, grey);
+  if (grab < 0.5) broom(BROOM, G-2, -0.1, 0.95);
+  const lift = ease(hat, 0, 0.4), over = ease(hat, 0.4, 1), y = G+16*sit+18*sin(PI*sit), x = X;
+  const on = spot(x, y, 1.1, [0, -432-90*lift]), pan = [lerp(on[0], 905, over), lerp(on[1], 1354, over*over)];
+  const hold = i => [(pan[0]-x)/1.1+(i ? 104 : -104), (pan[1]-y)/1.1-20];
+  const pen = [104+8*sin(u*17), -224+4*sin(u*29)], rest = [[-62, -165], [62, -165]];
+  let hands = [0, 1].map(i => hat < 0.98 ? lerp2(rest[i], hold(i), ease(hat, -0.001, 0.0)) : [[34, -210], [96, -222]][i]);
+  if (work > 0) hands[1] = pen;
+  if (grab > 0) hands = [lerp2(hands[0], [(BROOM-x)/1.1+18, -262], grab), lerp2(hands[1], [96, -222], grab)];
+  hero(x, y, 1.1, { legs: mix(STAND, LAP, sit), hands, look, up, wide, blink, worry, flat: worry < 0.5 }, { plate: [1, 1] });
+  desk(490, 1010, 1362, G);
+  lamp(640, 1358, 0.95); note(775, 1358, 1.3);
+  if (work > 0) { const [px, py] = spot(x, y, 1.1, pen); ink(`M${px-10} ${py+14} l34 -56`, 8); oval(px, py, 14, 13, 8); }
+  pot(pan[0], pan[1], 1.05, 0.05*sin(u*9)*(1-over)*lift);
+  if (hat < 0.98 && over > 0) for (const i of [0, 1]) { const [px, py] = spot(x, y, 1.1, hold(i)); oval(px, py, 14, 13, 8); }
+  if (grab >= 0.5) broom(BROOM, G-2-30*ease(grab, 0.5, 1), -0.1+0.05*sin(u*40)*grab, 0.95);
+}
+
+const SWEEP = 0.17, CHARGE = 2.9;
+story({
+  id: "the-red-door", title: "The Red Door", small: true,
+  cover: { scene: 0, u: 0.75, text: "THE/*RED DOOR" },
+  scenes: [
+    // Something is behind it.
+    { len: 3.2, text: "FEAR OF/STARTING", sfx: [[0, "growl", 1.2], [0.05, "rattle", 0.9], [0.9, "rattle", 0.7, 0.2], [1.6, "growl", 1.4], [1.7, "rattle", 1], [1.65, "sub_drop", 0.6]],
+      draw(u) {
+        const k = max(0.3, roar(u, 0, 1.6));
+        quake(u, k); floor();
+        redDoor(u, { rattle: k });
+        smoke(260, 960, u);
+        const x = 130+3*sin(u*67), h = [92+5*sin(u*59), -262+5*sin(u*73)];
+        hero(x, G, S, { look: 0.75, up: 0.45, worry: 1, wide: 0.35+0.4*k, hands: [[-46, -190], h] });
+        key(...spot(x, G, S, h), 0.95, -0.15+0.12*sin(u*61));
+        sweat(x, G-S*395, 100, u, 4);
+        growlText("GRRR", 1104, 830, 68, u, roar(u, 0, 1.6));
+      } },
+    // He reaches, stops, and remembers the floor.
+    { len: 2.4, cont: true, sfx: [[0.95, "scratch", 0.5], [1.55, "whoosh", 0.7], [1.72, "pop", 0.8]],
+      draw(u) {
+        const k = max(0.18, 0.5*(1-ease(u, 0.7, 0.9)));
+        quake(u, k*0.4); floor(); redDoor(u, { rattle: k }); smoke(260, 960, u+3.2);
+        const reach = ease(u, 0.1, 0.8)*(1-ease(u, 1.35, 1.55)), away = ease(u, 1.05, 1.15), out = bounce(u, 1.6), x = 130;
+        const h = lerp2(lerp2([92, -262], [150, -372], reach), [78, -300], ease(u, 1.45, 1.65)), t = 3*sin(u*60)*reach;
+        hero(x, G, S, { look: lerp(0.75, -0.1, away), up: lerp(0.45, 0, away), worry: 1-ease(u, 1.5, 1.7), wide: 0.4*(1-away)+0.5*during(u, 0.8, 1.5), blink: pulse(u, 1.25, 0.12), hands: [[-46, -190], [h[0]+t, h[1]]] });
+        if (u < 1.5) key(...spot(x, G, S, [h[0]+t, h[1]]), 0.95, -0.2);
+        else { const [bx] = spot(x, G, S, h); broom(bx, G-2-70*(1-min(1, out)), 0, 0.95*min(1.05, out+0.01)); oval(bx, G+S*h[1], 13, 12, 8); }
+      } },
+    { len: 2.0, sfx: [...range(11, i => [0.05+i*SWEEP, "sweep", 0.9, i%2 ? 0.4 : -0.4]), [0.5, "rattle", 0.6]],
+      draw(u) {
+        quake(u, 0.3); floor(); redDoor(u, { rattle: 0.45 }); smoke(260, 960, u);
+        const go = 0.5-0.5*cos(u*PI*1.05), x = lerp(60, 720, go), dir = sin(u*PI*1.05) >= 0 ? 1 : -1, w = sin(u*PI/SWEEP), foot = x+dir*140+75*w, grip = x+dir*42+18*w;
+        broom(foot, G-2, Math.atan2(grip-foot, 400), 0.95);
+        hero(x, G, S, { walk: u*19, dir, look: 0.55*dir, up: -0.3, worry: -0.4, flat: true, angle: 0.08*dir, hands: [[dir*28, -205], [dir*52, -285]].sort((a, b) => a[0]-b[0]) });
+        range(9, i => { const p = mod(u*2.4+i*0.31, 1); fade(1-p, () => oval(foot+dir*(30+190*p)+(i%3)*18, G-16-(i%4)*32*p-40*p, 9+20*p, 8+16*p, 6, grey)); });
+      } },
+    // Shoes, very close.
+    { len: 1.7, sfx: range(6, i => [0.1+i*0.24, "squeak", 0.45, i%2 ? 0.3 : -0.3]).concat([[1.45, "chime", 0.7]]),
+      draw(u) {
+        quake(u, 0.35); floor(); smoke(650, 1300, u, 1.1);
+        ink(`M290 1385 L850 1385 L850 ${G} L290 ${G} Z`, 12, grey, slate); ink(`M290 1450 L850 1450`, 7, grey);
+        ink("M470 640 Q478 820 470 1030", 26);
+        ink("M372 1010 L566 1010 Q584 1130 690 1172 Q836 1206 846 1310 L846 1350 L352 1350 Q348 1160 372 1010 Z", 14, white, "#2C2C30");
+        ink("M346 1352 L852 1352 L846 1384 L352 1384 Z", 12, white, white);
+        ink("M540 1052 L604 1030 M556 1098 L624 1070 M590 1136 L656 1104", 11);
+        ink("M745 1226 Q800 1246 806 1296", 11, grey);
+        const done = ease(u, 1.35, 1.45), hx = lerp(690+95*sin(u*26), 960, done), hy = lerp(1165+26*sin(u*26), 1010, done);
+        ink(`M1180 640 Q1200 960 ${hx+40} ${hy-20}`, 22);
+        ink(`M${hx-105} ${hy+8} Q${hx-60} ${hy-54} ${hx+10} ${hy-40} Q${hx+90} ${hy-30} ${hx+100} ${hy+34} L${hx+62} ${hy+22} L${hx+30} ${hy+52} L${hx-14} ${hy+26} L${hx-58} ${hy+46} Z`, 11, white, slate);
+        oval(hx+18, hy-18, 46, 40, 14);
+        if (done > 0) for (const [sx, sy, r] of [[800, 1180, 80], [905, 1270, 46], [690, 1110, 40]]) { const q = r*bounce(u, 1.42); ink(`M${sx} ${sy-q} Q${sx} ${sy} ${sx+q} ${sy} Q${sx} ${sy} ${sx} ${sy+q} Q${sx} ${sy} ${sx-q} ${sy} Q${sx} ${sy} ${sx} ${sy-q} Z`, 5, white, white); }
+      } },
+    // Three pebbles. The door has had enough.
+    { len: 2.7, sfx: [[0.42, "click", 0.9], [0.92, "click", 0.9], [1.42, "click", 1], [1.65, "growl", 1.7], [1.65, "rattle", 1.2], [1.7, "sub_drop", 0.8]],
+      draw(u) {
+        const k = max(0.2, roar(u, 1.6)), x = 170, y = G+72*S;
+        quake(u, k*1.5); cam(420, 1240, 1.35); floor(); redDoor(u, { rattle: 1.3*k }); smoke(260, 960, u, 0.8);
+        const base = [[62, 26], [48, 22], [34, 18]], px = 410;
+        let level = G, hand = [px, G-150];
+        const at = base.map(([rx, ry], i) => { const p = ease(u, 0.02+i*0.5, 0.42+i*0.5), top = level-ry; level -= 2*ry-3; const q = [lerp(px+150, px, p), lerp(G-ry, top, p)-90*sin(PI*p)]; if (p > 0 && p < 1) hand = [q[0], q[1]-ry-8]; return q; });
+        const guard = ease(u, 1.6, 1.75), side = i => [(px+(i ? 92 : -92)-x)/S, (G-70-y)/S+4*sin(u*50+i)];
+        const right = [(hand[0]-x)/S, (hand[1]-y)/S];
+        hero(x, y, S, { legs: KNEEL, shoes: false, flat: guard < 0.5, look: 0.8, up: lerp(-0.3, 0.7, guard), worry: lerp(-0.6, 1, guard), wide: 0.9*guard, tilt: 0.12*(1-guard), hands: [lerp2([50, -140], side(0), guard), lerp2(right, side(1), guard)] });
+        at.forEach(([a, b], i) => oval(a+guard*i*4*sin(u*45), b, ...base[i], 9, white, i%2 ? "#2C2C30" : slate));
+        growlText("GRRRR", 545, 850, 104, u, roar(u, 1.6), white, -0.08);
+      } },
+    // Armour.
+    { len: 1.8, sfx: [[0.12, "stamp", 0.6], [0.4, "tape", 1, -0.3], [1.1, "tape", 1, 0.3]],
+      draw(u) {
+        quake(u, 0.25); cam(540, 1220, 1.6); floor(); smoke(700, 1200, u, 0.8);
+        const a = ease(u, 0.4, 0.9), b = ease(u, 1.1, 1.6), second = u > 1, k = second ? b : a, on = bounce(u, 0.1);
+        const h = [lerp(-74, 96, k), second ? -170 : -274];
+        man(540, G, 1, { look: 0.35*sin(u*3), up: -0.3, worry: -0.9, hands: [[-78, second ? -166 : -270], h] });
+        place(540, G-395, 98/270, 0, () => flatMouth(0.35*sin(u*3), -0.3));
+        for (const s of [-30, 30]) shoe(540+s, G);
+        place(540, G-30*(1-min(1, on)), 1, 0, () => armour(a, b));
+        for (const [px, py] of [[-78, second ? -166 : -270], h]) oval(540+px, G+py, 13, 12, 8);
+        oval(540+h[0]+20, G+h[1]-4, 24, 24, 9, grey, slate); oval(540+h[0]+20, G+h[1]-4, 9, 9, 6, grey);
+      } },
+    { len: 1.5, cont: true, sfx: [[0.38, "clang", 1.2], [0.42, "ringing", 0.35], [0.7, "dun", 0.8]],
+      draw(u) {
+        const zoom = ease(u, 0.6, 0.8);
+        quake(u, 0.25+pulse(u, 0.38, 0.2)); cam(540, lerp(1220, 1165, zoom), lerp(1.6, 2.6, zoom)); floor(); smoke(700, 1200, u+2, 0.8);
+        const fall = ease(u, 0.12, 0.38), land = u > 0.38 ? 9*sin((u-0.38)*30)*Math.exp(-(u-0.38)*9) : 0;
+        hero(540, G+max(0, land), 1, { look: 0, up: -0.1, worry: -1.2, wide: -0.15, blink: during(u, 0.34, 0.6, 0.05), hands: [lerp2([-92, -520], [-66, -170], ease(u, 0.45, 0.65)), lerp2([92, -520], [66, -170], ease(u, 0.45, 0.65))] }, { plate: [1, 1], hat: { y: -210*(1-fall)+land, a: 0.12*(1-fall)+0.01*land } });
+      } },
+    // The charge.
+    { len: CHARGE, sfx: [[0, "slowmo", 1], [1.5, "slowmo", 1], ...range(5, i => [0.2+i*0.58, "tom", 1.1]), [1.2, "growl", 1.1, 0.3], [CHARGE-0.9, "riser", 1]],
+      draw(u) {
+        const near = u/CHARGE, step = u*4.75+0.3, x = lerp(300, 390, near), hop = 46*abs(sin(step)), lean = 0.17;
+        quake(u, 0.3+0.5*near); cam(620, 1180, 1.12+0.12*near); floor();
+        door(lerp(1330, 1010, near), D.w, D.h, u, { rattle: 0.5+0.6*near });
+        const dx = lerp(1330, 1010, near); smoke(dx-340, dx+300, u);
+        range(12, i => { const p = mod(u*0.55+i*0.29, 1); fade(0.8*sin(PI*p), () => ink(`M${900-1300*p} ${700+(i*131)%800} l${-150-(i%3)*60} 0`, 5, grey)); });
+        range(5, i => ink(`M${mod(i*330-u*260, 1650)-300} ${G+34} l-90 0`, 6, grey));
+        const h = [150, -285+8*sin(step)], pose = { walk: step, angle: lean, look: 0.75, worry: -1.2, mouth: 0.75+0.15*sin(u*9), hands: [[-100, -215-24*sin(step)], h] };
+        hero(x, G-hop, S*1.08, pose, { plate: [1, 1], hat: { y: -14*abs(cos(step)), a: 0.05*sin(step) } });
+        key(...spot(x, G-hop, S*1.08, h, lean), 1.25, 0.02);
+        range(5, i => { const p = mod(u*0.6+i*0.23, 1); fade(1-p, () => drop(x-40-190*p, G-430-hop-(i%3)*34-50*p+130*p*p, 1.1)); });
+      } },
+    // The key goes in on the second try.
+    { len: 1.5, sfx: [[0.3, "clang", 0.45], [0.72, "stamp", 0.9], [1.08, "click", 1.4], [1.1, "shutter", 0.9]],
+      draw(u) {
+        const kx = 640, ky = 1160, turn = ease(u, 1, 1.12);
+        quake(u, 0.7);
+        c.save(); c.beginPath(); c.rect(-260, 640, 1600, 900); c.clip();
+        c.fillStyle = WOOD; c.fillRect(-260, 640, 1600, 900);
+        for (const lx of [-60, 330, 960, 1250]) ink(`M${lx} 640 L${lx} 1540`, 8, red);
+        c.restore();
+        ink("M-260 640 L1340 640 L1340 1540 L-260 1540 Z", 13, red);
+        ink("M500 860 L780 860 L780 1410 L500 1410 Z", 14, white, slate);
+        oval(640, 975, 72, 72, 13); oval(620, 955, 18, 18, 7, grey);
+        oval(kx, ky, 34, 34, 0, white, white); ink(`M${kx-13} ${ky+10} L${kx-26} ${ky+130} L${kx+26} ${ky+130} L${kx+13} ${ky+10} Z`, 6, white, white);
+        const miss = ease(u, 0.05, 0.3), back = ease(u, 0.38, 0.55), go = ease(u, 0.6, 0.72);
+        const tip = [lerp(lerp(lerp(200, 470, miss), 360, back), 800, go), lerp(lerp(1290, 1235, miss), ky, back)+9*sin(u*70)*(1-go)];
+        const s = 4.4, ringX = tip[0]-74*s;
+        c.save(); c.beginPath(); c.rect(-1000, 0, 1000+(go > 0 ? kx : 2000), 1900); c.clip();
+        place(ringX, tip[1], 1, 0, () => { c.scale(1, 1-0.45*sin(PI*turn/2)); key(0, 0, s); }); c.restore();
+        ink(`M-240 1500 Q${ringX-160} 1480 ${ringX-34} ${tip[1]+40}`, 26);
+        oval(ringX-22, tip[1]+16, 62, 54, 16);
+        const hit = pulse(u, 0.28, 0.14)+pulse(u, 1.04, 0.3);
+        if (hit > 0) { const [a, b] = u < 0.6 ? [480, 1235] : [kx, ky]; range(8, i => { const q = i*PI/4+0.3; ink(`M${a+70*cos(q)} ${b+70*sin(q)} l${60*hit*cos(q)} ${60*hit*sin(q)}`, 10); }); }
+      } },
+    // Kick.
+    { len: 1.4, sfx: [[0.42, "iron_thud", 1.3], [0.42, "stamp", 1], [0.44, "crash", 0.5], [0.5, "whoosh", 1], [0.55, "growl", 1.5]],
+      draw(u) {
+        const wind = ease(u, 0, 0.28), kick = ease(u, 0.34, 0.42), down = ease(u, 0.9, 1.1), open = ease(u, 0.42, 0.62), x = 170;
+        quake(u, 0.4+2.2*(u > 0.42 ? Math.exp(-(u-0.42)*5) : 0)); floor();
+        redDoor(u, { rattle: 0.6*(1-open), open });
+        const leg = mix(mix(mix(STAND, [-14, -75, -26, 0, 62, -190, 24, -128], wind), [-14, -75, -26, 0, 74, -196, 146, -246], kick), STAND, down);
+        hero(x, G, S, { legs: leg, angle: -0.16*kick*(1-down), look: 0.75, worry: -1.2, mouth: 0.9*kick*(1-down), blink: ease(u, 1, 1.1), hands: [[-96, -300], [92, -330]] }, { plate: [1, 1], hat: { y: -26*pulse(u, 0.42, 0.3) } });
+        const hit = pulse(u, 0.4, 0.2);
+        if (hit > 0) range(10, i => { const a = i*PI/5; ink(`M${345+60*cos(a)} ${1355+60*sin(a)} l${120*hit*cos(a)} ${120*hit*sin(a)}`, 12); });
+        range(40, i => { const p = max(0, u-0.46-(i%8)*0.03), a = i*2.4, d = 1-Math.exp(-p*3.2); if (p > 0) puff(560+(120+(i*67)%560)*cos(a)*d, 1180+(90+(i*41)%330)*sin(a)*d, 90+260*d, 0.5*min(1, p*8)); });
+      } },
+    // Oh.
+    { len: 3.2, cont: true, sfx: [[0.9, "growl_tiny", 0.9, 0.4], [2.1, "growl_tiny", 0.9, 0.4]],
+      draw(u) {
+        const clear = 1-ease(u, 0.1, 1.5), see = ease(u, 1.5, 1.6), x = 130, k = max(during(u, 0.9, 1.7, 0.15), during(u, 2.1, 2.9, 0.15));
+        cam(560, 1240, 1.18, ease(u, 0.6, 2.4)); floor();
+        redDoor(u, { open: 1, inside: room });
+        const g = ease(u, 1.9, 2.5), guard = [[70, -330], [118, -300]];
+        hero(x, G, S, { look: 0.75, up: 0, worry: -1.1*(1-see), wide: 0.15*see, blink: max(1-see, pulse(u, 2.6, 0.14)), hands: [lerp2([-96, -300], [-62, -165], g), lerp2([92, -330], [62, -165], g)] }, { plate: [1, 1], hat: {} });
+        growlText("grrr", 868, 1060, 42, u, k, white, -0.1);
+        if (clear > 0) range(40, i => { const a = i*2.4, d = 1.02+0.5*(1-clear); puff(560+(120+(i*67)%560)*cos(a)*d, 1180+(90+(i*41)%330)*sin(a)*d-120*(1-clear), 350, 0.5*clear); });
+      } },
+    // The monster, in writing.
+    { len: 2.0, sfx: [[0.15, "paper_flip", 0.7]],
+      draw(u) {
+        ink("M-260 1420 L1340 1420 L1340 1470 L-260 1470 Z", 13, white, slate);
+        c.save(); c.beginPath(); c.rect(-300, 500, 1800, 914); c.clip();
+        const rise = 1860+470*(1-ease(u, 0.1, 0.75)), look = lerp(0.6, 0.95, ease(u, 0.95, 1.3));
+        hero(120, rise, 1.75, { look, up: 0.05, blink: pulse(u, 1.45, 0.14), hands: [] }, { hat: {} }); c.restore();
+        const f = 10*sin(u*4), l = 520, t = 880, r = 1060;
+        ink(`M${l} ${t} L${r} ${t} L${r} 1330 Q${r-20} 1390 ${r-70-f} 1404 L${l} 1414 Z`, 9, red, red);
+        ink(`M${r} 1330 Q${r-60} 1336 ${r-70-f} 1404 Q${r-20} 1390 ${r} 1330 Z`, 6, dark, "#A31A17");
+        label("SEND", 785, 1040, { h: 96, color: dark }); label("ONE EMAIL", 785, 1200, { h: 62, color: dark });
+      } },
+    // The monster, in person.
+    { len: 3.1, sfx: [[0.1, "growl_tiny", 1.3], [1.05, "growl_tiny", 1.3], [2.0, "click", 1.5]],
+      draw(u) {
+        const on = u < 2 ? 1 : 0, k = on*max(during(u, 0.05, 1, 0.15), during(u, 1.05, 2.1, 0.15)), peek = ease(u, 0.3, 0.7), sx = 700, sy = 1130;
+        const mx = lerp(60, 165, peek), a = 0.1*peek, press = during(u, 1.6, 2.35, 0.3);
+        floor();
+        hero(mx, G, 1.35, { angle: a, look: 0.85, up: -0.1, blink: max(pulse(u, 1.35, 0.13), pulse(u, 2.75, 0.16)), hands: [[-62, -165], [62, -165]] }, { plate: [1, 1], hat: {} });
+        c.save(); c.translate(3*k*sin(u*90), 0);
+        ink(`M330 610 L1330 610 L1330 ${G} L330 ${G} Z`, 14, red, WOOD); ink(`M330 610 L292 640 L292 ${G} L330 ${G}`, 10, red, slate);
+        for (const px of [580, 830, 1080]) ink(`M${px} 620 L${px} ${G-8}`, 6, red);
+        ink(`M340 790 L1320 790 M340 1420 L1320 1420`, 9, red);
+        place(sx, sy, 1+0.05*k*sin(u*70), 0.03*k*sin(u*60), () => {
+          ink("M-86 -58 Q-86 -74 -70 -74 L70 -74 Q86 -74 86 -58 L86 58 Q86 74 70 74 L-70 74 Q-86 74 -86 58 Z", 11, white, slate);
+          oval(-22, 4, 46, 46, 9); oval(-22, 4, 17+5*k*sin(u*70), 17+5*k*sin(u*70), 7, white, white);
+          oval(56, -38, 10, 10, 0, on ? red : grey, on ? red : grey); ink("M56 6 L56 44", 11, grey);
+          ink("M-122 -92 L-44 -40 M122 92 L44 46 M122 -92 L66 -62 M-122 92 L-60 50", 24, grey);
+        });
+        c.restore();
+        if (k > 0) for (const i of [0, 1, 2]) { const p = mod(u*2+i/3, 1), r = 120+110*p; fade(k*(1-p), () => ink(`M${sx+r*0.8} ${sy-r*0.6} Q${sx+r*1.15} ${sy} ${sx+r*0.8} ${sy+r*0.6}`, 9)); }
+        growlText("grrr", 1080, 930, 84, u, k, white);
+        if (press > 0) { const tip = [lerp(300, sx-104, press), lerp(1330, sy+4, press)]; ink(`M${mx+46} ${G-330} Q${lerp(mx, tip[0], 0.5)} ${tip[1]+110} ${tip[0]} ${tip[1]}`, 13); oval(tip[0], tip[1], 19, 18, 10); }
+      } },
+    // Helmet off. Chair. Work.
+    { len: 3.3, sfx: [[1.55, "clang", 0.3, 0.3], [1.95, "creak", 0.35], ...range(5, i => [2.45+i*0.18, "marker", 0.4])],
+      draw(u) { office(u, { hat: ease(u, 0.3, 1.6), sit: ease(u, 1.75, 2.15), work: u > 2.4 ? 1 : 0, look: 0.6, up: -0.3*ease(u, 1.4, 1.8), blink: max(pulse(u, 0.05, 0.2), pulse(u, 2.9, 0.14)) }); } },
+    // There is another one.
+    { len: 3.2, cont: true, sfx: [[0.35, "growl", 1.9, 0.4], [0.35, "rattle", 1.3, 0.4], [0.3, "sub_drop", 1], [1.2, "dun", 0.7], [1.6, "growl", 1.9, 0.4], [1.7, "rattle", 1.3, 0.4], [2.2, "whoosh", 0.7, -0.3], [2.35, "pop", 0.7, -0.3]],
+      draw(u) {
+        const k = roar(u, 0.3, 1.6), pan = ease(u, 0.45, 1.25), shock = ease(u, 1.15, 1.25), grab = ease(u, 2.05, 2.4);
+        quake(u, 1.3*k); c.translate(-300*pan, 0);
+        door(1500, 880, 1370, u, { rattle: max(0.4, 1.2*k), locks: 3 }); smoke(1010, 1850, u, 1.3);
+        office(u+3.3, { hat: 1, sit: 1, work: u < 0.4 ? 1 : 0, look: lerp(0.6, 0.85, ease(u, 0.4, 0.55)), up: lerp(-0.3, 0.4, ease(u, 0.4, 0.9)), wide: 1.1*shock, worry: shock, grab });
+        growlText("GRRRR", 745, 800, 108, u, pan*k);
+      } }
+  ]
+});
+</script>
+</body>
+</html>

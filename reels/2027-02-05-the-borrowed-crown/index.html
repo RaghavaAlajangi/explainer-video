@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Borrowed Crown</title>
+</head>
+<body>
+<script type="module">
+import { story, man, hits, range, ease, lerp, pulse, during, place, ink, oval, c, slate, white, red, grey, sin, cos, abs, PI, sign, floor, max, min } from "/reels/narrate.js";
+
+// No words after the opening heading. Red is only the crown and what it lights.
+const G = 1592, T = 1262, X = 540, BLOOD = "#3A0B0C";
+const fade = (k, draw) => { if (k <= 0.01) return; c.save(); c.globalAlpha *= min(1, k); draw(); c.restore(); };
+/** Keyframes [[time, value | [values]], ...], eased between neighbours and held at both ends. */
+function kf(u, keys) {
+  const i = keys.findLastIndex(k => u >= k[0]);
+  if (i < 0) return keys[0][1];
+  if (i === keys.length-1) return keys[i][1];
+  const [a, p] = keys[i], [b, q] = keys[i+1], k = ease(u, a, b);
+  return Array.isArray(p) ? p.map((v, j) => lerp(v, q[j], k)) : lerp(p, q, k);
+}
+/** Puts world point (x, y) in the middle of the set at zoom z. */
+const view = ([x, y, z]) => { c.translate(540, 1080); c.scale(z, z); c.translate(-x, -y); };
+const shake = (u, k) => c.translate(16*k*sin(u*83), 13*k*sin(u*97+1));
+/** Lets close-ups sink into the page instead of ending on a hard edge. */
+function sink(y) {
+  const g = c.createLinearGradient(0, y, 0, y+120);
+  g.addColorStop(0, "rgba(15,15,17,0)"); g.addColorStop(1, slate);
+  c.fillStyle = g; c.fillRect(-1000, y, 3000, 1400);
+}
+/** Draws a scene through the camera, then the soft lower edge starting at `low`. */
+function shot(cam, draw, low) { c.save(); view(cam); draw(); c.restore(); sink(low); }
+
+// ---- The crown. (x, y) is the middle of its base; it is 214 high and 208 wide there.
+function glow(x, y, r, k) {
+  if (k <= 0.01) return;
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(255,45,38,${min(0.75, 0.42*k)})`); g.addColorStop(0.45, `rgba(255,35,30,${min(0.4, 0.15*k)})`); g.addColorStop(1, "rgba(255,30,25,0)");
+  c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = g; c.fillRect(x-r, y-r, 2*r, 2*r); c.restore();
+}
+function crown(x, y, s, { angle = 0, light = 1, inside } = {}) {
+  if (s <= 0.02) return;
+  place(x, y, s, angle, () => {
+    const w = 11/Math.sqrt(s);
+    ink("M-104 0 L-128 -146 L-58 -84 L0 -196 L58 -84 L128 -146 L104 0 Q0 18 -104 0 Z", w, red, BLOOD);
+    inside?.();
+    ink("M-109 -36 Q0 -18 109 -36", w*0.7, red);
+    for (const [px, py] of [[-130, -160], [0, -211], [130, -160]]) oval(px, py, 13, 13, w*0.6, red, red);
+    for (const px of [-58, 0, 58]) oval(px, -10, 7, 6, 0, red, red);
+    glow(0, -90, 330, light);
+  });
+}
+
+// ---- The man. His hip leads: the body leans around it and the feet stay where they are put.
+function frame(hx, hy, s, a) {
+  const C = cos(a), D = sin(a), x = hx-150*s*D, y = hy+150*s*C;
+  return { out: ([lx, ly]) => [x+s*(lx*C-ly*D), y+s*(lx*D+ly*C)], inn: ([wx, wy]) => [((wx-x)*C+(wy-y)*D)/s, (-(wx-x)*D+(wy-y)*C)/s], x, y };
+}
+/** Knee between hip and foot. bend 1 points it right, -1 left. */
+function knee([hx, hy], [fx, fy], l, bend) {
+  const dx = fx-hx, dy = fy-hy, d = Math.hypot(dx, dy), k = bend*Math.sqrt(max(0, l*l-d*d/4));
+  return [(hx+fx)/2+k*dy/d, (hy+fy)/2-k*dx/d];
+}
+/**
+ * hip, feet, legs and reach are world points; hands are in man() space. legs [knee, foot, knee, foot] skips the knee solver.
+ * worn { slip, angle, light } puts the crown on his head. point [hand, dx, dy] draws a finger.
+ */
+function guy({ hip, feet, legs, lean = 0, s = 1, bend = [-1, 1], hands = [[-62, -165], [62, -165]], reach, worn, smile = 0, point, shiver = 0, ...pose }) {
+  const f = frame(...hip, s, lean);
+  if (reach) hands = reach.map(f.inn);
+  legs ??= feet.flatMap((p, i) => { const k = knee(hip, p, 77*s, bend[i]); return [[k[0]+shiver, k[1]], p]; });
+  const path = [0, 2].map(i => `M0 -150 L${f.inn(legs[i]).join(" ")} L${f.inn(legs[i+1]).join(" ")}`).join(" ");
+  const color = pose.color ?? white;
+  // Raised arms bend round the outside of the head instead of vanishing behind it.
+  place(f.x, f.y, s, lean, () => { for (const [x, y] of hands) {
+    const d = sign(x) || 1, k = ease(-y, 330, 480);
+    ink(`M0 -266 Q${lerp(x*0.5+d*26, d*200, k)} ${lerp((y-266)/2+24, -330, k)} ${x} ${y}`, 10/Math.sqrt(s), color);
+    oval(x, y, 13, 12, 8, color);
+  } });
+  man(f.x, f.y, s, { angle: lean, legs: path, ...pose, hands: [] });
+  if (smile > 0) place(f.x, f.y, s, lean, () => place(0, -395, 98/270, pose.tilt ?? 0, () => {
+    c.translate((pose.look ?? 0)*62, -(pose.up ?? 0)*56);
+    oval(0, 160, 88, 44, 0, slate, slate);
+    ink(`M${-54-24*smile} ${156-20*smile} Q0 ${170+52*smile} ${54+24*smile} ${156-20*smile}`, 14);
+  }));
+  if (worn) crown(...f.out([0, -478+(worn.slip ?? 0)]), 0.8*s, { angle: lean+(worn.angle ?? 0), light: worn.light });
+  place(f.x, f.y, s, lean, () => {
+    if (worn) for (const [x, y] of hands) if (y < -440) oval(x, y, 14, 13, 4, color, color);
+    if (point) { const [i, dx, dy] = point, [x, y] = hands[i]; ink(`M${x} ${y} l${dx} ${dy}`, 11); }
+  });
+  return f;
+}
+const stand = (x, base, s = 1) => ({ hip: [x, base-150*s], feet: [[x-30*s, base], [x+30*s, base]] });
+/** Where his hands go when the crown's base is at (x, y). */
+const holding = ([x, y], s = 0.8, a = 0) => [[x-116*s*cos(a), y-40*s-116*s*sin(a)], [x+116*s*cos(a), y-40*s+116*s*sin(a)]];
+/** The man with the crown in his hands. */
+function carry(pose, at, s = 0.8, { angle = 0, light = 1 } = {}) {
+  const reach = holding(at, s, angle);
+  guy({ ...pose, reach });
+  crown(...at, s, { angle, light });
+  for (const [x, y] of reach) oval(x, y, 14, 13, 4, pose.color ?? white, pose.color ?? white);
+}
+
+// ---- The podium and the people.
+function podium(top) {
+  const w = 215, b = 250;
+  ink(`M${X-w} ${top} L${X+w} ${top} L${X+b} ${G} L${X-b} ${G} Z`, 11, white, slate);
+  ink(`M${X-w} ${top+34} L${X+w} ${top+34}`, 6, grey);
+  for (let y = top+300; y < G-60; y += 170) { const k = lerp(w, b, (y-top)/(G-top)); ink(`M${X-k} ${y} L${X+k} ${y}`, 6, grey); }
+  ink(`M${X-24} ${top+112} L${X+6} ${top+84} L${X+6} ${top+214} M${X-26} ${top+214} L${X+38} ${top+214}`, 15);
+}
+const ground = () => ink(`M-2400 ${G} L3400 ${G}`, 8, grey);
+/** One clapping person. clock drives the hands, so holding it still freezes them. */
+function fan(x, y, s, i, clock, { color, gone, step, hop }) {
+  const side = sign(x-X) || 1;
+  if (gone > 0) return man(x+side*gone, y, s, { color, walk: step+i, look: side*0.9 });
+  const k = 6+46*abs(sin(clock*8+i*1.7));
+  man(x, y-hop, s, { color, look: -side*0.6, up: 0.5, hands: [[-k, -262], [k, -262]] });
+}
+const BACK = range(17, i => [X+(i-8)*128+18*sin(i*5), i]);
+const SIDES = [-1, 1].flatMap(d => range(5, i => [X+d*(338+i*158), d*(i+1)]));
+/** row "back" stands behind the podium, "sides" beside it. go: seconds since they started to leave. orbit slides the rows against each other. */
+function crowd(row, clock, { go = 0, orbit = 0, push = 0, hop = 0, dim = 1, skip } = {}) {
+  const back = row === "back";
+  for (const [x, i] of back ? BACK : SIDES) {
+    if (!back && i === skip) continue;
+    const t = max(0, go-abs(i*0.37)%0.5), side = sign(x-X) || 1;
+    fade(dim*(1-ease(t, back ? 0.7 : 1.1, back ? 1.6 : 1.9)), () => fan(x+(back ? -orbit : orbit*0.7)+side*push, back ? G-34 : G+12, back ? 0.68 : 0.82, i, clock,
+      { color: back ? grey : white, gone: t*430, step: t*10, hop: hop*(60+20*abs(i%3)) }));
+  }
+}
+const rays = (x, y, r, u, len = 0.3, n = 12, color = red) => {
+  const q = u/len;
+  if (q > 0 && q < 1) range(n, i => { const a = i*2*PI/n+0.2; fade(1-q, () => ink(`M${x+r*(0.7+q)*cos(a)} ${y+r*(0.7+q)*sin(a)} l${r*0.4*cos(a)} ${r*0.4*sin(a)}`, 10, color)); });
+};
+/** A springy arm from a shoulder to a point. */
+function spring([ax, ay], [bx, by]) {
+  const d = Math.hypot(bx-ax, by-ay), nx = -(by-ay)/d, ny = (bx-ax)/d;
+  ink("M"+range(41, i => { const k = i/40, w = 17*sin(k*PI*11)*min(1, 6*k, 6*(1-k)); return `${lerp(ax, bx, k)+nx*w} ${lerp(ay, by, k)+ny*w}`; }).join(" L"), 9);
+  oval(bx, by, 14, 13, 8);
+}
+
+// ---- The shot that opens and closes the reel. tau is seconds from the top of the crown's flight; it lands at HIT.
+const HIT = 0.5, NEAR = [X, 720, 1.7];
+function overhead(tau, base) {
+  guy({ ...stand(X, base), hands: [[-150, -600], [150, -600]], wide: 1+0.3*tau, up: 0.95, worry: 0.7, mouth: 0.35 });
+  crown(X, base-666+188*(tau/HIT)**2, 0.8, { light: 1.4 });
+}
+
+const COVER = new URLSearchParams(window.location.search).get("cover") === "1";
+function poster() {
+  guy({ ...stand(X, G, 0.6), s: 0.6, hands: [[-150, -590], [150, -590]], wide: 1.1, up: 0.9, worry: 0.8, mouth: 0.6 });
+  crown(X, 1200, 2.7, { light: 1.5 });
+}
+
+// ---- The quiet half. He kneels at K; the crown is put down at C0.
+const C0 = 540, K = 735;
+/** Kneeling, facing left. */
+const kneeling = x => ({ hip: [x+24, G-76], legs: [[x-46, G-8], [x+54, G-6], [x-12, G-6], [x+88, G-6]], lean: -0.2 });
+/** Legs folded under him, seen from the front. */
+const folded = x => [[x-86, G-26], [x-20, G-6], [x+86, G-26], [x+20, G-6]];
+const warm = k => `rgb(255,${Math.round(lerp(255, 178, k))},${Math.round(lerp(255, 168, k))})`;
+/** On his heels with the crown crushed to his chest. fear 0..1 shakes him. */
+function hug(u, x, fear, [look, up] = [0.9*sin(u*9), 0.1]) {
+  const j = x+fear*4*sin(u*67), at = [j+8, G-40];
+  guy({ hip: [j, G-70], legs: folded(x), hands: [], look, up, wide: 0.3+0.7*fear, worry: 1 });
+  crown(...at, 0.85, { angle: 0.08, light: 1.1 });
+  ink(`M${j-6} ${G-196} Q${j-190} ${G-140} ${j-26} ${G-84} M${j+6} ${G-196} Q${j+200} ${G-140} ${j+36} ${G-108}`, 10);
+  oval(j-26, G-84, 14, 13, 4, white, white); oval(j+36, G-108, 14, 13, 4, white, white);
+}
+
+const END = 3.6;
+/** Plays a scene k times faster, on whole frames so the loop still closes exactly. */
+const brisk = (k, s) => { const len = Math.round(s.len/k*30)/30, r = s.len/len; return { ...s, len, sfx: s.sfx.map(([u, ...rest]) => [u/r, ...rest]), draw: u => s.draw(u*r) }; };
+story({
+  id: "the-borrowed-crown", title: "The Borrowed Crown", small: true, hardCut: true,
+  cover: { scene: 0, u: 0, text: "THE BORROWED/CROWN" },
+  scenes: [
+    // It lands on him, drives his head to the floor, and will not come off.
+    { len: 3, text: "THE BORROWED/CROWN", sfx: [[0, "metal_whoosh", 1.1], [HIT, "clang", 1.2], [HIT, "iron_thud", 1], [HIT, "sub_drop", 0.8], ...hits(4, 1.5, 0.36, "metal_scrape", 0.9), ...hits(4, 1.62, 0.36, "squeak", 0.7)],
+      draw(u) {
+        if (COVER) return poster();
+        const v = u-HIT, tug = max(0, u-1.5), q = tug/0.36, j = abs(sin(PI*q));
+        shot(kf(u, [[HIT, NEAR], [0.63, [630, 1030, 1.2]], [1.2, [630, 1030, 1.2]], [1.65, [540, 950, 1.3]]]), () => {
+          if (v > 0) shake(u, 2*Math.exp(-v*7));
+          podium(T);
+          if (v < 0) return overhead(u, T);
+          const [hx, hy, lean] = kf(u, [[HIT, [X, T-150, 0]], [0.62, [X, T-44, 1.18]], [1.1, [X, T-44, 1.18]], [1.45, [X, T-128, 0]]]);
+          const h = kf(u, [[HIT, [-150, -600, 150, -600]], [0.64, [-170, -330, 160, -240]], [1.05, [-150, -300, 150, -260]], [1.35, [-98, -520, 98, -520]]]);
+          const lift = 22*j, foot = T-max(0, lift-10)*1.6;
+          guy({ hip: [hx, hy-lift], feet: [[X-46, foot], [X+46, foot]], lean: lean+0.1*sin(PI*q)*min(1, tug*4), hands: [[h[0], h[1]-12*j], [h[2], h[3]-12*j]],
+            wide: 1.1-1.3*ease(u, 1.4, 1.6), worry: 1, blink: 0.5*j, mouth: lerp(0.9, 0.35, ease(u, 1.1, 1.5)), up: 0.5*ease(u, 1.2, 1.5), worn: { slip: 12*(1-j)*ease(v, 0, 0.1), light: 1.3 } });
+          rays(X, T-420, 115, v);
+        }, 1440);
+      } },
+    // The party is for him. He checks.
+    { len: 2.8, cont: true, sfx: [[0, "whoosh", 0.9], [0.05, "ovation_mid", 1], [0.1, "cheer", 0.7], [2.15, "pop", 1]],
+      draw(u) {
+        shot(kf(u, [[0, [540, 950, 1.3]], [0.22, [540, 1075, 0.8]], [1.2, [540, 1075, 0.84]], [1.7, [540, 1020, 1.08]], [2.15, [540, 1000, 1.1]], [2.3, [540, 940, 1.35]]]), () => {
+          crowd("back", u); ground(); podium(T);
+          const back = during(u, 1.25, 2.1, 0.14), me = ease(u, 2.12, 2.24), look = kf(u, [[0.25, 0], [0.4, -1], [0.72, -1], [0.88, 1], [1.95, 1], [2.1, 0]]);
+          const hand = kf(u, [[1.2, [62, -165]], [1.4, [128, -330]], [1.95, [128, -330]], [2.18, [58, -238]]]);
+          guy({ ...stand(X, T), hands: [[-62, -165], hand], look, wide: 0.35+0.9*me, worry: 0.8, tilt: 0.12*back, mouth: 0.3*me, lean: -0.06*back,
+            point: back > 0.5 ? [1, 44+7*sin(u*22), -8] : me > 0.5 ? [1, -40+5*sin(u*20), -4] : null, worn: {} });
+          crowd("sides", u);
+        }, 1600);
+        const blur = pulse(u, 0, 0.24);
+        if (blur > 0) range(14, i => ink(`M-260 ${600+i*70} L1340 ${600+i*70+18*sin(i)}`, 13*blur*(0.4+(i*0.37)%0.6), i%3 ? grey : white));
+      } },
+    // It gets brighter the more he hides it. Then he sees someone normal.
+    { len: 2.1, sfx: [[0, "hum", 1.3], [0, "ovation_short", 0.22], [0.42, "pat", 0.8], ...range(4, i => [1.05+i*0.28, "clock_tick", 0.9, i%2 ? 0.3 : -0.3])],
+      draw(u) {
+        const seen = ease(u, 0.95, 1.15), bright = 1+2.2*ease(u, 0.1, 0.7), self = during(u, 1.55, 1.9, 0.07), cover = ease(u, 0.35, 0.47);
+        shot(kf(u, [[0.85, [540, 760, 1.45]], [1.1, [700, 1040, 1.08]]]), () => {
+          crowd("back", u, { dim: 0.35 }); ground(); podium(T);
+          range(9, i => { const a = PI*(1.02+i*0.12), r = 150+16*sin(u*17+i); fade(ease(u, 0.3, 0.7)*0.9, () => ink(`M${X+r*cos(a)} ${T-540+r*sin(a)} l${(50+14*sin(u*13+i*2))*cos(a)} ${50*sin(a)}`, 9, red)); });
+          guy({ ...stand(X, T), hands: [[lerp(-62, -84, cover), lerp(-165, -555, cover)], [lerp(62, 84, cover), lerp(-165, -555, cover)]],
+            look: seen*lerp(0.85, 0.1, self), up: lerp(0.95, lerp(-0.75, 0.9, self), seen), wide: 0.8, worry: 1, worn: { light: bright } });
+          crowd("sides", u, { dim: 0.3, skip: 1 });
+          man(878, G+12, 0.82, { look: -0.3+0.3*sin(u*2.2), up: 0.2, tilt: 0.05*sin(u*2.6), hands: [[-56, -170], [56, -170]] });
+        }, 1600);
+      } },
+    // RELOOP 1: the podium grows.
+    { len: 2.3, cont: true, sfx: [[0.08, "winch", 1.1], [0.1, "riser", 0.5], [1.5, "creak", 1], [1.6, "heartbeat", 1], [1.95, "heartbeat", 1]],
+      draw(u) {
+        const top = T-1250*ease(u, 0.1, 1.2)**1.3, crouch = ease(u, 1.35, 1.6);
+        shot(kf(u, [[0, [700, 1040, 1.08]], [0.25, [540, 1000, 0.8]], [1.15, [540, 545, 0.41]], [1.4, [540, 545, 0.41]], [1.62, [540, -170, 1.05]], [2.6, [540, -170, 1.12]]]), () => {
+          if (u < 1.62) { crowd("back", u); ground(); }
+          podium(top);
+          const [hx, hy] = kf(u, [[0, [X, -150]], [1.35, [X, -140]], [1.6, [X+34, -74]]]);
+          const low = kneeling(X+10).legs.map(([x, y]) => [x, y-G+top]);
+          const f = guy({ legs: crouch > 0.5 ? low : undefined, hip: [hx+3*sin(u*62)*(0.4+0.6*crouch), top+hy], feet: [[X-30-20*crouch, top], [X+30+60*crouch, top]], lean: -0.78*crouch, shiver: 12*sin(u*71)*ease(u, 0.4, 0.8),
+            reach: crouch > 0.5 ? [[X-212, top+6], [X-150, top-4]] : null, hands: [[-128, -300+20*sin(u*21)], [128, -300-20*sin(u*21)]], look: -0.5*crouch, up: -0.95, wide: 1.1, worry: 1, mouth: 0.5, worn: { light: 1.2 } });
+          if (crouch > 0.8) range(4, i => { const q = (u*1.8+i*0.29)%1, d = i%2 ? 1 : -1, [x, y] = f.out([d*110, -420]); fade(1-q, () => oval(x+d*60*q, y-50*q+190*q*q, 7, 10, 0, white, white)); });
+          if (u < 1.62) crowd("sides", u);
+        }, 1600);
+      } },
+    // The clapping stops being human.
+    { len: 1, sfx: [[0, "clap_machine", 1.2]],
+      draw(u) {
+        const fast = 1.2*u+2.6*u*u;
+        shot([540, 1080, 1+0.1*u], () => {
+          for (const [row, y, s, n] of [[0, 1330, 0.95, 7], [1, 1500, 1.15, 6], [2, 1700, 1.4, 5]]) range(n, i => {
+            const x = 540+(i-(n-1)/2)*(230+row*46);
+            man(x, y, s, { color: row ? white : grey, wide: 0.9, up: 0.25, hands: range(5, m => { const g = 8+62*abs(sin(fast*9+m*0.63)); return [[-g, -275+m*14], [g, -275+m*14]]; }).flat() });
+            ink(`M${x-s*92} ${y-s*285} q${-s*20} ${s*24} 0 ${s*50} M${x+s*92} ${y-s*285} q${s*20} ${s*24} 0 ${s*50}`, 5, grey);
+            place(x, y-395*s, s*98/270, 0, () => { c.translate(0, -14); oval(0, 160, 88, 44, 0, slate, slate); ink("M-98 112 Q0 146 98 112 Q92 212 0 214 Q-92 212 -98 112 Z M-94 156 Q0 184 94 156 M-46 128 L-42 206 M0 132 L0 212 M46 128 L42 206", 9, white, slate); });
+          });
+        }, 1500);
+      } },
+    // Bowing, until it finally comes loose.
+    { len: 1.5, sfx: [[0, "ovation_mid", 0.8], ...hits(3, 0.08, 0.36, "squeak", 1.1), [1.08, "metal_scrape", 0.6], [1.15, "pop", 0.8]],
+      draw(u) {
+        shot([540, 1050, 0.98+0.06*u], () => {
+          crowd("back", u); ground(); podium(T);
+          const q = u/0.36, bow = u < 1.08 ? sin(PI*(q%1))**0.7 : 0, off = ease(u, 1.08, 1.24);
+          const pose = { ...stand(X, T), lean: 1.25*bow*(floor(q)%2 ? -1 : 1), wide: 1.1*off, worry: 1, up: off ? -0.9 : 0.1, blink: bow > 0.5 ? 1 : 0 };
+          if (off) carry(pose, [X, T-lerp(478, 112, off)]);
+          else guy({ ...pose, hands: [[-40, -190], [40, -190]], worn: {} });
+          crowd("sides", u);
+        }, 1600);
+      } },
+    // Nobody will take it.
+    { len: 2.9, cont: true, sfx: [[0.42, "tink", 1], [0.66, "boing", 1], [1.52, "tink", 0.9], [1.68, "boing", 0.9, 0.2], [2.26, "boing", 1, 0.2]],
+      draw(u) {
+        shot(kf(u, [[0, [540, 1050, 1.07]], [0.3, [470, 1080, 1.12]], [1, [470, 1080, 1.12]], [1.4, [610, 1080, 1.12]]]), () => {
+          crowd("back", u, { dim: 0.6 }); ground(); podium(T);
+          // hip x, hip height, lean, crown x, crown y, crown angle
+          const A = [430, 130, -0.5, 250, 1195, -0.2], B = [650, 130, 0.5, 830, 1195, 0.2];
+          const [hx, hu, lean, cx, cy, angle] = kf(u, [[0, [X, 150, 0, X, T-112, 0]], [0.4, A], [0.62, A], [0.8, [500, 150, 0.12, 555, T-476, 0.12]], [1.05, [520, 150, 0, 520, T-470, 0]],
+            [1.2, [540, 150, 0, 560, T-120, 0]], [1.46, B], [1.64, B], [1.8, [590, 150, -0.12, 535, T-476, -0.12]], [1.95, [620, 140, 0.3, 735, T-150, 0.1]], [2.1, B], [2.22, B], [2.4, [560, 150, -0.1, 515, T-476, -0.1]], [2.6, [540, 150, 0, 540, T-470, 0]]]);
+          const on = (u > 0.78 && u < 1.05) || (u > 1.78 && u < 1.86) || u > 2.38, left = u < 1.05, flying = (u > 0.62 && u < 0.78) || (u > 1.64 && u < 1.78) || (u > 2.22 && u < 2.38);
+          const pose = { hip: [hx, T-hu], feet: [[hx-30, T], [hx+30, T]], lean };
+          if (on || flying) {
+            guy({ ...pose, hands: [[-110, -300], [110, -300]], wide: 1.2, worry: 0.9, mouth: 0.4, look: left ? -0.5 : 0.5, worn: on ? {} : null });
+            if (flying) crown(cx, cy, 0.8, { angle });
+          } else carry({ ...pose, look: left ? -0.9 : 0.9, up: -0.5, worry: 1, smile: 0.3 }, [cx, cy], 0.8, { angle });
+          const side = u < 1.2 ? -1 : 1, px = X+side*338, no = u < 1.2 ? during(u, 0.5, 1.02, 0.08) : max(during(u, 1.56, 1.98, 0.08), during(u, 2.14, 2.75, 0.08));
+          crowd("sides", u, { skip: side });
+          const rest = [px-side*30, G-240];
+          man(px, G+12, 0.82, { look: -side*0.6, up: 0.6, tilt: 0.16*no*sin(u*24), hands: [[side*50, -230]] });
+          if (no > 0.05) spring([px, G-206], [lerp(rest[0], cx+side*70, no), lerp(rest[1], cy-50, no)]);
+          else { ink(`M${px} ${G-206} Q${px-side*40} ${G-196} ${rest[0]} ${rest[1]}`, 10); oval(...rest, 12, 11, 8); }
+        }, 1600);
+      } },
+    // RELOOP 2: throw it away, and it comes back enormous.
+    { len: 3.2, cont: true, sfx: [[0.3, "whoosh", 1], [0.85, "tink", 0.6], [1.25, "metal_whoosh_up", 0.9], [1.3, "riser", 1], [1.86, "crash", 0.9], [1.86, "clang", 1.2], [1.86, "iron_thud", 1.2], [1.86, "kaboom", 0.8], [2.05, "ringing", 1], [2.7, "squeak", 1], [2.95, "squeak", 0.8]],
+      draw(u) {
+        const v = u-1.86, fall = max(0, min(1, (u-1.45)/0.41)), flat = ease(v, 0, 0.05);
+        shot(kf(u, [[0, [610, 1080, 1.12]], [0.3, [540, 1000, 0.95]], [1.3, [540, 1000, 0.95]], [1.8, [540, 1110, 0.84]]]), () => {
+          if (v > 0) shake(u, 3*Math.exp(-v*4));
+          // They stop for a moment, then carry on clapping.
+          const jolt = { hop: pulse(v, 0, 0.4), push: 330*ease(v, 0, 0.2) }, clock = v > 0 ? 1.86+max(0, u-2.5) : u;
+          crowd("back", clock, jolt); ground();
+          if (v < 0) {
+            podium(T);
+            const wind = during(u, 0, 0.34, 0.14), up = ease(u, 0.28, 0.36), calm = during(u, 0.75, 1.3, 0.12), fear = ease(u, 1.4, 1.5), air = max(0, u-0.32);
+            const pose = { hip: [X, T-150+60*wind], feet: [[X-34, T], [X+34, T]], up: max(0.9*up*(1-calm), 0.95*fear), wide: 1.3*fear, worry: 0.9*fear, blink: calm*0.9, mouth: 0.8*fear, smile: calm };
+            if (air === 0) carry(pose, [X, T-lerp(478, 112, ease(u, 0, 0.14))]);
+            else {
+              const [hx, hy] = kf(u, [[0.34, [110, -560]], [0.6, [110, -560]], [0.75, [16, -270]], [1.3, [16, -270]], [1.48, [120, -560]]]), dust = 14*calm*sin(u*34);
+              guy({ ...pose, hands: [[-hx, hy-dust], [hx, hy+dust]] });
+              crown(X, T-lerp(112, 520, ease(air, 0, 0.1))-air*1100, 0.8*(1-air/0.55), { angle: air*9 });
+            }
+            const tw = pulse(u, 0.85, 0.3);
+            if (tw > 0) ink(`M${X} ${420-34*tw} L${X} ${420+34*tw} M${X-34*tw} 420 L${X+34*tw} 420`, 8, red);
+            glow(X, lerp(300, 700, fall), 900, 1.3*ease(u, 1.3, 1.8));
+          } else {
+            const w = lerp(260, 600, flat);
+            ink(`M${X-w} ${G-34} L${X+w} ${G-34} L${X+w+24} ${G} L${X-w-24} ${G} Z`, 11, white, slate);
+            for (const d of [-1, 1]) {
+              const tw = 12*sin(u*38)*during(u, 2.68, 3.2, 0.1), x = X+d*545, y = G-112-abs(tw);
+              ink(`M${X+d*430} ${G-46} Q${x+d*6} ${G-40} ${x} ${y}`, 11);
+              ink(range(4, i => { const a = -PI/2+(i-1.5)*0.5+tw*0.02*(i-1.5); return `M${x} ${y} l${46*cos(a)} ${46*sin(a)}`; }).join(" "), 9); oval(x, y, 17, 16, 9);
+            }
+          }
+          if (u > 1.45) crown(X, v < 0 ? lerp(-260, T-440, fall**2) : lerp(T-440, G-38, flat), 4.3, { light: 0.7, angle: v > 0 ? 0.02*sin(v*26)*Math.exp(-v*4) : 0 });
+          rays(X, G-60, 560, v, 0.35, 16, white);
+          crowd("sides", clock, jolt);
+        }, 1610);
+      } },
+    // It gets away, and that is worse.
+    { len: 2.1, sfx: [[-0.1, "ovation_short", 1.1], ...range(8, i => [0.05+i*0.13, "step", 0.8, i%2 ? 0.3 : -0.3]), [0.1, "metal_scrape", 0.5], [0.5, "metal_scrape", 0.5], [1.16, "clang", 0.6], [1.2, "heart_race", 0.9]],
+      draw(u) {
+        const go = min(1, u/1.12), size = lerp(1.7, 0.95, ease(u, 0, 0.6));
+        shot(kf(u, [[0, [540, 1130, 0.95]], [1.1, [560, 1150, 1.05]], [1.5, [560, 1210, 1.25]]]), () => {
+          crowd("back", u, { dim: 0.8 }); ground(); crowd("sides", u, { push: 60 });
+          if (u > 1.16) return hug(u, X+20, 1);
+          const x = lerp(-60, 400, go), p = u*24, a = 34*sin(p);
+          guy({ hip: [x-40, G-112+6*sin(p)], legs: [[x-20+a, G-8], [x-104+a, G-6], [x-20-a, G-8], [x-104-a, G-6]], lean: 1.12, reach: [[x+170+1.2*a, G-12-22*max(0, cos(p))], [x+170-1.2*a, G-12-22*max(0, -cos(p))]], look: 0.9, up: 0.5, wide: 1, worry: 1, mouth: 0.5, tilt: -0.7 });
+          place(lerp(330, 700, go), G-122*size, size, go*5.4, () => crown(0, 96, 1));
+        }, 1610);
+      } },
+    // Every sound stops. They leave. Nobody ever asked for it back.
+    brisk(1.17, { len: 3.5, cont: true, sfx: [[2.75, "heartbeat", 0.45]],
+      draw(u) {
+        const move = { go: max(0, u-0.95), orbit: 150*ease(u, 0.5, 3.4) };
+        shot(kf(u, [[0, [560, 1210, 1.25]], [0.7, [560, 1210, 1.25]], [2.6, [560, 1160, 0.95]]]), () => {
+          crowd("back", 2.1, { dim: 0.8, ...move }); ground(); crowd("sides", 2.1, { push: 60, ...move });
+          hug(2.1+u, X+20, 1-ease(u, 0.3, 1.6), kf(u, [[0, [0.3, 0.1]], [0.5, [-0.9, 0.1]], [1.1, [-0.9, 0.1]], [1.4, [0.9, 0.1]], [2.1, [0.9, 0.1]], [2.4, [0.1, -0.9]], [3.0, [0.1, -0.9]], [3.25, [-0.5, 0.3]]]));
+        }, 1610);
+      } }),
+    // Put it down. Walk off. One step.
+    brisk(1.17, { len: 3.3, cont: true, sfx: [[0.72, "tink", 0.6], [0.74, "thud_soft", 0.4], [1.45, "step_echo", 0.7]],
+      draw(u) {
+        shot(kf(u, [[0, [560, 1160, 0.95]], [1.6, [640, 1160, 0.92]], [3.3, [640, 1160, 0.98]]]), () => {
+          ground();
+          const at = kf(u, [[0, [568, G-40]], [0.72, [C0, G-8]]]), x = kf(u, [[0, X+20], [0.7, X+90], [1.0, X+110], [1.5, X+290]]), up = ease(u, 0.75, 1.1), back = ease(u, 2.15, 2.45), step = during(u, 1.05, 1.5, 0.1);
+          const pose = { hip: [x, G-lerp(70, 150, up)+10*step], lean: lerp(-0.45*ease(u, 0, 0.5), 0.06*step-0.05*back, up), look: lerp(lerp(-0.5, 0.8, up), -1, back), up: lerp(lerp(-0.7, 0.35, up), -0.25, back),
+            smile: 0.5*up*(1-ease(u, 1.6, 1.8)), worry: 0.7*back, wide: 0.2*back };
+          if (up < 0.02) return carry({ ...pose, legs: folded(x) }, at, lerp(0.85, 0.95, ease(u, 0, 0.7)), { angle: 0.08*(1-ease(u, 0, 0.6)) });
+          crown(...at, 0.95);
+          guy({ ...pose, feet: [[x-30-40*step, G-14*step], [x+30+46*step, G]], bend: up < 0.9 ? [-1, 1] : [1, 1], hands: [[-62-20*step, -170], [62+26*step, -175]] });
+        }, 1610);
+      } }),
+    // He goes back for it, and finds himself in it.
+    brisk(1.17, { len: 3.6, cont: true, sfx: [[0.7, "pat", 0.7], [1.55, "chime", 0.7], [2.35, "piano", 0.9]],
+      draw(u) {
+        shot(kf(u, [[0, [640, 1160, 0.98]], [0.9, [620, 1230, 1.25]], [1.5, [570, 1470, 2.3]]]), () => {
+          ground();
+          const near = ease(u, 0, 0.75), x = lerp(X+290, K, near), k = ease(u, 0.45, 0.85), touch = ease(u, 1.95, 2.25), tremble = 9*sin(u*47)*(1-ease(u, 2.3, 3.1))*k;
+          crown(C0, G-8, 0.95, { light: 1+0.6*touch, inside: () => fade(ease(u, 1.4, 1.75), () => {
+            c.save(); c.beginPath(); c.rect(-70, -150, 140, 108); c.clip();
+            man(0, 76, 0.42, { look: 0.25, up: 0.05, tilt: 0.04*sin(u*2), worry: 0.7*(1-touch), blink: pulse(u, 1.95, 0.16) }); c.restore();
+          }) });
+          const stride = 26*sin(u*9)*(1-near), low = kneeling(x), mix = (a, b) => a.map((v, i) => lerp(v, b[i], k));
+          const legs = [[x-34+stride, G-76], [x-30+2*stride, G], [x+20-stride, G-76], [x+30-2*stride, G]];
+          guy({ hip: mix([x, G-150], low.hip), legs: legs.map((p, i) => mix(p, low.legs[i])), lean: lerp(-0.05, low.lean, k),
+            reach: [[lerp(x-70, C0+lerp(150, 96, touch), k)+tremble, lerp(G-190, G-84, k)+tremble*0.6], [x+lerp(60, 40, k), G-lerp(185, 110, k)]], look: -0.9, up: -0.5*k, worry: 0.8*(1-touch), wide: 0.3*during(u, 1.4, 2.6, 0.2) });
+        }, 1500);
+      } }),
+    // He keeps it. His hands, his head.
+    brisk(1.17, { len: 4.4, cont: true, sfx: [[0.3, "tink", 0.6], [1.0, "heartbeat", 0.5], [1.75, "exhale", 0.9], [3.5, "tink", 0.8], [3.5, "click", 0.9]],
+      draw(u) {
+        shot(kf(u, [[0, [570, 1470, 2.3]], [0.9, [690, 1330, 1.6]], [2.2, [690, 1330, 1.6]], [3.1, [700, 1180, 1.2]]]), () => {
+          ground();
+          const rise = ease(u, 2.35, 3), breath = 5*during(u, 1.2, 2.3, 0.45), low = kneeling(K), hold = ease(u, 0.1, 0.9), on = ease(u, 3.05, 3.5), lit = during(u, 0.7, 3.4, 0.5);
+          const hip = [lerp(low.hip[0], K, rise), lerp(low.hip[1], G-150, rise)-breath], lean = lerp(low.lean, 0, max(hold*0.7, rise));
+          const f = frame(...hip, 1, lean), chest = f.out([0, -106-breath]), head = f.out([0, -478]), tall = [[K-32, G-76], [K-30, G], [K+32, G-76], [K+30, G]];
+          const at = on > 0 ? [lerp(chest[0], head[0], on), lerp(chest[1], head[1], on)-60*sin(PI*on)] : [lerp(C0, chest[0], hold), lerp(G-8, chest[1], hold)];
+          carry({ hip, legs: low.legs.map((p, i) => p.map((v, j) => lerp(v, tall[i][j], rise))), lean, color: warm(0.75*lit), look: lerp(-0.7, 0, hold), up: kf(u, [[0, -0.5], [0.9, -0.7], [1.2, 0.1], [2.4, -0.6], [3.1, 0.2]]),
+            blink: during(u, 1.25, 2.5, 0.2), worry: 0.4*(1-ease(u, 1.4, 2)), smile: 0.35*ease(u, 1.9, 2.4) }, at, lerp(0.95, 0.8, hold), { angle: lean*hold, light: 1+1.1*lit });
+          range(3, i => { const q = (u-1.8)/0.8-i*0.14; if (q > 0 && q < 1) fade(0.8*(1-q), () => oval(K-125-70*q, G-318-i*12-20*q, 8+13*q, 7+10*q, 5, grey)); });
+        }, 1600);
+      } }),
+    // One step, and it slips. This time he reaches for it.
+    { len: END, cont: true, sfx: [[0.75, "step_echo", 0.9], [1.35, "metal_scrape", 0.9], [1.7, "metal_scrape", 1], [2.35, "metal_whoosh_up", 1.1], [END-HIT, "pop", 0.7]],
+      draw(u) {
+        if (u >= END-HIT) return shot(NEAR, () => overhead(u-END, T), 1440);
+        shot(kf(u, [[0, [700, 1180, 1.2]], [0.9, [610, 1170, 1.2]], [1.5, [540, 1170, 1.25]], [2.3, [540, 1130, 1.35]], [END-HIT, [X, 720+G-T, 1.7]]]), () => {
+          ground();
+          const x = lerp(K, X, ease(u, 0.35, 0.95)), step = during(u, 0.35, 0.95, 0.2), slip = kf(u, [[1.3, 0], [1.5, 14], [1.68, 14], [2.1, 62], [2.75, 62], [END-HIT, 0]]), fear = ease(u, 1.8, 2.15);
+          const [hx, hy] = kf(u, [[0, [74, -512]], [0.3, [62, -165]], [2.15, [62, -165]], [2.4, [96, -500]], [2.75, [96, -500]], [END-HIT, [150, -600]]]);
+          guy({ hip: [x, G-150+8*step], feet: [[x-30-30*step, G], [x+30+16*step, G-12*step]], bend: [-1, step > 0.05 ? -1 : 1], hands: [[-hx-14*step, hy], [hx+14*step, hy]],
+            look: -0.3*step, up: lerp(0.1, 0.95, fear), wide: 0.85*fear, worry: 0.7*fear, mouth: 0.35*fear, smile: 0.8*ease(u, 0.1, 0.3)*(1-ease(u, 1.45, 1.6)),
+            worn: { slip, angle: 0.0025*slip+0.03*sin(u*50)*during(u, 2.3, 3, 0.1), light: lerp(1, 1.4, ease(u, 2.2, 2.4)) } });
+        }, lerp(1600, 1440, ease(u, 2.3, 3)));
+      } }
+  ]
+});
+</script>
+</body>
+</html>

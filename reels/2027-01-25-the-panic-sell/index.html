@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Panic Sell</title>
+</head>
+<body>
+<script type="module">
+import { story, man, hits, range, ease, lerp, pulse, during, place, ink, oval, c, slate, white, red, gold, grey, pink, sin, cos, abs, PI, sign, floor, max, min } from "/reels/narrate.js";
+
+// No words after the opening heading. Red is only the coin and what grows from it; gold is the good times: his win, the sun, the grown tree. Its size is its value: every panic makes it smaller.
+const G = 1592, X = 540, BLOOD = "#3A0B0C";
+const mod = (a, n) => ((a%n)+n)%n;
+const fade = (k, draw) => { if (k <= 0.01) return; c.save(); c.globalAlpha *= min(1, k); draw(); c.restore(); };
+/** Keyframes [[time, value | [values]], ...], eased between neighbours and held at both ends. */
+function kf(u, keys) {
+  const i = keys.findLastIndex(k => u >= k[0]);
+  if (i < 0) return keys[0][1];
+  if (i === keys.length-1) return keys[i][1];
+  const [a, p] = keys[i], [b, q] = keys[i+1], k = ease(u, a, b);
+  return Array.isArray(p) ? p.map((v, j) => lerp(v, q[j], k)) : lerp(p, q, k);
+}
+/** Puts world point (x, y) in the middle of the set at zoom z. */
+const view = ([x, y, z]) => { c.translate(540, 1080); c.scale(z, z); c.translate(-x, -y); };
+const shake = (u, k) => c.translate(16*k*sin(u*83), 13*k*sin(u*97+1));
+/** Lets the drawing sink into the page at `low`, and at `high` if given, instead of ending on a hard edge. */
+function soften(low, high) {
+  for (const [y, d] of [[low, 1], [high, -1]]) {
+    if (y === undefined) continue;
+    const g = c.createLinearGradient(0, y, 0, y+120*d);
+    g.addColorStop(0, "rgba(15,15,17,0)"); g.addColorStop(1, slate);
+    c.fillStyle = g; c.fillRect(-1000, d > 0 ? y : y-1600, 3000, 1600);
+  }
+}
+/** Draws a scene through the camera, then its soft edges. */
+function shot(cam, draw, low = 1610, high) { c.save(); view(cam); draw(); c.restore(); soften(low, high); }
+const blur = (u, at, length, dir = 0) => {
+  const k = pulse(u, at, length);
+  if (k > 0) range(16, i => ink(dir ? `M${-240+i*104} 620 L${-240+i*104+18*sin(i)} 1560` : `M-260 ${600+i*64} L1340 ${600+i*64+18*sin(i)}`, 13*k*(0.4+(i*0.37)%0.6), i%3 ? grey : white));
+};
+
+// ---- The coin. k is how much of its face we see: 1 is face on, 0.28 is a platform to stand on.
+function glow(x, y, r, k) {
+  if (k <= 0.01) return;
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(255,45,38,${min(0.7, 0.36*k)})`); g.addColorStop(0.5, `rgba(255,35,30,${min(0.4, 0.14*k)})`); g.addColorStop(1, "rgba(255,30,25,0)");
+  c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = g; c.fillRect(x-r, y-r, 2*r, 2*r); c.restore();
+}
+const leaf = (x, y, s, a, w, fill = BLOOD) => place(x, y, s, a, () => ink("M0 0 Q14 -40 60 -38 Q50 2 0 0 Z", w/s, red, fill));
+/** An exact ellipse: the hand-drawn wobble of oval() looks dented at this size. */
+const ring = (rx, ry) => `M${-rx} 0 A${rx} ${ry} 0 1 0 ${rx} 0 A${rx} ${ry} 0 1 0 ${-rx} 0 Z`;
+function disc(x, y, r, { k = 1, angle = 0, light = 1 } = {}) {
+  if (r < 2) return;
+  place(x, y, 1, angle, () => {
+    const q = max(0.03, abs(k)), w = max(4, min(13, r*0.07)), d = r*(0.04+0.2*Math.sqrt(max(0, 1-q*q))), ry = r*q;
+    ink(`M${-r} 0 L${-r} ${d} A${r} ${ry} 0 0 0 ${r} ${d} L${r} 0 Z`, w, red, BLOOD);
+    if (r > 60 && q < 0.8) range(13, i => { const a = PI*(i+1)/14; ink(`M${r*cos(a)} ${ry*sin(a)} l0 ${d}`, w*0.4, red); });
+    ink(ring(r, ry), w, red, BLOOD);
+    c.save(); c.scale(1, q);
+    if (r > 20) ink(ring(r*0.78, r*0.78), w*0.45, red);
+    // The sprout on its face is what it will turn into.
+    ink(`M0 ${r*0.48} Q${-r*0.05} ${r*0.2} 0 ${-r*0.04}`, w*0.7, red);
+    leaf(0, -r*0.02, r*0.0085, 0, w*0.7, null);
+    c.save(); c.scale(-1, 1); leaf(0, r*0.1, r*0.0068, 0, w*0.7, null); c.restore();
+    c.restore();
+  });
+  glow(x, y, r*2+20, light);
+}
+
+// ---- The man. His hip leads: the body leans around it and the feet stay where they are put.
+function frame(hx, hy, s, a) {
+  const C = cos(a), D = sin(a), x = hx-150*s*D, y = hy+150*s*C;
+  return { out: ([lx, ly]) => [x+s*(lx*C-ly*D), y+s*(lx*D+ly*C)], inn: ([wx, wy]) => [((wx-x)*C+(wy-y)*D)/s, (-(wx-x)*D+(wy-y)*C)/s], x, y };
+}
+/** Knee between hip and foot. bend 1 points it right, -1 left. */
+function knee([hx, hy], [fx, fy], l, bend) {
+  const dx = fx-hx, dy = fy-hy, d = Math.hypot(dx, dy) || 1, k = bend*Math.sqrt(max(0, l*l-d*d/4));
+  return [(hx+fx)/2+k*dy/d, (hy+fy)/2-k*dx/d];
+}
+/**
+ * hip, feet, legs and reach are world points; hands are in man() space. legs [knee, foot, knee, foot] skips the knee solver.
+ * front redraws the hands over whatever he holds. draw paints on his face, eyes at (+-92, 36) and mouth at (0, 160).
+ */
+function guy({ hip, feet, legs, lean = 0, s = 1, bend = [-1, 1], hands = [[-62, -165], [62, -165]], reach, smile = 0, draw, ...pose }) {
+  const f = frame(...hip, s, lean);
+  if (reach) hands = reach.map(f.inn);
+  legs ??= feet.flatMap((p, i) => [knee(hip, p, 77*s, bend[i]), p]);
+  const path = [0, 2].map(i => `M0 -150 L${f.inn(legs[i]).join(" ")} L${f.inn(legs[i+1]).join(" ")}`).join(" ");
+  // Raised arms bend round the outside of the head instead of vanishing behind it.
+  place(f.x, f.y, s, lean, () => { for (const [i, [x, y]] of hands.entries()) {
+    const d = sign(x) || (i ? 1 : -1), k = ease(-y, 330, 480);
+    ink(`M0 -266 Q${lerp(x*0.5+d*26, d*200, k)} ${lerp((y-266)/2+24, -330, k)} ${x} ${y}`, 10/Math.sqrt(s), white);
+    oval(x, y, 13, 12, 8, white);
+  } });
+  man(f.x, f.y, s, { angle: lean, legs: path, ...pose, hands: [] });
+  if (smile > 0 || draw) place(f.x, f.y, s, lean, () => place(0, -395, 98/270, pose.tilt ?? 0, () => {
+    c.translate((pose.look ?? 0)*62, -(pose.up ?? 0)*56);
+    if (smile > 0) { oval(0, 160, 88, 44, 0, slate, slate); ink(`M${-54-24*smile} ${156-20*smile} Q0 ${170+52*smile} ${54+24*smile} ${156-20*smile}`, 14); }
+    draw?.();
+  }));
+  return f;
+}
+const stand = (x, base, s = 1) => ({ hip: [x, base-150*s], feet: [[x-30*s, base], [x+30*s, base]] });
+/** Legs folded under him, seen from the front. */
+const folded = (x, y = G) => [[x-86, y-26], [x-20, y-6], [x+86, y-26], [x+20, y-6]];
+/** Kneeling, facing right. */
+const kneeling = x => ({ hip: [x-24, G-76], legs: [[x+46, G-8], [x-54, G-6], [x+12, G-6], [x-88, G-6]] });
+const TALL = x => [[x-32, G-76], [x-30, G], [x+32, G-76], [x+30, G]];
+const mix = (a, b, k) => a.map((v, i) => Array.isArray(v) ? mix(v, b[i], k) : lerp(v, b[i], k));
+/** One walking or running leg pair around x. */
+const stride = (x, p, a, lift = 26) => [0, PI].flatMap(o => { const q = sin(p+o), up = max(0, cos(p+o)); return [[x+a*0.6*q+14, G-78-lift*0.5*up], [x+a*q, G-lift*up]]; });
+const fist = ([x, y]) => oval(x, y, 14, 13, 4, white, white);
+const drop = (x, y, s = 1) => ink(`M${x} ${y-16*s} Q${x+13*s} ${y+4*s} ${x} ${y+8*s} Q${x-13*s} ${y+4*s} ${x} ${y-16*s} Z`, 4, white, white);
+const puff = (x, y, q, dir = 1) => { if (q > 0 && q < 1) range(3, i => fade(0.8*(1-q), () => oval(x+dir*(70*q+i*16), y-20*q-i*12, 8+13*q, 7+10*q, 5, grey))); };
+const rays = (x, y, r, u, { len = 0.3, n = 12, color = white } = {}) => {
+  const q = u/len;
+  if (q > 0 && q < 1) range(n, i => { const a = i*2*PI/n+0.2; fade(1-q, () => ink(`M${x+r*(0.7+q)*cos(a)} ${y+r*(0.7+q)*sin(a)} l${r*0.4*cos(a)} ${r*0.4*sin(a)}`, 10, color)); });
+};
+const sparkle = (x, y, r) => { if (r > 1) ink(`M${x} ${y-r} L${x} ${y+r} M${x-r} ${y} L${x+r} ${y}`, 7); };
+const ground = () => ink(`M-2400 ${G} L3400 ${G}`, 8, grey);
+
+// ---- Sets.
+/** The cliff he fell off; lip is the height of its top edge. */
+function cliff(lip) {
+  const edge = i => 112+34*sin(i*2.3)+20*sin(i*5.1), a = max(0, floor((420-lip)/62)), b = Math.ceil((1760-lip)/62);
+  if (b < 1) return;
+  ink(`M-600 ${lip-24} L-120 ${lip} L`+range(b-a+1, i => `${edge(a+i)} ${lip+(a+i)*62}`).join(" L"), 13);
+  range(b-a, j => { const i = a+j, y = lip+i*62+30; ink(`M${edge(i)-44} ${y} l${-60-50*abs(sin(i*3.7))} ${14*sin(i*1.9)}${i%3 ? "" : " l-50 34 l-70 -8"}`, 6, grey); });
+}
+/** Vertical streaks. pos is distance travelled downwards, v how fast. */
+function streaks(pos, v, n = 15) {
+  const l = min(230, abs(v)*0.07);
+  if (l > 12) range(n, i => { const y = 1720-mod(pos*(0.7+(i*0.23)%0.5)+i*271, 1300); fade(0.75, () => ink(`M${-250+(i*487)%1580} ${y} l0 ${-l}`, i%3 ? 5 : 8, i%3 ? grey : white)); });
+}
+const puffy = (x, y, s) => place(x, y, s, 0, () => ink("M-110 30 C-160 30 -158 -26 -104 -26 C-96 -84 -10 -92 6 -44 C40 -78 104 -50 92 -8 C142 -10 138 30 100 30 Z", 8/s, grey, slate));
+/** Open sky. pos(u) is how far up we are, so clouds pass at the right speed. */
+function sky(pos, u) {
+  const p = pos(u), v = (pos(u+0.02)-pos(u-0.02))/0.04;
+  range(7, i => puffy([-60, 1130, 60, 1010, -130, 1190, 930][i], 300+mod(p*0.55+i*331, 1700), 0.7+0.3*(i%3)));
+  streaks(-p, v);
+  return v;
+}
+const hammer = (x, y, a, s = 1) => place(x, y, s, a, () => { ink("M-40 0 L330 0", 18); ink("M300 -118 L440 -118 L440 118 L300 118 Z", 12, white, slate); ink("M326 -118 L326 118 M414 -118 L414 118", 6, grey); });
+const P = 760, RIM = G-130;
+function pot(soil = 0) {
+  if (soil > 0) {
+    ink(`M${P-66} ${RIM+6} Q${P} ${RIM-70*soil} ${P+66} ${RIM+6} Z`, 7, white, slate);
+    range(floor(15*soil), i => oval(P-46+(i*37)%92, RIM+1-22*soil*abs(sin(i*2.7+0.6))*(1-abs(((i*37)%92)-46)/60), 4, 3.5, 0, white, white));
+  }
+  ink(`M${P-66} ${RIM+34} L${P-48} ${G} L${P+48} ${G} L${P+66} ${RIM+34} Z`, 11, white, slate);
+  ink(`M${P-80} ${RIM} L${P+80} ${RIM} L${P+74} ${RIM+36} L${P-74} ${RIM+36} Z`, 11, white, slate);
+}
+/** sprout 0..1, then grown 0..1 turns it into the tree. */
+const CROWN = [P, 895], FRUIT = [P+128, 1180];
+const fruits = [[P-150, 1150, 0.78], [P-72, 1196, 0.9]];
+function tree(sprout, grown, t, picked = false) {
+  if (sprout <= 0) return;
+  const top = lerp(RIM-8-95*sprout, CROWN[1]+130, grown), sway = 7*sin(t*1.7)*grown, w = lerp(9, 18, grown);
+  const bark = 30*ease(grown, 0.2, 1);
+  if (bark < 2) ink(`M${P} ${RIM-6} Q${P-22*sprout} ${(RIM+top)/2} ${P+sway*0.4} ${top}`, w, red);
+  else ink(`M${P-bark} ${RIM-4} Q${P-bark*0.3} ${RIM-50} ${P-bark*0.45} ${top+70*grown} Q${P-bark*0.8} ${top+20} ${P-bark*3.6} ${top-40*grown} L${P+bark*3.6} ${top-40*grown} Q${P+bark*0.8} ${top+20} ${P+bark*0.45} ${top+70*grown} Q${P+bark*0.3} ${RIM-50} ${P+bark} ${RIM-4} Z`, 9, red, BLOOD);
+  if (grown < 0.35) for (const d of [-1, 1]) { c.save(); c.translate(P, top+4); c.scale(d, 1); leaf(0, 0, (1.15-0.2*d)*sprout, 0.15*sin(t*3), 8); c.restore(); }
+  if (sprout < 1 || grown < 0.35) glow(P, top, 190, sprout*1.1);
+  const r = 215*ease(grown, 0.15, 1);
+  if (r > 4) {
+    const x = CROWN[0]+sway, y = top-0.6*r;
+    range(30, i => { const a = i*PI/15+0.02*sin(t*2+i), q = r-8+(i%3)*9*r/215; leaf(x+q*cos(a), y+q*sin(a), (1.05+0.3*sin(i*2.7))*r/215, a+0.55+(i%2 ? 0.75 : -0.55), 7); });
+    disc(x, y, r, { light: 0.8 });
+    const f = ease(grown, 0.75, 1);
+    for (const [fx, fy, s] of fruits) hang(fx, fy, 30*s*f, t);
+    if (!picked) hang(...FRUIT, 32*f, t);
+  }
+}
+/** Gold light over the grown tree. */
+const shine = (k, t) => fade(k, () => range(13, i => { const a = PI*(0.96+i*0.09), q = 306+8*sin(t*2.4+i), l = (i%2 ? 38 : 62)*k; ink(`M${CROWN[0]+q*cos(a)} ${CROWN[1]+q*sin(a)} l${l*cos(a)} ${l*sin(a)}`, 9, gold); }));
+/** A coin on a stalk. */
+const hang = (x, y, r, t) => { if (r > 2) { ink(`M${x} ${y-r} Q${x-8} ${y-r-26} ${x+6*sin(t*1.7)} ${y-r-60}`, 6, red); disc(x, y, r, { angle: 0.06*sin(t*1.9+x), light: 0.9 }); } };
+
+// ---- The shot that opens and closes the reel: LEAD seconds of it play before the cut.
+const LEAD = 0.36, OPEN = { x: 560, y: 930, r: 262, k: 0.94 }, FLIP = 1.4;
+const tip = u => -0.3+0.05*sin(u*8);
+const rim = (a, u) => { const q = tip(u), x = OPEN.r*cos(a), y = OPEN.r*OPEN.k*sin(a); return [OPEN.x+x*cos(q)-y*sin(q), OPEN.y+x*sin(q)+y*cos(q)]; };
+function falling(u) { const q = u+LEAD; cliff(1290-(800*q+1700*q*q)); streaks(1500*u+500*u*u, 2000); }
+function opening(u) {
+  falling(u);
+  const a = rim(1.62, u), b = rim(1.36, u), swing = 0.16*sin(u*5+0.6);
+  disc(OPEN.x, OPEN.y, OPEN.r, { k: OPEN.k, angle: tip(u), light: 1.2 });
+  const hip = [(a[0]+b[0])/2-228*sin(swing), (a[1]+b[1])/2+228*cos(swing)];
+  guy({ hip, s: 0.52, lean: swing, legs: [-1, 1].flatMap(d => { const q = 26*sin(u*17+d); return [[hip[0]+d*22+q*0.5, hip[1]+36], [hip[0]+d*24-q, hip[1]+72+0.3*q*d]]; }), reach: [a, b], wide: 1.1, up: 0.6, worry: 1, mouth: 0.8 });
+  fist(a); fist(b);
+}
+const COVER = new URLSearchParams(window.location.search).get("cover") === "1";
+/** Giant coin, tiny man, nothing else. */
+function poster() {
+  disc(540, 960, 330, { k: 0.93, angle: -0.42, light: 1.4 });
+  const a = [566, 1276], b = [646, 1254], hip = [624, 1520];
+  guy({ hip, s: 0.6, lean: -0.1, legs: [[592, 1560], [562, 1596], [660, 1554], [682, 1606]], reach: [a, b], wide: 1.1, up: 0.7, worry: 1, mouth: 0.8 });
+  fist(a); fist(b);
+}
+
+// ---- Ride: the coin carries him over a track, then through the sky.
+const track = x => kf(x, [[-800, -120], [0, 0], [1050, 1350], [1350, 1250], [1900, 1900], [2600, 1000]]);
+const slope = x => Math.atan((track(x+4)-track(x-4))/8), JUMP = 2250;
+
+// ---- The quiet half. He sits at Q with what is left of it.
+const Q = 430, TINY = 25;
+/** On the floor with the tiny coin in his hands. pant 0..1 is how out of breath he is. */
+function held(u, pant, pose) {
+  const y = -7*pant*sin(u*13), at = [Q+4, G-118+y*0.5];
+  guy({ hip: [Q, G-70+y*0.4], legs: folded(Q), hands: [], bags: 0.9, worry: 0.9, ...pose });
+  disc(...at, TINY, { light: 1 });
+  ink(`M${Q} ${G-188+y} Q${Q-120} ${G-120} ${Q-22} ${G-92} M${Q} ${G-188+y} Q${Q+124} ${G-120} ${Q+30} ${G-92}`, 10);
+  fist([Q-22, G-92]); fist([Q+30, G-92]);
+}
+
+const END = 2.3;
+story({
+  id: "the-panic-sell", title: "The Panic Sell", small: true, hardCut: true,
+  cover: { scene: 0, u: 0, text: "THE PANIC/SELL" },
+  scenes: [
+    // Already in trouble. Then it flips and throws him.
+    { len: 2.4, text: "THE PANIC/SELL", sfx: [[0, "metal_whoosh", 1.1], [0, "whoosh", 1], [0.42, "whoosh", 0.9], [0.5, "heart_race", 1], [0.8, "whoosh", 1], [1.1, "whoosh", 0.9], [FLIP, "clang", 1.3], [FLIP+0.12, "whoosh", 0.9], [2.22, "thud_soft", 1]],
+      draw(u) {
+        if (COVER) return poster();
+        if (u < FLIP) { opening(u); return soften(1560, 610); }
+        falling(u);
+        const v = u-FLIP, turn = lerp(0.35, 2*PI+1.29, ease(v, 0, 0.6)), [cx, cy, r, a] = kf(v, [[0, [OPEN.x, OPEN.y, OPEN.r, tip(FLIP)]], [0.6, [540, 1290, 190, 0.3]]]);
+        const [hx, hy, s] = kf(v, [[0, [570, 1395, 0.52]], [0.2, [790, 1080, 0.55]], [0.45, [690, 850, 0.6]], [0.82, [540, 1180, 0.7]]]);
+        disc(cx, cy, r, { k: cos(turn), angle: a, light: 1.2 });
+        rays(620, 1180, 130, v, { color: white });
+        const land = ease(v, 0.76, 0.9);
+        guy({ hip: [hx, hy], s, lean: (2*PI)*ease(v, 0.05, 0.8)+0.2*land, legs: [-1, 1].flatMap(d => land > 0.5 ? [[hx+d*50, hy+46], [hx+d*46, hy+104+d*12]] : [frame(hx, hy, s, 2*PI*ease(v, 0.05, 0.8)).out([d*56, -92]), frame(hx, hy, s, 2*PI*ease(v, 0.05, 0.8)).out([d*96, -36+20*sin(u*30)*d])]),
+          hands: [[-140, -320-40*sin(u*26)], [140, -320+40*sin(u*26)]], wide: 1.2, worry: 1, mouth: 0.9 });
+        soften(1560, 610);
+      } },
+    // Rollercoaster.
+    { len: 1.6, cont: true, sfx: [[0, "coaster", 1.2], [0, "whoosh", 0.8], [0.2, "heart_race", 0.8], [1.0, "riser", 0.6]],
+      draw(u) {
+        const x = 150+900*u+258*u*u, a = slope(x), y = track(x), up = [sin(a), -cos(a)], along = [cos(a), sin(a)], at = (d, h) => [x+along[0]*d+up[0]*h, y+along[1]*d+up[1]*h];
+        shot([x+50, y-70, 0.95], () => {
+          shake(u, 0.35);
+          const from = floor((x-900)/30)*30, pts = range(62, i => min(JUMP, from+i*30));
+          pts.forEach((q, i) => { if (q >= JUMP) return; if (!mod(q, 240)) ink(`M${q} ${track(q)+36} l0 1500`, 6, grey); if (i%2) { const b = slope(q); ink(`M${q} ${track(q)} l${-34*sin(b)} ${34*cos(b)}`, 8); } });
+          ink("M"+pts.map(q => `${q} ${track(q)}`).join(" L"), 12);
+          ink("M"+pts.map(q => { const b = slope(q); return `${q-34*sin(b)} ${track(q)+34*cos(b)}`; }).join(" L"), 9);
+          disc(...at(0, 66), 135, { k: 0.28, angle: a });
+          const hip = at(-14, 146+8*sin(u*31)), back = at(-120, 330+30*sin(u*19)), front = at(132, 74);
+          guy({ hip, s: 0.85, lean: a*0.75+0.35, feet: [at(-62, 74), at(48, 74)], bend: [-1, -1], reach: [back, front], look: 0.6, wide: 1.1, worry: 1, mouth: 0.9 });
+          range(8, i => { const k = mod(u*4+i*0.31, 1), p = at(-60-260*k, 10+90*k*abs(sin(i*2.1))); fade(1-k, () => ink(`M${p[0]} ${p[1]} l${-34*along[0]} ${-34*along[1]}`, 7)); });
+        }, 1560, 600);
+        range(9, i => { const k = mod(u*3+i*0.37, 1), px = 1300-1700*k, py = 700+(i*173)%780; fade(sin(PI*k)*0.7, () => ink(`M${px} ${py} l150 ${-150*Math.tan(max(-0.9, min(0.9, -a)))}`, 5, grey)); });
+        blur(u, -0.12, 0.24, 1);
+      } },
+    // Champion. Then nothing under him.
+    { len: 2.5, cont: true, sfx: [[0, "rocket", 0.9], [0, "whoosh", 1], [0.95, "tada", 1.2], [0.95, "thud_soft", 0.6], [1.75, "scratch", 1.1], [2.14, "slide_down", 0.7]],
+      draw(u) {
+        const pos = q => kf(q, [[-0.2, -300], [1.0, 3200], [1.4, 3330], [1.75, 3330], [2.5, 1500]]);
+        shot(kf(u, [[0, [540, 1300, 1.7]], [0.22, [540, 1050, 0.72]], [0.8, [540, 1050, 0.76]], [1.1, [540, 1090, 0.98]], [1.6, [540, 1090, 1]], [1.8, [540, 1070, 1.12]]]), () => {
+          sky(pos, u);
+          const cy = kf(u, [[0, 1560], [0.3, 1300], [1, 1390], [1.1, 1412], [1.25, 1390], [1.74, 1390], [2.05, 2100]]), won = ease(u, 0.92, 1.02), fly = max(0, min(1, (u-0.08)/0.87)), down = ease(u, 1.5, 1.62), gone = ease(u, 1.78, 1.86);
+          const base = (u < 1.74 ? cy : 1390)-470*sin(PI*fly)+3400*max(0, u-2.14)**2;
+          if (u < 1) range(7, i => { const l = (240+90*sin(u*40+i*2))*(1-ease(u, 0.7, 1)); ink(`M${X+(i-3)*44} ${cy+70} l${(i-3)*-6} ${l*(1-abs(i-3)*0.16)}`, 12, red); });
+          if (u > 0.95 && u < 1.75) range(14, i => { const a = i*PI/7+u*0.5; fade(1-ease(u, 1.45, 1.7), () => ink(`M${X+330*cos(a)} ${1160+330*sin(a)} l${(70+20*sin(u*16+i))*cos(a)} ${(70+20*sin(u*16+i))*sin(a)}`, 9, gold)); });
+          disc(X, cy, 185, { k: 0.28 });
+          const spin = 2*PI*ease(u, 0.08, 0.95), kick = (1-won)*(fly > 0 ? 1 : 0), f = frame(X, base-150, 1, spin);
+          const legs = kick > 0.5 ? [f.out([-60, -90]), f.out([-100, -30]), f.out([60, -90]), f.out([100, -30])] : TALL(X).map(([x, y]) => [x+sign(x-X)*16, y-G+base]);
+          guy({ hip: [X, base-150], legs, lean: spin, hands: [[-150, -455+6*sin(u*20)], [150, -455-6*sin(u*20)]], smile: won, mouth: won ? 0 : 0.8, blink: won*(1-ease(u, 1.42, 1.5)), wide: 1-won+1.1*gone, worry: 1-won, up: lerp(0.35*won, -0.95, down)+0.9*ease(u, 2.0, 2.1) });
+          if (u > 1.9) { const q = min(1, (u-1.9)/0.3); fade(1-ease(u, 2.2, 2.5), () => drop(X+128, base-430+40*q, 1.3)); }
+        }, 1600);
+        blur(u, 0, 0.26, 1);
+      } },
+    // Both hands, eyes open, all the way down.
+    { len: 1, sfx: [[0, "heart_race", 1.3], [0, "metal_whoosh_up", 0.6], [0.3, "whoosh", 0.6]],
+      draw(u) {
+        shot([540+6*sin(u*70), 1190+5*sin(u*83), 1.12+0.18*u], () => {
+          sky(q => 1500-4200*q, u);
+          const y = 1390, a = 0.05*sin(u*23);
+          disc(X, y, 230, { k: 0.3, angle: a });
+          guy({ hip: [X, y-78], legs: folded(X, y-4), reach: [[X-222, y-4-222*a], [X+222, y-4+222*a]], wide: 1.2, worry: 1, lean: 0.03*sin(u*61), draw() { oval(0, 170, 92, 52, 0, slate, slate); ink("M-70 142 Q0 128 70 142 Q74 200 0 198 Q-74 200 -70 142 Z M-70 170 L70 170 M-36 138 L-36 198 M0 134 L0 198 M36 138 L36 198", 9, white, slate); } });
+          fist([X-222, y-4-222*a]); fist([X+222, y-4+222*a]);
+          range(6, i => { const k = mod(u*2.4+i*0.37, 1), d = i%2 ? 1 : -1; fade(1-k, () => drop(X+d*(110+30*k), 1130-240*k, 1.1)); });
+        }, 1600);
+      } },
+    // RELOOP 1: up again, so all is forgiven. Too far up.
+    { len: 1.8, cont: true, sfx: [[0, "boing", 0.9], [0.1, "trumpet_up", 1.1], [0.85, "zip", 1], [0.9, "rocket", 0.8], [1.0, "metal_whoosh_up", 0.7], [1.2, "zip", 0.7], [1.45, "zip", 0.45]],
+      draw(u) {
+        const go = ease(u, 0.8, 0.95), pos = q => q < 0.8 ? -2700+1500*q : -1500+(q-0.8)*1500+3800*(q-0.8)**2;
+        shot(kf(u, [[0, [540, 1190, 1.3]], [0.2, [540, 1090, 0.95]], [0.8, [540, 1090, 0.95]], [1.1, [540, 1060, 0.85]]]), () => {
+          sky(pos, u);
+          if (u < 0.86) {
+            const hop = 120*abs(sin((u-0.06)*PI/0.36))*ease(u, 0.04, 0.12), y = lerp(1390, 1350, ease(u, 0, 0.2)), low = 1-ease(u, 0, 0.1);
+            disc(X, y, 230-20*ease(u, 0, 0.3), { k: 0.3, light: 1.4 });
+            const base = y-hop, open = hop/120;
+            guy({ hip: [X, base-lerp(150, 78, low)], legs: mix(TALL(X).map(([x, v], i) => [x+sign(x-X)*(10+(i%2)*46*open), v-G+base]), folded(X, base), low), hands: [[-120-20*open, -470], [120+20*open, -470]], smile: 1, blink: open > 0.4 ? 1 : 0, up: 0.4 });
+            return;
+          }
+          const v = u-0.86, y = lerp(1330, 760, min(1, v/0.94)**1.4), z = lerp(1, 0.3, ease(v, 0.1, 0.94)), th = 5*v+17*v*v;
+          place(X+130*sin(th*0.5)*v, y, z, th, () => {
+            disc(0, -120, 200, { k: 0.42, light: 1.4 });
+            const hip = [0, 385], kick = 40*sin(u*24);
+            guy({ hip, legs: [[-46, 455], [-70+kick, 525], [46, 455], [70+kick, 520]], reach: [[-54, -30], [54, -30]], wide: 1.2, worry: 1, mouth: 1 });
+            fist([-54, -30]); fist([54, -30]);
+            range(3, i => fade(0.8*ease(v, 0.1, 0.3), () => { const r = 330+i*85; ink(`M${r*cos(3.6)} ${r*sin(3.6)} A${r} ${r} 0 0 1 ${r*cos(4.9)} ${r*sin(4.9)}`, 9, grey); }));
+          });
+        }, 1600);
+      } },
+    // Floor. One eye goes.
+    { len: 1.9, sfx: [[0.2, "iron_thud", 1.2], [0.2, "sub_drop", 0.8], [0.46, "clang", 1], [0.62, "metal_scrape", 0.6], [0.95, "whoosh", 0.4], ...range(6, i => [1.02+i*0.16, "clock_tick", 1, i%2 ? 0.3 : -0.3])],
+      draw(u) {
+        const hit = u-0.2, cl = u-0.46, squash = hit > 0 ? 26*Math.exp(-hit*9)*cos(hit*26) : 0;
+        shot(kf(u, [[0, [570, 1130, 0.95]], [0.85, [570, 1160, 1]], [1.12, [424, 1335, 2.7]], [2, [424, 1335, 3]]]), () => {
+          if (hit > 0) shake(u, 2*Math.exp(-hit*8));
+          ground();
+          const y = hit < 0 ? lerp(300, G, (u/0.2)**1.5) : G, mx = 420;
+          const legs = hit < 0 ? [[mx-60, y-190], [mx-90, y-260], [mx+60, y-190], [mx+90, y-260]] : [[mx-92, G-62], [mx-150, G-6], [mx+92, G-62], [mx+150, G-6]];
+          const tw = max(...[1.2, 1.4, 1.66].map(a => pulse(u, a, 0.15)));
+          guy({ hip: [mx, y-18+squash*0.6], legs, reach: hit < 0 ? [[mx-120, y-400], [mx+120, y-400]] : [[mx-78, G-10], [mx+78, G-10]], look: hit > 0 ? 0.85*ease(u, 0.5, 0.62)*(1-0.6*ease(u, 0.9, 1.1)) : 0, wide: 0.7, worry: hit < 0 ? 1 : 0.35, mouth: hit < 0 ? 1 : 0.35*(1-ease(u, 0.95, 1.05)), tilt: 0.05*ease(u, 0.6, 0.8),
+            draw: tw > 0.05 ? () => { oval(92, 28, 44, 72, 0, slate, slate); oval(92, 42, 25+4*tw, 56*(1-0.8*tw), 0, white, white); ink(`M40 ${-46+44*tw} Q92 ${-70+50*tw} 146 ${-44+36*tw}`, 18); ink("M48 104 q42 22 84 0", 12, pink); } : null });
+          const r = kf(u, [[0.46, 130], [0.62, 130], [0.85, 92]]), cy = cl < 0 ? lerp(200, G-r, max(0, u/0.46)**2) : G-r-60*abs(sin(cl*11))*Math.exp(-cl*7);
+          disc(770, cy, r, { angle: 0.12*sin(max(0, cl)*16)*Math.exp(-max(0, cl)*4)+(cl < 0 ? cl*7 : 0) });
+          rays(mx, G-30, 170, hit); rays(770, G-30, 130, cl);
+          if (hit > 0) range(6, i => { const q = hit/0.6; if (q < 1) fade(1-q, () => oval(mx+(i-2.5)*(70+130*q), G-14-30*q, 14+14*q, 11+10*q, 5, grey)); });
+        });
+      } },
+    // Checking. Checking. Checking.
+    { len: 1.4, sfx: [...range(11, i => [0.05+i*0.12, "clock_tick", 1, i%2 ? 0.3 : -0.3]), ...hits(4, 0.1, 0.32, "squeak", 0.35)],
+      draw(u) {
+        shot([600, 1290, 1.2+0.06*u], () => {
+          ground();
+          const n = u/0.32, q = n%1, i = floor(n), inn = q < 0.6 ? ease(q, 0, 0.18) : 1-ease(q, 0.6, 0.78), spot = [[-6, -20], [26, 24], [-28, 18], [12, -34], [0, 0]][min(4, i)];
+          const cx = 750, cy = G-100+3*sin(u*40), r = 92, lx = lerp(596, cx+spot[0], inn), ly = lerp(G-250, cy+spot[1], inn), k = kneeling(500);
+          disc(cx, cy, r, { light: 0.8 });
+          const hand = [lx-72, ly+92];
+          guy({ ...k, hip: [k.hip[0]+10*inn, k.hip[1]], lean: 0.2+0.32*inn, reach: [[470, G-120], hand], look: 0.95, up: -0.3, wide: 0.8*inn, worry: 0.9 });
+          c.save(); c.beginPath(); c.arc(lx, ly, 74, 0, 2*PI); c.clip(); c.fillStyle = slate; c.fillRect(lx-80, ly-80, 160, 160);
+          disc(lx+(cx-lx)*2.1, ly+(cy-ly)*2.1, r*2.1, { light: 0.5 }); c.restore();
+          ink(`M${lx-50} ${ly+58} L${hand[0]-14} ${hand[1]+18}`, 16); oval(lx, ly, 74, 74, 11, white, null); ink(`M${lx-46} ${ly-26} Q${lx-34} ${ly-46} ${lx-14} ${ly-52}`, 6);
+          fist(hand);
+        });
+      } },
+    // Up a little: dance. Down again: stop, wherever he happens to be.
+    { len: 2.1, cont: true, sfx: [[0.05, "chime", 1.1], [0.12, "harp", 0.6], ...range(8, i => [0.5+i*0.125, i%2 ? "plink" : "tom", 0.75, i%2 ? 0.3 : -0.2]), [1.5, "scratch", 1.1], [1.62, "clang", 1], [1.62, "iron_thud", 0.7]],
+      draw(u) {
+        const t = min(u, 1.5), rise = ease(u, 0, 0.3), fall = ease(u, 1.5, 1.62)**2, cx = lerp(750, 600, ease(u, 0.2, 0.6)), r = lerp(92, 112, rise)-36*fall;
+        const cy = lerp(lerp(G-100, G-230-14*sin(u*9), rise), G-r, fall);
+        shot(kf(u, [[0, [600, 1290, 1.28]], [0.14, [560, 1270, 1.45]], [0.4, [560, 1270, 1.45]], [0.62, [600, 1160, 0.98]], [1.5, [600, 1160, 1]], [1.75, [600, 1150, 1.1]]]), () => {
+          ground();
+          const go = ease(t, 0.3, 0.55), ph = PI+max(0, t-0.5)*6.6, beat = max(0, t-0.5)*PI/0.25, hop = 95*abs(sin(beat))*ease(t, 0.5, 0.6)+60*ease(t, 1.38, 1.5);
+          const mx = lerp(500, 600+265*cos(ph), go), base = G+26*sin(ph)*-1*go-hop, side = sin(beat*0.5+0.6), low = kneeling(500);
+          const him = () => guy({ hip: mix(low.hip, [mx, base-150], go), legs: mix(low.legs, [[mx-52, base-94], [mx-74-26*side, base-30+20*side], [mx+52, base-94], [mx+74-26*side, base-30-20*side]], go*min(1, hop/50+0.0001) || 0).map((p, i) => hop < 50 && go > 0.99 ? mix(TALL(mx)[i].map((v, j) => j ? v-G+base : v), p, hop/50) : go < 0.99 ? mix(low.legs[i], TALL(mx)[i], go) : p),
+            lean: 0.2*(1-go)+0.14*side*go, hands: [[-lerp(60, 135, go), lerp(-200, -400-80*side, go)], [lerp(60, 135, go), lerp(-200, -400+80*side, go)]], look: go < 0.5 ? 0.6 : lerp(sign(600-mx)*0.4, sign(600-mx)*0.6, fall), up: lerp(0.1, -0.9, ease(u, 1.72, 1.82)), smile: ease(u, 0.08, 0.2), wide: 0.4, worry: 0,
+            draw: () => { const k = ease(u, 0.06, 0.18)*(1-ease(u, 1.5, 1.56)); if (k > 0.05) for (const d of [-1, 1]) { oval(d*88, 24, 52, 76, 0, slate, slate); oval(d*88, 24, 74*k, 74*k, 13, white, slate); oval(d*88, 24, 30*k, 30*k, 9, red, BLOOD); } } });
+          const behind = sin(ph) > 0;
+          if (behind) him();
+          disc(cx, cy, r, { light: 1+0.6*rise*(1-fall), k: go > 0.5 && u < 1.5 ? 0.55+0.45*abs(cos(u*4)) : 1 });
+          if (!behind) him();
+          range(5, i => sparkle(cx+190*cos(i*1.26+0.4), cy+170*sin(i*1.26+0.4), 26*pulse(u, 0.04+i*0.06, 0.4)));
+          rays(cx, G-20, 130, u-1.62);
+        });
+      } },
+    // RELOOP 2: make it hold still.
+    { len: 2.4, sfx: [[0.05, "creak", 0.8], [0.15, "riser", 0.6], [0.72, "whoosh", 0.8], [0.84, "stamp", 1.2], [0.84, "iron_thud", 1.1], [0.88, "metal_scrape", 0.8], [1.02, "metal_scrape", 0.6, 0.3], [1.4, "bonk", 1.5], ...range(4, i => [1.55+i*0.26, "squeak", 0.9, i%2 ? 0.2 : -0.2])],
+      draw(u) {
+        const hit = u-0.84, bonk = u-1.4;
+        shot(kf(u, [[0, [600, 1090, 0.88]], [0.7, [600, 1070, 0.9]], [0.9, [620, 1120, 0.95]], [1.35, [560, 1150, 0.95]], [1.55, [500, 1200, 1.12]]]), () => {
+          if (hit > 0) shake(u, 2.2*Math.exp(-hit*9)+(bonk > 0 ? 1.6*Math.exp(-bonk*9) : 0));
+          ground();
+          const roll = ease(u, 0.7, 1.15), cx = lerp(800, 1130, roll)+190*max(0, u-1.15), r = 76;
+          disc(cx, G-r, r, { angle: (cx-800)/r+0.06*sin(u*24)*(1-ease(u, 0.6, 0.7)) });
+          if (hit > 0) { const q = ease(hit, 0, 0.08); ink(`M760 ${G} l-40 ${20*q} l-46 -8 M840 ${G} l44 ${22*q} l40 -10 M800 ${G} l10 ${30*q}`, 7, grey); }
+          if (bonk < 0) {
+            const a = kf(u, [[0, -0.5], [0.5, -2.35], [0.68, -2.45], [0.84, 0.02]]), sw = ease(u, 0.68, 0.84), jolt = hit > 0 ? ease(hit, 0, 0.12) : 0;
+            const hx = lerp(lerp(470, 430, ease(u, 0, 0.5)), 482, sw), hy = lerp(lerp(G-220, G-430, ease(u, 0, 0.5)), G-128, sw);
+            const lean = kf(u, [[0, 0], [0.55, -0.24], [0.68, -0.24], [0.84, 0.5], [1.05, 0.1]]);
+            const free = hit > 0 ? ease(hit, 0.02, 0.1) : 0;
+            guy({ hip: [400, G-138], feet: [[352, G], [462, G]], lean, reach: free > 0.5 ? [[330, G-420], [480, G-430]] : [[hx-14, hy], [hx+16*cos(a), hy+16*sin(a)]], look: 0.75, up: hit > 0 ? 0.9*free : -0.2, wide: free, worry: hit > 0 ? 0.6 : -1, mouth: free*0.5 });
+            if (hit < 0) hammer(hx, hy, a);
+            // It bounces out of his hands and comes back for him.
+            else { const q = hit/0.56, bx = lerp(482, 470, q), by = lerp(G-128, G-450, q)-1100*q*(1-q); hammer(bx, by, 0.02-(PI*1.5+0.02)*q); }
+            if (hit < 0) fist([hx-14, hy]);
+          } else {
+            const settle = ease(bonk, 0.1, 0.45);
+            const fell = lerp(PI/2, 0.03, settle);
+            hammer(lerp(470, 640, settle), G-6-440*sin(fell)-118*cos(fell), fell);
+            const n = max(0, u-1.5)/0.26, hop = 70*abs(sin(PI*n)), mx = 400-34*n, base = G-hop, foot = [mx+92, base-128];
+            guy({ hip: [mx, base-150], legs: [[mx-20, base-76], [mx-14, base], [mx+84, base-206], foot], lean: -0.1+0.06*sin(u*30), reach: [[foot[0]-26, foot[1]-14], [foot[0]+22, foot[1]-16]], blink: bonk > 0.12 ? 1 : 0, wide: 1.2, worry: 1, mouth: 1, up: 0.3 });
+            oval(foot[0]+12, foot[1]+6, 34+5*sin(u*20), 25+4*sin(u*20), 9, pink, slate);
+            rays(462, G-20, 110, bonk);
+            range(3, i => { const a = u*7+i*2.1; sparkle(mx+120*cos(a), base-520+26*sin(a), 17); });
+          }
+          rays(810, G-20, 140, hit);
+        });
+      } },
+    // Catch it. There is not much left.
+    { len: 2.4, sfx: [...range(9, i => [0.03+i*0.105, "step", 0.9, i%2 ? 0.3 : -0.3]), [0.1, "metal_scrape", 0.5], [0.55, "metal_scrape", 0.5], [0.98, "thud_soft", 0.9], [1.02, "power_down", 0.6], [1.3, "heartbeat", 1.1]],
+      draw(u) {
+        const run = u < 1.02, p = u*30;
+        shot(kf(u, [[0, [600, 1130, 0.92]], [0.95, [560, 1170, 1]], [1.4, [Q+20, 1300, 1.45]], [2.35, [Q+20, 1320, 1.65]]]), () => {
+          ground();
+          if (run) {
+            range(9, i => { const x = 1500-mod(u*1900+i*270, 2100); ink(`M${x} ${G+26} l90 0`, 6, grey); ink(`M${x} ${700+(i*211)%700} l140 0`, 5, grey); });
+            const dive = ease(u, 0.78, 1), x = kf(u, [[0, 120], [0.75, 400], [1.02, 420]]), r = lerp(70, 32, ease(u, 0, 0.9)), cx = kf(u, [[0, 640], [0.6, 850], [1, 640]]);
+            const legs = mix(stride(x, p, 92, 70), [[x-70, G-60], [x-150, G-30], [x-80, G-30], [x-170, G-8]], dive);
+            guy({ hip: [x, lerp(G-142+8*sin(p*2), G-52, dive)], legs, lean: lerp(0.35, 1.3, dive), reach: [[lerp(x+190, cx-20, dive), lerp(G-300+20*sin(p), G-20, dive)], [lerp(x+215, cx, dive), lerp(G-250-20*sin(p), G-70, dive)]], look: 0.8, up: 0.5*dive, tilt: -0.7*dive, wide: 1, worry: 1, mouth: 0.8, bags: 0.6 });
+            disc(cx, G-r, r, { angle: u*20 });
+            range(4, i => { const k = mod(u*3+i*0.27, 1); fade(1-k, () => drop(x-20-150*k, G-420-50*k+90*k*k, 1.1)); });
+            return;
+          }
+          const down = during(u, 1.6, 2.2, 0.15);
+          held(u, 1-ease(u, 1.9, 2.4), { look: 0.05, up: lerp(-0.45, -0.95, down), tilt: 0.16*down, wide: 0.2, mouth: 0.3*(1-ease(u, 2, 2.35))*(0.6+0.4*sin(u*13)) });
+          range(4, i => { const k = mod(u*1.3+i*0.27, 1), d = i%2 ? 1 : -1; fade((1-k)*(1-ease(u, 2, 2.35)), () => drop(Q+d*(104+14*k), G-360+110*k*k, 0.9)); });
+        });
+      } },
+    // Everything stops.
+    { len: 2.7, cont: true, sfx: [[0.95, "piano", 0.9], [1.95, "tink", 0.6]],
+      draw(u) {
+        const orbit = ease(u, 0.1, 2.5);
+        shot(kf(u, [[0, [Q+20, 1320, 1.65]], [0.5, [Q+20, 1320, 1.65]], [2.4, [585, 1230, 1.12]]]), () => {
+          ground();
+          hammer(-40-120*orbit, G-90, 0.03, 0.75);
+          c.save(); c.translate(230*(1-orbit), 0); pot(); c.restore();
+          const seen = ease(u, 1.75, 1.95);
+          held(2.7, 0, { look: kf(u, [[0.6, 0.05], [0.85, -0.85], [1.35, -0.85], [1.75, 0.9]]), up: kf(u, [[0.5, -0.45], [0.85, 0.25], [1.4, 0.25], [1.75, -0.3]]), blink: pulse(u, 0.3, 0.16), wide: 0.2+0.4*seen, worry: 0.9-0.4*seen, tilt: 0.06*seen });
+        });
+      } },
+    // He lets go of it.
+    { len: 2.1, cont: true, sfx: [[0.86, "tink", 0.7], [1.05, "soil", 1.2], [1.5, "soil", 1], [1.92, "pat", 0.6]],
+      draw(u) {
+        shot(kf(u, [[0, [585, 1230, 1.12]], [0.9, [650, 1290, 1.35]], [2.1, [650, 1290, 1.4]]]), () => {
+          ground(); hammer(-160, G-90, 0.03, 0.75);
+          const near = ease(u, 0, 0.45), x = lerp(Q, 600, near), k = kneeling(x), set = ease(u, 0.35, 0.72), let_go = ease(u, 0.76, 0.9), pour = during(u, 1.02, 1.85, 0.1), pat = pulse(u, 1.86, 0.2);
+          const coin = [lerp(lerp(Q+4, 600, near)+30*near, P, set), lerp(G-118, RIM-70, set)+86*let_go**2];
+          if (u < 1.2) disc(...coin, TINY, { light: 1 });
+          pot(ease(u, 1.08, 1.8));
+          const scoop = u < 0.95 ? [[coin[0]-26, coin[1]+(let_go ? -86*let_go**2 : 0)+8], [coin[0]+26, coin[1]+(let_go ? -86*let_go**2 : 0)+10]] : [[lerp(P-40, P-30, pour), RIM-lerp(60, 110, pour)+34*pat], [P+20, RIM-lerp(66, 118, pour)+44*pat]];
+          guy({ hip: mix([Q, G-70], k.hip, near), legs: mix(folded(Q), k.legs, near), lean: lerp(0, 0.3, ease(u, 0.1, 0.7)), reach: scoop, look: 0.85, up: -0.6, bags: 0.7, worry: 0.5, wide: 0.1 });
+          if (pour > 0.3) range(16, i => { const q = mod(u*2.6+i*0.171, 1); oval(P-26+(i*29)%52, RIM-90+88*q*q, 4, 4, 0, white, white); });
+          for (const p of scoop) fist(p);
+        });
+      } },
+    // Nothing happens. He nearly ruins it.
+    { len: 2.8, cont: true, sfx: [[0, "empty_hall", 0.18], [1.05, "heartbeat", 0.6], [1.65, "heartbeat", 0.7], [2.3, "exhale", 0.9]],
+      draw(u) {
+        shot(kf(u, [[0, [650, 1290, 1.4]], [0.9, [650, 1290, 1.4]], [1.6, [680, 1340, 1.7]], [2, [680, 1340, 1.7]], [2.7, [650, 1290, 1.4]]]), () => {
+          ground(); hammer(-160, G-90, 0.03, 0.75);
+          pot(1);
+          const sit = ease(u, 0, 0.4), k = kneeling(600), want = ease(u, 0.95, 1.5)*(1-ease(u, 2.0, 2.45)), tremble = want*7*sin(u*58), breath = during(u, 2.15, 2.75, 0.2);
+          const hand = [lerp(612, P-34, want)+tremble, lerp(G-96, RIM-44, want)+0.6*tremble], from = [lerp(P+20, 612, sit), lerp(RIM-66, G-96, sit)];
+          guy({ hip: mix(k.hip, [565, G-70-6*breath], sit), legs: mix(k.legs, folded(565), sit), lean: lerp(0.3, 0.04+0.2*want, sit), reach: [[lerp(P-40, 520, sit), lerp(RIM-60, G-92, sit)], sit < 1 ? from : hand],
+            look: 0.9-0.5*breath, up: -0.45+0.3*breath, bags: 0.6, worry: 0.4+0.6*want, wide: 0.6*want, blink: max(pulse(u, 0.45, 0.14), pulse(u, 0.75, 0.14), breath) });
+          fist(sit < 1 ? from : hand);
+          puff(650, G-292, (u-2.28)/0.6);
+        });
+      } },
+    // He leaves it alone. Days pass.
+    { len: 4.2, cont: true, sfx: [...range(5, i => [0.35+i*0.2, "step", 0.5-i*0.09, -0.15*i]), ...range(8, i => [1.2+i*0.24, "clock_tick", 0.6, i%2 ? 0.3 : -0.3]), [2.05, "pop", 0.6], [2.75, "warm_hum", 1], [2.8, "harp", 0.7], [3.55, "chime", 0.5]],
+      draw(u) {
+        shot(kf(u, [[0, [650, 1290, 1.4]], [1.1, [P-30, 1230, 1.12]], [1.9, [P-30, 1240, 1.15]], [2.3, [P-10, 1320, 1.5]], [2.7, [P-10, 1320, 1.5]], [3.7, [620, 1130, 0.98]]]), () => {
+          const days = (u-1.15)/0.56;
+          if (days > 0 && u < 3.2) range(2, o => { const n = days+0.5*o, q = n%1, i = floor(n)*2+o; if (n < 0.5*o || n > 3.6) return;
+            const x = P-520*cos(PI*q)*1, y = 1430-560*sin(PI*q);
+            fade(min(1, 5*sin(PI*q))*(1-ease(u, 2.9, 3.2)), () => {
+              if (o) { ink(`M${x+16} ${y-54} A56 56 0 1 0 ${x+16} ${y+54} A44 44 0 1 1 ${x+16} ${y-54} Z`, 7, white, white); }
+              else { oval(x, y, 46, 46, 9, gold, gold); range(10, m => { const a = m*PI/5+u; ink(`M${x+64*cos(a)} ${y+64*sin(a)} l${22*cos(a)} ${22*sin(a)}`, 8, gold); }); }
+            }); });
+          ground(); hammer(-160, G-90, 0.03, 0.75);
+          tree(ease(u, 2.05, 2.5), ease(u, 2.75, 3.75), u); shine(ease(u, 3.6, 3.95), u);
+          pot(1);
+          const up = ease(u, 0, 0.35), x = 565-1000*max(0, u-0.3)**1.25, w = during(u, 0.3, 3, 0.15);
+          if (x > -500) guy({ hip: [x, G-lerp(70, 146, up)], legs: mix(folded(565), mix(TALL(x), stride(x, -u*15.7, 62), w), up), lean: -0.07*w, hands: [[-62-26*w*sin(u*15.7), -170], [62-26*w*sin(u*15.7), -170]], look: lerp(0.4, -0.8, up), up: 0.05, bags: 0.5, worry: 0.3 });
+        });
+      } },
+    // He comes back, and does nothing.
+    { len: 2.7, cont: true, sfx: [...range(4, i => [0.1+i*0.2, "step", 0.25+i*0.08, -0.4+0.12*i]), [1.0, "piano_warm", 1], [1.9, "thud_soft", 0.25], [1.6, "empty_hall", 0.22], [2.35, "exhale", 0.6]],
+      draw(u) {
+        const t = 4.2+u;
+        shot(kf(u, [[0, [620, 1130, 0.98]], [2.7, [630, 1130, 1.02]]]), () => {
+          ground(); hammer(-160, G-90, 0.03, 0.75);
+          tree(1, 1, t); shine(1, t); pot(1);
+          const w = 1-ease(u, 0.8, 0.95), go = ease(u, 1.35, 1.6), x = lerp(kf(min(u, 0.95), [[-0.6, -560], [0.95, 330]]), 505, ease(u, 1.35, 1.8)), sit = ease(u, 1.75, 2.1), walk = max(w, during(u, 1.35, 1.8, 0.1)), stare = ease(u, 0.85, 1);
+          guy({ hip: [x, G-lerp(148, 66, sit)], legs: mix(mix(TALL(x), stride(x, u*15.7, 58), walk), folded(x), sit), lean: 0.05*walk-0.07*sit, hands: [[-62+22*walk*sin(u*15.7), lerp(-170, -190, sit)], [62+22*walk*sin(u*15.7), lerp(-170, -190, sit)]],
+            look: lerp(0.6, 0.55, stare), up: lerp(0, 0.85, stare)*(1-0.6*ease(u, 2.2, 2.5)), wide: 1.0*stare*(1-ease(u, 1.15, 1.35)), worry: 0.2*(1-ease(u, 1.1, 1.3)), mouth: 0.35*during(u, 0.92, 1.18, 0.06), smile: 0.95*ease(u, 1.18, 1.4), blink: ease(u, 2.3, 2.5) });
+          range(5, i => { const k = mod(u*0.45+i*0.23, 1); fade(0.6*sin(PI*k)*ease(u, 1.5, 2), () => ink(`M${-150+1500*k} ${800+i*140} q60 -22 120 0 t110 -6`, 5, grey)); });
+        });
+      } },
+    // One comes loose, and here we go again.
+    { len: END, cont: true, sfx: [[0.35, "ding", 0.4], [0.95, "pop", 0.8], [1.1, "metal_whoosh", 0.7], [1.55, "metal_whoosh", 1.1], [1.6, "whoosh", 0.7]],
+      draw(u) {
+        const cut = END-LEAD;
+        if (u >= cut) { opening(u-END); return soften(1560, 610); }
+        const t = 6.9+u, off = max(0, u-0.98), z = kf(u, [[0, 1.02], [0.95, 2.7]]), cam = kf(u, [[0, [630, 1130]], [0.95, FRUIT]]);
+        fade(1-ease(off, 0.02, 0.3), () => shot([cam[0], cam[1]+3600*off*off, z], () => {
+          ground(); tree(1, 1, t, off > 0); shine(1, t); pot(1);
+          guy({ hip: [505, G-66], legs: folded(505), lean: -0.07, hands: [[-62, -190], [62, -190]], look: 0.55, up: 0.34, smile: 0.95, blink: 1 });
+        }));
+        if (off > 0) {
+          const k = ease(off, 0.05, cut-0.98), s = 32*2.7;
+          fade(ease(off, 0.1, 0.4), () => streaks(1500*(u-END)+500*(u-END)**2, 2000));
+          disc(lerp(540, OPEN.x, k), lerp(1080, OPEN.y, k)+90*pulse(off, 0, 0.4), lerp(s, OPEN.r, k), { k: lerp(1, OPEN.k, k), angle: lerp(0, tip(-LEAD), k), light: lerp(0.9, 1.2, k) });
+        }
+        soften(1560, 610-900*(1-ease(off, 0, 0.3)));
+      } }
+  ]
+});
+</script>
+</body>
+</html>
