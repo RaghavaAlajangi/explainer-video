@@ -1,4 +1,4 @@
-# Instagram posting plan: 26 Dec 2026 to 14 Jan 2027
+# Instagram posting plan: 26 Dec 2026 to 22 Jan 2027
 
 One reel a day. Times are Berlin time (19:00 is 13:00 in New York).
 
@@ -28,6 +28,7 @@ One reel a day. Times are Berlin time (19:00 is 13:00 in New York).
 | [ ] | Tue 12 Jan | 19:00 | never-forget | A slower what-if, after the jokes. |
 | [ ] | Wed 13 Jan | 19:00 | how-overthinking-an-argument-works | Eight days after imaginary-arguments. |
 | [ ] | Thu 14 Jan | 19:00 | nobody-noticed | Strong ending. A week after how-confidence-works. |
+| [ ] | Fri 22 Jan | 19:00 | the-heavy-crown | Wordless, with its own sounds. A week after the-funny-friend. |
 
 ## 2. Sun 27 Dec, 19:00: how-sleep-works
 
@@ -280,6 +281,19 @@ it's called the spotlight effect: we overestimate how much other people notice u
 #spotlighteffect #psychology #socialanxiety #animation #relatable
 ```
 
+## 22. Fri 22 Jan, 19:00: the-heavy-crown
+
+- Video: `out/the-heavy-crown.mp4`
+- Cover: `out/the-heavy-crown-cover.png`
+
+```text
+he already had the best seat in the house.
+
+nice crown though.
+
+#comparison #comparisontrap #innerpeace #animation #surrealhumor
+```
+
 ## Results
 
 Fill in 7 days after each post. For the 5 Jan check, use what you have so far.
@@ -306,3 +320,4 @@ Fill in 7 days after each post. For the 5 Jan check, use what you have so far.
 | never-forget | | | | | |
 | how-overthinking-an-argument-works | | | | | |
 | nobody-noticed | | | | | |
+| the-heavy-crown | | | | | |
