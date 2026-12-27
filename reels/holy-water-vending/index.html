@@ -27,13 +27,13 @@ const urn = (x, y, s = 1, color = white) => place(x, y, s, 0, () => { ink("M-60 
 // Hero's mechanism: coin lands on a pan, the beam tips, the plug lifts, the coin slides off, the plug drops.
 function machine(u, drop, slide) {
   const tip = ease(u, drop, drop+0.35)-ease(u, slide+0.35, slide+0.6), a = -0.2*tip;
-  ink("M170 700 L910 700 L910 1420 L170 1420 Z", 14, white, dark); ink("M250 700 L330 700", 18, "#1B1B1C"); ink("M246 684 L246 716 M334 684 L334 716", 10, red);
+  ink("M170 700 L910 700 L910 1420 L170 1420 Z", 14, white, dark); ink("M250 700 L330 700", 18, "#000000"); ink("M246 684 L246 716 M334 684 L334 716", 10, red);
   // Tank and plug.
   const lift = 70*tip;
-  ink("M600 1010 L600 1330 L720 1330 M770 1330 L860 1330 L860 1010", 11); ink("M608 1050 L852 1050 L852 1322 L608 1322 Z", 0, white, "rgba(255,254,250,.13)"); ink("M608 1050 q20 -14 40 0 t40 0 t40 0 t40 0 t40 0 t40 0", 7);
+  ink("M600 1010 L600 1330 L720 1330 M770 1330 L860 1330 L860 1010", 11); ink("M608 1050 L852 1050 L852 1322 L608 1322 Z", 0, white, "rgba(255,255,255,.13)"); ink("M608 1050 q20 -14 40 0 t40 0 t40 0 t40 0 t40 0 t40 0", 7);
   ink("M720 1330 L720 1500 M770 1330 L770 1500", 10);
   const flow = tip > 0.3;
-  if (flow) { ink(`M745 1322 L745 1592`, 26, "rgba(255,254,250,.32)"); range(6, i => { const k = ((u*2.4+i/6) % 1); ink(`M${736+(i%3)*9} ${1330+250*k} l0 26`, 5); }); }
+  if (flow) { ink(`M745 1322 L745 1592`, 26, "rgba(255,255,255,.32)"); range(6, i => { const k = ((u*2.4+i/6) % 1); ink(`M${736+(i%3)*9} ${1330+250*k} l0 26`, 5); }); }
   // Beam on its pivot.
   ink("M500 860 L470 1420 M500 860 L530 1420", 9, grey);
   place(500, 860, 1, a, () => { ink("M-240 0 L250 0", 13); ink("M-306 0 L-176 0 L-190 26 L-292 26 Z", 9, white, slate); oval(0, 0, 16, 16, 8); });
@@ -73,9 +73,9 @@ story({
     { len: 3, text: "PEOPLE MIGHT/*TAKE TOO MUCH.", sfx: [...hits(12, 0.2, 0.18, "marker", 0.35), [2.4, "stamp", 0.5]],
       draw(u) {
         floorLine(); const f = ease(u, 0.2, 2.4);
-        c.save(); c.beginPath(); c.moveTo(420, 1080); c.lineTo(1000, 1080); c.lineTo(960, 1590); c.lineTo(460, 1590); c.clip(); c.fillStyle = "rgba(255,254,250,.16)"; c.fillRect(400, 1590-470*f, 620, 480); ink(`M400 ${1590-470*f} `+range(16, i => `q20 ${i%2 ? 14 : -14} 40 0`).join(" "), 8); c.restore();
+        c.save(); c.beginPath(); c.moveTo(420, 1080); c.lineTo(1000, 1080); c.lineTo(960, 1590); c.lineTo(460, 1590); c.clip(); c.fillStyle = "rgba(255,255,255,.16)"; c.fillRect(400, 1590-470*f, 620, 480); ink(`M400 ${1590-470*f} `+range(16, i => `q20 ${i%2 ? 14 : -14} 40 0`).join(" "), 8); c.restore();
         ink("M420 1080 L1000 1080 L960 1590 L460 1590 Z M436 1240 L984 1240 M450 1430 L970 1430", 13);
-        place(700, 850, 0.8, 1.9, () => urn(0, 160, 1)); ink(`M640 900 L640 ${1590-470*f}`, 22, "rgba(255,254,250,.45)");
+        place(700, 850, 0.8, 1.9, () => urn(0, 160, 1)); ink(`M640 900 L640 ${1590-470*f}`, 22, "rgba(255,255,255,.45)");
         greek(230, 1590, 1.1, { look: 0.7, wide: 0.5, hands: [[-62, -165], [170, -500+8*sin(u*8)]] });
       } },
     { len: 3.8, text: "SO HERO OF ALEXANDRIA/DESCRIBED/*A CLEVER MACHINE.", sfx: [...hits(8, 0.4, 0.3, "marker", 0.7), [2.9, "chime", 0.7]],

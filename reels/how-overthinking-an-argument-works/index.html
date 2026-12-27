@@ -48,7 +48,7 @@ function shower(t) {
 
   if (show > 0) {
     const g = c.createRadialGradient(620, 1300, 40, 620, 1300, 560);
-    g.addColorStop(0, `rgba(255,98,95,${0.3*show})`); g.addColorStop(1, "rgba(255,98,95,0)");
+    g.addColorStop(0, `rgba(255,200,30,${0.3*show})`); g.addColorStop(1, "rgba(255,200,30,0)");
     c.fillStyle = g; c.fillRect(0, 700, 1180, 1220);
   }
   const win = during(t, TROPHY, OFF+0.05, 0.15), idea = during(t, IDEA, PODIUM+0.5), sad = ease(t, OFF+0.3, OFF+0.7);

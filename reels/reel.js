@@ -1,11 +1,11 @@
 // Shared shell for the stickman reels: stage setup, captions, loop wipe, cover, cast.
 import { ExplainerStage } from "/core/runtime/stage.js";
 import { TAU, clamp, lerp } from "/core/runtime/motion.js";
-import { bind, paintGrain, ease, pulse, place, ink, oval, marker, feature, slate, white, red, grey } from "/reels/ink.js";
+import { bind, paintGrain, ease, pulse, place, ink, oval, marker, feature, slate, white, red, pink, grey } from "/reels/ink.js";
 export { TAU, clamp, lerp } from "/core/runtime/motion.js";
-export { ease, pulse, place, ink, oval, dot, cup, slate, white, red, grey } from "/reels/ink.js";
+export { ease, pulse, place, ink, oval, dot, cup, slate, white, red, pink, grey } from "/reels/ink.js";
 
-export const dark = "#1B1B1C";
+export const dark = "#000000";
 /** Canvas context, available once reel() has run. */
 export let c;
 let st, base;
@@ -26,7 +26,7 @@ export function label(text, x, y, { h = 60, color = white, limit = 900, age = 9 
   Object.assign(box, { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
 }
 
-/** A sentence over up to four lines: "/" breaks a line, a leading "*" makes it red. */
+/** A sentence over up to four lines: "/" breaks a line, a leading "*" makes it gold. */
 function sentence(text, age) {
   const lines = text.split("/"), longest = Math.max(...lines.map(l => l.replace("*", "").length));
   const h = Math.min(108, 1250/longest, 265/lines.length), gap = h*1.42;
@@ -78,6 +78,7 @@ export function reel({ id, title, duration, says, events, draw, coverAt, coverSa
       c.save(); draw(coverAt); c.restore();
       heading(coverSay, 9);
       c.restore();
+      paintGrain(st);
       return;
     }
     shot(t);
@@ -125,7 +126,7 @@ export function man(x, y, size, {
       for (const side of [-1, 1]) {
         feature("eye", side, fx+side*92, fy+36, { blink, size: 1.45+0.45*wide });
         feature("brow", side, fx+side*106, fy-50-34*wide, { worry, size: 1.4 });
-        if (bags > 0) ink(`M${fx+side*92-42*bags} ${fy+104} q${42*bags} 28 ${84*bags} 0`, 16, red);
+        if (bags > 0) ink(`M${fx+side*92-42*bags} ${fy+104} q${42*bags} 28 ${84*bags} 0`, 16, pink);
       }
       if (mouth > 0) oval(fx, fy+156, 46, 10+52*mouth, 20, color, dark);
       else feature("mouth", 0, fx, fy+160, { worry, size: 1.5 });

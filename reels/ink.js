@@ -1,13 +1,19 @@
 // Shared drawing kit for the Minimal Ink reels, adapted from styles/mindset-minimal-ink.
 import { TAU, clamp, smoothstep, createRng, noise2D } from "/core/runtime/motion.js";
 
-export const slate = "#313131", white = "#FFFEFA", red = "#FF625F", grey = "#C2C2BF", shade = "#424241";
+// High-contrast palette. `slate` is the page and `red` the accent: the names predate the gold.
+export const slate = "#0F0F11", white = "#FFFFFF", red = "#FFC81E", pink = "#FF5C7A", grey = "#A9A9AE", shade = "#242427";
 let c, grain;
 /** Call once with the stage canvas context before drawing. */
 export function bind(ctx) { c = ctx; grain = paperGrain(); }
 export function paintGrain(st) {
   c.save();
   c.fillStyle = grain;
+  c.fillRect(0, 0, st.W, st.H);
+  // Laid over the drawing, so page-coloured fills never show as patches.
+  const g = c.createRadialGradient(st.W/2, st.H*0.55, 0, st.W/2, st.H*0.55, st.H*0.62);
+  g.addColorStop(0, "rgba(255,255,255,0.05)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  c.fillStyle = g;
   c.fillRect(0, 0, st.W, st.H);
   c.restore();
 }
@@ -42,7 +48,11 @@ export function place(x, y, scale, angle, draw) {
 export function ink(path, width = 9, color = white, fill = null) {
   const p = typeof path === "string" ? new Path2D(path) : path;
   if (fill) { c.fillStyle = fill; c.fill(p); }
-  if (width > 0) { c.strokeStyle = color; c.lineWidth = width; c.stroke(p); }
+  if (width > 0) {
+    if (color === red) { c.shadowColor = "rgba(255,190,20,0.6)"; c.shadowBlur = 24; }
+    c.strokeStyle = color; c.lineWidth = width; c.stroke(p);
+    c.shadowBlur = 0;
+  }
 }
 
 // Pin both endpoints to the drawing, with a small sideways drift between them.

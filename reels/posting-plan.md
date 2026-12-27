@@ -27,8 +27,8 @@ Sunday, Tuesday, Thursday. Times are Berlin time (19:00 is 13:00 in New York).
 
 ## 1. Sun 27 Dec, 19:00: fridge-refresh
 
-- Video: `out/fridge-refresh.mp4`
-- Cover: `out/fridge-refresh-cover.png`
+- Video: `out/high-contrast/fridge-refresh.mp4`
+- Cover: `out/high-contrast/fridge-refresh-cover.png`
 
 ```text
 the fridge isn't an app. it doesn't refresh.
@@ -40,8 +40,8 @@ checked again while writing this.
 
 ## 2. Tue 29 Dec, 19:00: holy-water-vending
 
-- Video: `out/holy-water-vending.mp4`
-- Cover: `out/holy-water-vending-cover.png`
+- Video: `out/high-contrast/holy-water-vending.mp4`
+- Cover: `out/high-contrast/holy-water-vending-cover.png`
 
 ```text
 around 2000 years ago, hero of alexandria described a coin-operated machine that dispensed holy water.
@@ -55,8 +55,8 @@ no refunds.
 
 ## 3. Thu 31 Dec, 12:00: forgotten-subscription
 
-- Video: `out/forgotten-subscription.mp4`
-- Cover: `out/forgotten-subscription-cover.png`
+- Video: `out/high-contrast/forgotten-subscription.mp4`
+- Cover: `out/high-contrast/forgotten-subscription-cover.png`
 
 ```text
 you might be paying rent to companies you don't remember.
@@ -68,8 +68,8 @@ they remember you.
 
 ## 4. Sun 3 Jan, 19:00: afraid-of-being-late
 
-- Video: `out/afraid-of-being-late.mp4`
-- Cover: `out/afraid-of-being-late-cover.png`
+- Video: `out/high-contrast/afraid-of-being-late.mp4`
+- Cover: `out/high-contrast/afraid-of-being-late-cover.png`
 
 ```text
 we invented clocks to organise our lives. then organised our lives around clocks.
@@ -81,8 +81,8 @@ set an alarm to watch this again.
 
 ## 5. Tue 5 Jan, 19:00: sunk-cost-movie
 
-- Video: `out/sunk-cost-movie.mp4`
-- Cover: `out/sunk-cost-movie-cover.png`
+- Video: `out/high-contrast/sunk-cost-movie.mp4`
+- Cover: `out/high-contrast/sunk-cost-movie-cover.png`
 
 ```text
 he hated the movie. he stayed anyway.
@@ -96,8 +96,8 @@ potato 2 was worse.
 
 ## 6. Thu 7 Jan, 19:00: too-many-pizzas
 
-- Video: `out/too-many-pizzas.mp4`
-- Cover: `out/too-many-pizzas-cover.png`
+- Video: `out/high-contrast/too-many-pizzas.mp4`
+- Cover: `out/high-contrast/too-many-pizzas-cover.png`
 
 ```text
 you wanted more options.
@@ -109,8 +109,8 @@ now you can't choose a pizza.
 
 ## 7. Sun 10 Jan, 19:00: imaginary-arguments
 
-- Video: `out/imaginary-arguments.mp4`
-- Cover: `out/imaginary-arguments-cover.png`
+- Video: `out/high-contrast/imaginary-arguments.mp4`
+- Cover: `out/high-contrast/imaginary-arguments-cover.png`
 
 ```text
 your brain has won 47 arguments today.
@@ -122,8 +122,8 @@ court is back in session tonight at 2am.
 
 ## 8. Tue 12 Jan, 19:00: never-forget
 
-- Video: `out/never-forget.mp4`
-- Cover: `out/never-forget-cover.png`
+- Video: `out/high-contrast/never-forget.mp4`
+- Cover: `out/high-contrast/never-forget-cover.png`
 
 ```text
 what if you could never forget anything?
@@ -135,8 +135,8 @@ you'd find your keys. you'd also find 2014.
 
 ## 9. Thu 14 Jan, 19:00: dinner-forever
 
-- Video: `out/dinner-forever.mp4`
-- Cover: `out/dinner-forever-cover.png`
+- Video: `out/high-contrast/dinner-forever.mp4`
+- Cover: `out/high-contrast/dinner-forever-cover.png`
 
 ```text
 nobody warned you that freedom comes with 365 dinner decisions a year.
@@ -148,8 +148,8 @@ so what do you want to eat.
 
 ## 10. Sun 17 Jan, 19:00: nobody-noticed
 
-- Video: `out/nobody-noticed.mp4`
-- Cover: `out/nobody-noticed-cover.png`
+- Video: `out/high-contrast/nobody-noticed.mp4`
+- Cover: `out/high-contrast/nobody-noticed-cover.png`
 
 ```text
 you think everyone noticed.
@@ -161,8 +161,8 @@ it's called the spotlight effect: we overestimate how much other people notice u
 
 ## 11. Tue 19 Jan, 19:00: how-meetings-work
 
-- Video: `out/how-meetings-work.mp4`
-- Cover: `out/how-meetings-work-cover.png`
+- Video: `out/high-contrast/how-meetings-work.mp4`
+- Cover: `out/high-contrast/how-meetings-work-cover.png`
 
 ```text
 how meetings work.
@@ -174,8 +174,8 @@ kevin has been dead since the second agenda item.
 
 ## 12. Thu 21 Jan, 19:00: how-saving-money-works
 
-- Video: `out/how-saving-money-works.mp4`
-- Cover: `out/how-saving-money-works-cover.png`
+- Video: `out/high-contrast/how-saving-money-works.mp4`
+- Cover: `out/high-contrast/how-saving-money-works-cover.png`
 
 ```text
 how saving money works.
@@ -187,8 +187,8 @@ the pig is doing great.
 
 ## 13. Sun 24 Jan, 19:00: how-sleep-works
 
-- Video: `out/how-sleep-works.mp4`
-- Cover: `out/how-sleep-works-cover.png`
+- Video: `out/high-contrast/how-sleep-works.mp4`
+- Cover: `out/high-contrast/how-sleep-works-cover.png`
 
 ```text
 how sleep works, according to science.
@@ -200,8 +200,8 @@ he was not waving at me.
 
 ## 14. Tue 26 Jan, 19:00: how-productivity-works
 
-- Video: `out/how-productivity-works.mp4`
-- Cover: `out/how-productivity-works-cover.png`
+- Video: `out/high-contrast/how-productivity-works.mp4`
+- Cover: `out/high-contrast/how-productivity-works-cover.png`
 
 ```text
 how "productivity" works.
@@ -213,8 +213,8 @@ the notebook was essential.
 
 ## 15. Thu 28 Jan, 19:00: how-regret-works
 
-- Video: `out/how-regret-works.mp4`
-- Cover: `out/how-regret-works-cover.png`
+- Video: `out/high-contrast/how-regret-works.mp4`
+- Cover: `out/high-contrast/how-regret-works-cover.png`
 
 ```text
 how regret works.
@@ -226,8 +226,8 @@ he kept his options open.
 
 ## 16. Sun 31 Jan, 19:00: how-one-more-scroll-works
 
-- Video: `out/how-one-more-scroll-works.mp4`
-- Cover: `out/how-one-more-scroll-works-cover.png`
+- Video: `out/high-contrast/how-one-more-scroll-works.mp4`
+- Cover: `out/high-contrast/how-one-more-scroll-works-cover.png`
 
 ```text
 how "one more scroll" works.
@@ -239,8 +239,8 @@ you can stop after this one.
 
 ## 17. Tue 2 Feb, 19:00: how-growing-up-works
 
-- Video: `out/how-growing-up-works.mp4`
-- Cover: `out/how-growing-up-works-cover.png`
+- Video: `out/high-contrast/how-growing-up-works.mp4`
+- Cover: `out/high-contrast/how-growing-up-works-cover.png`
 
 ```text
 how growing up works.
@@ -252,8 +252,8 @@ anyway what do you want for dinner.
 
 ## 18. Thu 4 Feb, 19:00: how-advice-works
 
-- Video: `out/how-advice-works.mp4`
-- Cover: `out/how-advice-works-cover.png`
+- Video: `out/high-contrast/how-advice-works.mp4`
+- Cover: `out/high-contrast/how-advice-works-cover.png`
 
 ```text
 how advice works.
@@ -265,8 +265,8 @@ mine is different. it's a whole thing.
 
 ## 19. Sun 7 Feb, 19:00: how-confidence-works
 
-- Video: `out/how-confidence-works.mp4`
-- Cover: `out/how-confidence-works-cover.png`
+- Video: `out/high-contrast/how-confidence-works.mp4`
+- Cover: `out/high-contrast/how-confidence-works-cover.png`
 
 ```text
 how confidence works.
@@ -278,8 +278,8 @@ they're all busy.
 
 ## 20. Tue 9 Feb, 19:00: how-overthinking-an-argument-works
 
-- Video: `out/how-overthinking-an-argument-works.mp4`
-- Cover: `out/how-overthinking-an-argument-works-cover.png`
+- Video: `out/high-contrast/how-overthinking-an-argument-works.mp4`
+- Cover: `out/high-contrast/how-overthinking-an-argument-works-cover.png`
 
 ```text
 how overthinking an argument works.

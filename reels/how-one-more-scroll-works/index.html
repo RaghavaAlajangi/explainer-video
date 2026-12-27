@@ -62,7 +62,7 @@ reel({
 
     // Phone light, the only light.
     const glow = c.createRadialGradient(400, 1400, 20, 400, 1400, 430);
-    glow.addColorStop(0, `rgba(255,254,250,${0.26*(1-dawn*0.8)})`); glow.addColorStop(1, "rgba(255,254,250,0)");
+    glow.addColorStop(0, `rgba(255,255,255,${0.26*(1-dawn*0.8)})`); glow.addColorStop(1, "rgba(255,255,255,0)");
     c.fillStyle = glow; c.fillRect(-40, 960, 880, 880);
 
     const swipe = SCROLLS.reduce((n, at) => n + pulse(t, at-0.08, 0.28), 0), thrill = SCROLLS.reduce((n, at) => n + during(t, at+0.05, at+0.5), 0);

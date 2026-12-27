@@ -20,8 +20,8 @@ function spotlight(x, y, k, lean = 0) {
   const lx = x+lean, ly = y-318;
   c.save();
   c.globalAlpha *= k;
-  ink(`M${lx-16} ${ly} L${lx+16} ${ly} L${x+82} ${y} L${x-82} ${y} Z`, 0, white, "rgba(255,98,95,0.2)");
-  oval(x, y, 84, 15, 5, red, "rgba(255,98,95,0.28)");
+  ink(`M${lx-16} ${ly} L${lx+16} ${ly} L${x+82} ${y} L${x-82} ${y} Z`, 0, white, "rgba(255,200,30,0.2)");
+  oval(x, y, 84, 15, 5, red, "rgba(255,200,30,0.28)");
   ink(`M${lx-13} ${ly-26} L${lx+13} ${ly-26} L${lx+22} ${ly+4} L${lx-22} ${ly+4} Z`, 6, red, slate);
   c.restore();
 }

@@ -15,7 +15,7 @@ function ticket(x, y, s, a = 0, text = "ADMIT ONE") {
 // The film: one potato, two hours.
 function film(u) {
   c.fillStyle = "#101010"; c.fillRect(170, 660, 740, 400);
-  const g = c.createRadialGradient(540, 860, 40, 540, 860, 420); g.addColorStop(0, "rgba(255,254,250,.16)"); g.addColorStop(1, "rgba(255,254,250,.03)");
+  const g = c.createRadialGradient(540, 860, 40, 540, 860, 420); g.addColorStop(0, "rgba(255,255,255,.16)"); g.addColorStop(1, "rgba(255,255,255,.03)");
   c.fillStyle = g; c.fillRect(170, 660, 740, 400);
   ink("M170 660 Q540 676 910 660 L910 1060 Q540 1044 170 1060 Z", 12);
   ink("M240 985 L840 985", 6, grey);
@@ -26,7 +26,7 @@ function film(u) {
 }
 function cinema(u, o = {}, sink = 0, extra) {
   film(u);
-  const flick = 0.07+0.03*sin(u*17); c.fillStyle = `rgba(255,254,250,${flick})`; c.beginPath(); c.moveTo(200, 1070); c.lineTo(880, 1070); c.lineTo(1080, 1800); c.lineTo(0, 1800); c.fill();
+  const flick = 0.07+0.03*sin(u*17); c.fillStyle = `rgba(255,255,255,${flick})`; c.beginPath(); c.moveTo(200, 1070); c.lineTo(880, 1070); c.lineTo(1080, 1800); c.lineTo(0, 1800); c.fill();
   for (const x of [150, 930]) ink(`M${x-130} 1800 L${x-130} 1450 Q${x-130} 1400 ${x-80} 1400 L${x+80} 1400 Q${x+130} 1400 ${x+130} 1450 L${x+130} 1800`, 9, grey, slate);
   ink("M350 1800 L350 1350 Q350 1290 410 1290 L670 1290 Q730 1290 730 1350 L730 1800", 12, red, slate);
   c.save(); c.beginPath(); c.rect(0, 0, 1080, 1800); c.clip();
@@ -60,7 +60,7 @@ story({
       draw(u) {
         cinema(u, { look: 0.9*ease(u, 0.6, 0.8), wide: 0.6*ease(u, 0.6, 0.8), worry: 0.2 });
         const k = bounce(u, 0.35);
-        if (k > 0.02) place(925, 1290, k, 0, () => { ink("M-90 -150 L90 -150 L90 250 L-90 250 Z", 12, white, dark); ink("M-80 -218 L80 -218 L80 -164 L-80 -164 Z", 8, red, red); label("EXIT", 0, -191, { h: 32, limit: 130 }); ink("M-80 250 L20 210 L20 -110 L-80 -146", 9, white, slate); });
+        if (k > 0.02) place(925, 1290, k, 0, () => { ink("M-90 -150 L90 -150 L90 250 L-90 250 Z", 12, white, dark); ink("M-80 -218 L80 -218 L80 -164 L-80 -164 Z", 8, red, red); label("EXIT", 0, -191, { h: 32, limit: 130, color: dark }); ink("M-80 250 L20 210 L20 -110 L-80 -146", 9, white, slate); });
       } },
     { len: 3.2, text: "BUT HE/*PAID FOR IT.", cont: true, sfx: [[0.5, "pop", 0.7], [0.9, "riser", 0.8], [1.75, "sub_drop", 1], [1.78, "stamp", 0.8]],
       draw(u) {
@@ -80,7 +80,7 @@ story({
     { len: 2.8, text: "FINALLY/*HE LEAVES.", sfx: hits(9, 0.2, 0.28, "click", 0.5),
       draw(u) {
         floorLine();
-        ink("M650 1592 L650 900 L960 900 L960 1592", 13, white, dark); ink("M700 780 L910 780 L910 860 L700 860 Z", 9, red, red); label("EXIT", 805, 820, { h: 48, limit: 180 });
+        ink("M650 1592 L650 900 L960 900 L960 1592", 13, white, dark); ink("M700 780 L910 780 L910 860 L700 860 Z", 9, red, red); label("EXIT", 805, 820, { h: 48, limit: 180, color: dark });
         man(lerp(860, 260, u/2.8), 1600, 1.15, { walk: u*9, look: -0.6, up: -0.7, worry: 0.95, bags: 1, tilt: -0.18, angle: -0.06, blink: 0.35, hands: [[-30, -130], [40, -130]] });
       } },
     { len: 3.2, text: "2 HOURS HE/*CAN'T GET BACK.", sfx: [[0.5, "paper_flip", 0.7], [0.9, "glitch", 0.6], [1, "pop", 0.8], [1.6, "click", 0.7], [2, "stamp", 0.5]],

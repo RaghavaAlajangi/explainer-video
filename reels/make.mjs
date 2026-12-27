@@ -1,5 +1,6 @@
 // node reels/make.mjs check  <id...>  stills of every scene + cover -> tmp/reels/sheet.png
 // node reels/make.mjs render <id...>  out/<id>.mp4 + out/<id>-cover.png, then measures them
+// Add --to=<dir> to render somewhere other than out/.
 import { execFile } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
@@ -81,16 +82,16 @@ async function loudness(file) {
 
 async function render(ids, browser, server) {
   const EXPLAINER_PYTHON = await python();
-  mkdirSync(at("out"), { recursive: true });
+  mkdirSync(at(OUT), { recursive: true });
   await each(ids, async id => {
-    const mp4 = at("out", `${id}.mp4`);
-    await run(process.execPath, ["core/build-film.mjs", `reels/${id}/index.html`, "--aspect", "9:16", "--bgm", "none", "--no-voice", "--out", `out/${id}.mp4`], { EXPLAINER_PYTHON });
+    const mp4 = at(OUT, `${id}.mp4`);
+    await run(process.execPath, ["core/build-film.mjs", `reels/${id}/index.html`, "--aspect", "9:16", "--bgm", "none", "--no-voice", "--out", `${OUT}/${id}.mp4`], { EXPLAINER_PYTHON });
     await cover(browser, server, id, path.join(TMP, `${id}-cover.png`));
-    copyFileSync(path.join(TMP, `${id}-cover.png`), at("out", `${id}-cover.png`));
+    copyFileSync(path.join(TMP, `${id}-cover.png`), at(OUT, `${id}-cover.png`));
     let sound = await loudness(mp4);
     if (sound.peak > -0.5) {
-      const fixed = at("out", `${id}.tmp.mp4`);
-      await ffmpeg("-i", mp4, "-c:v", "copy", "-af", "aresample=192000,alimiter=limit=0.79:level=false:attack=1:release=60,aresample=48000", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", fixed);
+      const fixed = at(OUT, `${id}.tmp.mp4`);
+      await ffmpeg("-i", mp4, "-c:v", "copy", "-af", "aresample=192000,alimiter=limit=0.7:level=false:attack=1:release=60,aresample=48000", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", fixed);
       renameSync(fixed, mp4);
       sound = await loudness(mp4);
     }
@@ -101,7 +102,8 @@ async function render(ids, browser, server) {
   });
 }
 
-const [mode, ...ids] = process.argv.slice(2), job = { check, render }[mode];
+const args = process.argv.slice(2), OUT = args.find(a => a.startsWith("--to="))?.slice(5) || "out";
+const [mode, ...ids] = args.filter(a => !a.startsWith("--to=")), job = { check, render }[mode];
 const missing = ids.filter(id => !existsSync(at("reels", id, "index.html")));
 if (!job || !ids.length || missing.length) {
   console.error(missing.length ? `No such reel: ${missing.join(", ")}` : "Usage: node reels/make.mjs check|render <id...>");

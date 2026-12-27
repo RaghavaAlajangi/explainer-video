@@ -42,7 +42,7 @@ story({
         man(250, 1590, 1.15, { look: 0.7, hands: [[-62, -165], [lerp(62, 180, ease(u, 0.4, 0.85)), lerp(-165, -262, ease(u, 0.4, 0.85))]] });
         phone(720, 1130, 1.7, 0, () => {
           icon(0, 0, -70, 1.15);
-          place(0, 105, 1-0.08*press, 0, () => { ink("M-92 -34 L92 -34 L92 34 L-92 34 Z", 7, red, u > 0.9 ? red : slate); label(u > 0.9 ? "DONE" : "SUBSCRIBE", 0, 0, { h: 28, limit: 160 }); });
+          place(0, 105, 1-0.08*press, 0, () => { ink("M-92 -34 L92 -34 L92 34 L-92 34 Z", 7, red, u > 0.9 ? red : slate); label(u > 0.9 ? "DONE" : "SUBSCRIBE", 0, 0, { h: 28, limit: 160, color: u > 0.9 ? dark : white }); });
         });
       } },
     { len: 2.4, text: "THEN ANOTHER./*AND ANOTHER.", sfx: [[0.4, "pop", 0.8], [0.62, "pop", 0.8], [0.35, "click", 0.7], [0.6, "click", 0.7]], draw: u => desk(u, 3, 1) },
@@ -54,7 +54,7 @@ story({
         man(300, 1590-30*abs(sin(max(0, u-1)*9))*during(u, 1, 2.6), 1.15, { look: 0.7, wide: 0.5, blink: 0.9*during(u, 1, 2.6), hands: [[-80, -165-240*hit], [lerp(80, 150, ease(u, 0.5, 0.88)), lerp(-200, -300, ease(u, 0.5, 0.88))]] });
         place(720, 1130, 1-0.08*pulse(u, 0.85, 0.2), 0, () => {
           ink("M-240 -110 L240 -116 L244 108 L-238 114 Z", 13, red, hit > 0.5 ? red : slate);
-          label("FREE", 0, 0, { h: 130, limit: 420 });
+          label("FREE", 0, 0, { h: 130, limit: 420, color: hit > 0.5 ? dark : white });
         });
         if (hit > 0.5) label("FOR NOW", 720, 1300, { h: 34, color: grey, age: u-1.5 });
       } },

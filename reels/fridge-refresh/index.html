@@ -17,7 +17,7 @@ function fridge(open, { u = 0, glance = 0, progress = -1, pull = 0 } = {}) {
     c.save();
     c.beginPath(); c.rect(L+8, TOP+8, R-L-16, BOT-TOP-16); c.clip();
     const g = c.createRadialGradient(730, 850, 20, 730, 1050, 480);
-    g.addColorStop(0, "rgba(255,254,250,0.3)"); g.addColorStop(1, "rgba(255,254,250,0.03)");
+    g.addColorStop(0, "rgba(255,255,255,0.3)"); g.addColorStop(1, "rgba(255,255,255,0.03)");
     c.fillStyle = g; c.fillRect(L, TOP, R-L, BOT-TOP);
     if (pull > 0) spinner(730, TOP+60*pull, 26, u);
     c.translate(0, 110*pull);

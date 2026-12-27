@@ -104,8 +104,8 @@ export function keys(x, y, s = 1, angle = 0) {
 export function spotlight(x, y, h, w, k = 1) {
   if (k <= 0.01) return;
   c.save(); c.globalAlpha *= k;
-  ink(`M${x-w*0.2} ${y-h} L${x+w*0.2} ${y-h} L${x+w} ${y} L${x-w} ${y} Z`, 0, white, "rgba(255,98,95,0.2)");
-  oval(x, y, w, w*0.17, 6, red, "rgba(255,98,95,0.28)");
+  ink(`M${x-w*0.2} ${y-h} L${x+w*0.2} ${y-h} L${x+w} ${y} L${x-w} ${y} Z`, 0, white, "rgba(255,200,30,0.2)");
+  oval(x, y, w, w*0.17, 6, red, "rgba(255,200,30,0.28)");
   ink(`M${x-w*0.17} ${y-h-w*0.3} L${x+w*0.17} ${y-h-w*0.3} L${x+w*0.28} ${y-h+5} L${x-w*0.28} ${y-h+5} Z`, 8, red, slate);
   c.restore();
 }

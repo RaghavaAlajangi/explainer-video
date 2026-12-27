@@ -107,7 +107,7 @@ function table(k, mouth) {
 function head(t, pose) {
   const flying = pose.u > 0 && pose.u < 1;
   const flush = ease(t, 7.6, 10.1) - ease(t, LAUNCH, LAND-0.6);
-  const mix = [[255, 255], [254, 98], [250, 95]].map(([a, b]) => Math.round(lerp(a, b, flush)));
+  const mix = [[255, 255], [255, 92], [255, 122]].map(([a, b]) => Math.round(lerp(a, b, flush)));
   const inhale = ease(t, 1.7, 1.9) - ease(t, 6.7, 6.9);
   const hold = ease(t, 6.8, 7.0) - ease(t, 11.35, 11.55);
   const leak = ease(t, 11.35, 11.55);
@@ -127,7 +127,7 @@ function head(t, pose) {
       for (const s of [-1, 1]) ink(`M${s*150} 100 Q${s*190} 142 ${s*142} 180`, 10);
     } else if (inhale > 0.1 || (t > 11.4 && t < LAND)) {
       const r = t > 11.4 && t < LAUNCH ? 13*leak : flying ? 34 + 6*sin(t*40) : 34*inhale + 4*sin(t*31);
-      oval(0, 152, r, r*1.15, 11, white, "#1B1B1C");
+      oval(0, 152, r, r*1.15, 11, white, "#000000");
     } else feature("mouth", 0, 0, 158);
   });
 }
@@ -137,7 +137,7 @@ function world(t) {
   const tableK = gone(t, GULP.table, 0.85, 14.0), cupK = gone(t, GULP.cup, 0.5, 15.0);
 
   ink("M205 2000 L205 1530 C205 1270 330 1215 470 1200 L488 1120 L592 1120 L610 1200 C750 1215 875 1270 875 1530 L875 2000", 13, white, slate);
-  if (pose.u > 0 && pose.u < 1) oval(540, 1120, 52, 11, 11, white, "#1B1B1C");
+  if (pose.u > 0 && pose.u < 1) oval(540, 1120, 52, 11, 11, white, "#000000");
   table(tableK, mouth);
 
   // With no table to rest on, the arms drop and swing.

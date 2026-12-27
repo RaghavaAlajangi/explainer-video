@@ -1,6 +1,6 @@
 ---
 name: reel
-description: Turn a story script or idea into a finished Instagram reel in this repo's house format (white and red stickman on slate, hand-lettered captions, sound effects only, 9:16, seamless loop). Use whenever the user gives a story script, idea or topic and wants a reel or video, unless they ask for a different style.
+description: Turn a story script or idea into a finished Instagram reel in this repo's house format (high-contrast white and gold stickman on near-black, hand-lettered captions, sound effects only, 9:16, seamless loop). Use whenever the user gives a story script, idea or topic and wants a reel or video, unless they ask for a different style.
 ---
 
 # Reel
@@ -18,7 +18,9 @@ yourself and carry on. Ask only if the script can't be understood.
 ## Fixed format
 
 - 1080x1920, 30 fps, about 25 to 35 seconds, 9 to 12 scenes of 2 to 4.6 seconds.
-- Slate background, white ink, red accent, grey for background things. No other colours.
+- Near-black background, white ink, glowing gold accent, grey for background things. Pink only for
+  strain (tired eyes, flushed face). No other colours. In code the page is `slate` and gold is `red`.
+- Text on a gold-filled shape is `dark`, never white.
 - Sound effects only. No music, no voice. It must make sense on mute.
 - The last frame wipes into the first, so it loops.
 - Deadpan. The drawing carries the joke; the caption stays plain.
@@ -29,7 +31,7 @@ yourself and carry on. Ask only if the script can't be understood.
 - One idea per scene. Escalate, then turn. The final scene is the punchline,
   with one small extra visual joke, and gets 3.2 to 4.6 seconds.
 - Keep the user's wording. Shorten only what can't be read in time, and tell them what changed.
-- Captions: capitals, `/` for a line break, a leading `*` for the red line.
+- Captions: capitals, `/` for a line break, a leading `*` for the gold line.
   Aim for 20 characters a line; 4 lines at most.
 - Lettering has A-Z, 0-9 and `. , ' " ? & …` only. No `!`, `:`, `-` or `$`: a missing glyph crashes the page.
 - Facts: don't overclaim. Prefer "described" to "invented the first", and follow any accuracy notes in the script.
@@ -47,9 +49,9 @@ import { story, man, floorLine, ease, hits } from "/reels/story.js";
 
 story({
   id: "<id>", title: "<Title>",
-  cover: { scene: 0, u: 2.4, text: "SHORT HOOK./*RED LINE." },
+  cover: { scene: 0, u: 2.4, text: "SHORT HOOK./*GOLD LINE." },
   scenes: [
-    { len: 3.4, text: "PLAIN LINE/*RED LINE.", sfx: [[0.5, "pop", 0.7]],
+    { len: 3.4, text: "PLAIN LINE/*GOLD LINE.", sfx: [[0.5, "pop", 0.7]],
       draw(u) { floorLine(); man(540, 1590, 1.2, { look: 0.6*ease(u, 0.4, 0.6) }); } }
   ]
 });

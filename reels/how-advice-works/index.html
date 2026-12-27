@@ -7,7 +7,7 @@
 </head>
 <body>
 <script type="module">
-import { reel, man, tangle, range, during, steps, c, TAU, clamp, lerp, ease, pulse, ink } from "/reels/reel.js";
+import { reel, man, tangle, range, during, steps, c, TAU, clamp, lerp, ease, pulse, ink, red } from "/reels/reel.js";
 const { sin, exp } = Math;
 const duration = 15, idle = (t, n) => sin(TAU*n*t/duration);
 const PULL = 4.3, FREE = 6.1, REVEAL = 7.9;
@@ -44,7 +44,7 @@ reel({
     const reach = during(t, 3.9, FREE+0.1, 0.25), tug = u > 0 && u < 1 ? sin(t*22) : 0;
     const poke = during(t, 10.2, 11.1, 0.25), dust = during(t, 6.5, 7.3) * sin(t*24);
     const hx = lerp(62, 205-22*tug, reach), hy = lerp(-165, -355+18*tug, reach);
-    if (u > 0 && u < 1) ink(`M${x+hx} ${1560+hy} Q${x+hx-60} 1420 ${x+hx-10} 1556 q-60 30 -${20+130*u} 8`, 6, "#FF625F");
+    if (u > 0 && u < 1) ink(`M${x+hx} ${1560+hy} Q${x+hx-60} 1420 ${x+hx-10} 1556 q-60 30 -${20+130*u} 8`, 6, red);
     const stare = ease(t, 8.9, 9.2);
     man(x, 1560, 1, {
       walk: walking ? t*15 : null, look: 0.7*during(t, 2.4, 7.9), up: 0.9*stare, blink: pulse(t, 6.66, 0.7) + pulse(t, 9.76, 0.16) + pulse(t, 12.96, 0.16),
@@ -53,7 +53,7 @@ reel({
     // His own knot: far bigger, and poking it only makes it worse.
     const worse = ease(t, 10.85, 11.0), shake = t > 10.85 ? 14*exp(-(t-10.85)*5)*sin(t*60) : 0;
     tangle(x + shake, 850 + 5*idle(t, 5), 250+45*worse, 180+28*worse, 0.9+0.1*worse, 7);
-    ink(`M${x+40} 1010 Q${x+130} 1030 ${x+96} ${1070+14*idle(t, 7)}`, 6, "#FF625F");
+    ink(`M${x+40} 1010 Q${x+130} 1030 ${x+96} ${1070+14*idle(t, 7)}`, 6, red);
   }
 });
 </script>
