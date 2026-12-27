@@ -125,6 +125,19 @@ async function loudness(file) {
   return { lufs: +end.match(/I:\s+(\S+)/)[1], peak: +end.match(/Peak:\s+(\S+)/)[1] };
 }
 
+/** Reels that use a sound from foley.py get their effects track remade with it. */
+async function foley(browser, server, id, mp4, bin) {
+  const { page } = await open(browser, server, id);
+  const { events, duration } = await page.evaluate(() => window.EXPLAINER_META);
+  await page.close();
+  const list = path.join(TMP, `${id}-events.json`), wav = path.join(TMP, `${id}-foley.wav`), mixed = at(OUT, `${id}.tmp.mp4`);
+  writeFileSync(list, JSON.stringify(events));
+  const { stdout } = await run(bin, ["reels/foley.py", list, String(duration), wav]);
+  if (!stdout.includes("mixed")) return;
+  await ffmpeg("-i", mp4, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", mixed);
+  renameSync(mixed, mp4);
+}
+
 async function render(ids, browser, server) {
   const EXPLAINER_PYTHON = await python();
   mkdirSync(at(OUT), { recursive: true });
@@ -132,6 +145,7 @@ async function render(ids, browser, server) {
     const mp4 = at(OUT, `${id}.mp4`);
     await timing(browser, server, id);
     await run(process.execPath, ["core/build-film.mjs", `reels/${id}/index.html`, "--aspect", "9:16", "--bgm", "none", "--no-voice", "--out", `${OUT}/${id}.mp4`], { EXPLAINER_PYTHON });
+    await foley(browser, server, id, mp4, EXPLAINER_PYTHON);
     await cover(browser, server, id, path.join(TMP, `${id}-cover.png`));
     copyFileSync(path.join(TMP, `${id}-cover.png`), at(OUT, `${id}-cover.png`));
     if (VOICE) {

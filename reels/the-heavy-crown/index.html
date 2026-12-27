@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Heavy Crown</title>
+</head>
+<body>
+<script type="module">
+import { story, man, night, hits, range, ease, lerp, pulse, during, bounce, place, ink, oval, c, slate, white, red, grey, sin, cos, abs, PI, max, min } from "/reels/narrate.js";
+
+// No words after the opening heading. Red is only for crowns and the sparks that make them.
+const floor = () => ink("M-320 1592 L1400 1592", 8, grey);
+/** Points the camera at (x, y): k 0 is the normal framing, 1 is zoom z on the target. */
+function cam(x, y, z, k = 1) {
+  c.translate(540, 1040); c.scale(1+(z-1)*k, 1+(z-1)*k); c.translate(-lerp(540, x, k), -lerp(1040, y, k));
+}
+
+/** (x, y) is the middle of the crown's base. Tips are 215 high and the gaps between them 130. */
+const CROWN = "M-104 0 L-122 -168 L-66 -130 L-44 -196 L0 -130 L44 -196 L66 -130 L122 -168 L104 0 Z";
+function crown(x, y, s, { angle = 0, color = red, shine = 0 } = {}) {
+  place(x, y, s, angle, () => {
+    const w = 11/Math.sqrt(s);
+    ink(CROWN, w, color, color === red ? "#3A0B0C" : slate);
+    ink("M-101 -34 Q0 -22 101 -34", w*0.7, color);
+    for (const [px, py] of [[-124, -180], [-44, -208], [44, -208], [124, -180]]) oval(px, py, 12, 12, w*0.7, color, color);
+    if (shine > 0) range(7, i => { const a = PI*(1.08+i*0.14), l = 24+12*sin(shine*9+i*2); ink(`M${190*cos(a)} ${-90+190*sin(a)} l${l*cos(a)} ${l*sin(a)}`, w*0.7, color); });
+  });
+}
+
+/** Draws on the face of a man() with the same x, y and size. */
+const face = (x, y, size, look, up, draw, angle = 0) => place(x, y, size, angle, () => place(0, -395, 98/270, 0, () => { c.translate(look*62, -up*56); draw(); }));
+const eyeCrowns = (k = 1) => { for (const s of [-1, 1]) crown(s*92, 62, 0.19*k); };
+/** Covers the normal mouth with a flat, determined one or a grid of clenched teeth. */
+function mouth(kind) {
+  oval(0, 184, 100, 58, 0, slate, slate);
+  if (kind === "grim") ink("M-44 172 Q0 156 44 172", 13);
+  else ink("M-74 138 Q0 158 74 138 Q76 200 0 204 Q-76 200 -74 138 Z M-72 170 Q0 184 72 170 M-38 146 L-36 200 M0 150 L0 204 M38 146 L36 200", 9, white, slate);
+}
+
+function steam(x, y, u, s = 1) { for (const i of [-1, 1]) { const d = 12*sin(u*2.4+i); ink(`M${x+i*13*s} ${y} q${(-16+d)*s} ${-20*s} 0 ${-42*s} t${d*s} ${-36*s}`, 5, grey); } }
+/** (x, y) is the middle of its base. */
+const mug = (x, y, s, angle = 0) => place(x, y, s, angle, () => {
+  const w = 9/Math.sqrt(s);
+  ink("M40 -84 C100 -100 96 -30 38 -32", w);
+  ink("M-46 -100 Q-44 -6 -28 -3 Q0 3 28 -3 Q44 -6 46 -100 Z", w, white, slate);
+  oval(0, -100, 46, 10, w*0.8, white, slate);
+});
+
+const chair = x => place(x, 1592, 1.1, 0, () => ink("M-74 -345 L-66 -128 L-74 0 M-66 -128 L66 -128 L72 0 M-72 -290 L-46 -290 L-42 -128", 11));
+const LAP = "M0 -150 Q50 -160 104 -148 L100 -15 l24 0 M0 -150 L82 -140 L78 -15 l24 0";
+/** A in his chair. sip 0..1 lifts the mug to his mouth. */
+function seated(x, u, { sip = 0, ...pose } = {}) {
+  const hx = lerp(78, 34, sip), hy = lerp(-205, -300, sip), k = 1.1, y = 1592+15*k;
+  chair(x);
+  man(x, y, k, { legs: LAP, hands: [[-34, -170], [hx, hy]], ...pose });
+  mug(x+(hx+4)*k, y+(hy+10)*k, 0.62, -0.35*sip);
+  oval(x+hx*k-14, y+hy*k-14, 14, 13, 8);
+  if (sip < 0.3) steam(x+(hx+4)*k, y+(hy-66)*k, u, 0.8);
+}
+
+/** man() wearing a crown that rides along. */
+function king(x, y, size, s, pose, extra = {}) {
+  man(x, y, size, pose);
+  const bob = pose.walk == null ? 0 : -8*abs(cos(pose.walk));
+  place(x, y, size, pose.angle ?? 0, () => crown(0, -478+(pose.sit ? 140 : 0)+bob, s, extra));
+}
+
+const drop = (x, y, s = 1) => ink(`M${x} ${y-16*s} Q${x+13*s} ${y+4*s} ${x} ${y+8*s} Q${x-13*s} ${y+4*s} ${x} ${y-16*s} Z`, 4, white, white);
+/** Sweat flying off both sides of a head at (x, y). */
+const sweat = (x, y, r, u, n = 8) => range(n, i => {
+  const k = (u*1.5+i*0.37)%1, s = i%2 ? 1 : -1;
+  c.save(); c.globalAlpha *= 1-k; drop(x+s*(r+90*k), y-r*0.4+(i%3)*24-70*k+190*k*k, 1); c.restore();
+});
+
+const BIG = 2.2, HEADTOP = -478;
+/** A under the giant crown. u counts from the moment it is lifted; it lands at 1.5. */
+function burdened(u) {
+  const lift = ease(u, 0.1, 0.9), land = ease(u, 1.5, 1.58), hit = u-1.55, k = ease(u, 1.55, 1.8), y = 1592+46*k;
+  const x = 540+k*5*sin(u*47), j = k*10*sin(u*39);
+  if (lift > 0 && land < 1) range(12, i => { const a = i*PI/6+u*0.4, r = 400; c.save(); c.globalAlpha *= lift*(1-land)*0.8; ink(`M${540+r*cos(a)} ${900+r*0.8*sin(a)} l${90*cos(a)} ${72*sin(a)}`, 7); c.restore(); });
+  if (hit > 0) for (const s of [-1, 1]) ink(`M${540+s*50} 1596 l${s*50*k} ${26*k} l${s*46*k} ${-12*k} l${s*60*k} ${30*k}`, 7, grey);
+  const up = lerp(-300, -545, lift), arms = u < 1.6 ? [[-128, lerp(up, -430, land)], [128, lerp(up, -430, land)]] : [[lerp(-128, -56, ease(u, 2, 2.3)), lerp(-430, -168, ease(u, 2, 2.3))], [lerp(128, 56, ease(u, 2, 2.3)), lerp(-430, -168, ease(u, 2, 2.3))]];
+  const legs = k > 0 ? `M0 -150 L${-78*k-20+j} ${-100} L-32 ${-46*k} M0 -150 L${78*k+20+j} ${-100} L32 ${-46*k}` : null;
+  man(x, y, 1, { legs, hands: arms, wide: 0.7*k, worry: 0.9*k, look: 0, up: 0.3*(1-k) });
+  if (hit > 0) face(x, y, 1, 0, 0, () => mouth("teeth"));
+  crown(x+3*sin(u*31)*k, y+lerp(up-20, HEADTOP, land), BIG, { angle: 0.035*k*sin(u*7), shine: 0 });
+  if (hit > 0.2) sweat(x, y-395, 105, u);
+}
+
+const shards = u => range(11, i => {
+  const a = PI*(1.08+i*0.084), v = 300+(i*97)%260, f = min(u, 0.55), x = 540+v*cos(a)*f*2.1, y = min(1584, 1560+v*1.7*sin(a)*f*1.9+1500*f*f);
+  place(x, y, 1.1, i*1.3+f*9, () => ink(i%3 ? "M-22 8 L2 -24 L24 10 Z" : "M-34 0 Q0 26 34 0 L24 -14 L-20 -12 Z", 8, white, slate));
+});
+
+const STEP = 0.24;
+story({
+  id: "the-heavy-crown", title: "The Heavy Crown", small: true,
+  cover: { scene: 8, u: 2.45, text: "THE HEAVY/CROWN" },
+  scenes: [
+    // Peace.
+    { len: 4.8, text: "THE COMPARISON/TRAP", sfx: [[0, "birds", 0.9], [1.35, "sip", 0.8], [2.75, "ahh", 0.8]],
+      draw(u) {
+        floor();
+        const sip = during(u, 1.1, 2.4, 0.45), happy = during(u, 1.5, 4.2, 0.2);
+        seated(500, u, { sip, blink: happy, look: 0.35, up: 0.25*during(u, 2.6, 4, 0.3) });
+        const puff = u-2.8;
+        if (puff > 0 && puff < 1.3) { c.save(); c.globalAlpha *= 1-puff/1.3; oval(680+90*puff, 1190-50*puff, 16+18*puff, 12+14*puff, 6, grey); oval(730+130*puff, 1165-60*puff, 9+12*puff, 8+9*puff, 5, grey); c.restore(); }
+      } },
+    // B struts through; whip-zoom to A's face.
+    { len: 4.7, cont: true, sfx: [...hits(6, 0.2, 0.3, "click", 0.7), [0.1, "slowmo", 0.45], [2.0, "scratch", 0.9], [2.0, "whoosh", 0.8], [2.5, "dun", 1], [3.05, "dun_low", 1]],
+      draw(u) {
+        const x = 1480-lerp(0, 560, min(1, u/2))-160*max(0, u-2), k = ease(u, 2.02, 2.24), seen = ease(u, 0.9, 1.1), shock = ease(u, 2.3, 2.42);
+        const punch = 3.4+0.8*ease(u, 2.5, 2.56)+0.9*ease(u, 3.05, 3.11)+0.08*max(0, u-3.1);
+        c.save();
+        const shake = 10*(pulse(u, 2.5, 0.3)+pulse(u, 3.05, 0.4))*sin(u*90);
+        cam(512+shake/3, 1186, punch, k);
+        floor();
+        if (k < 0.9) king(x, 1592, 1.05, 0.78, { walk: u*10.5, angle: 0.07, up: 0.75, look: -0.5, blink: 1, hands: [[-74, -200+34*sin(u*10.5)], [74, -200-34*sin(u*10.5)]] }, { shine: u });
+        seated(500, u, { look: lerp(0.35, 0.75, seen)*(1-shock), up: 0.1*seen*(1-shock), wide: 0.3*seen+1.1*shock });
+        if (shock > 0) face(500, 1592+16.5, 1.1, 0, 0, () => { eyeCrowns(shock*1.25); oval(0, 184, 100, 58, 0, slate, slate); oval(0, 176, 24, 30*shock, 12); });
+        c.restore();
+        const wind = during(u, 0.1, 2.05, 0.3);
+        if (wind > 0) range(11, i => { const p = (u*1.5+i*0.29)%1; c.save(); c.globalAlpha *= wind*sin(PI*p)*0.8; ink(`M${1500-1900*p} ${760+(i*131)%780} q-70 -16 -150 0 t-110 4`, 5, grey); c.restore(); });
+        const blur = pulse(u, 2.0, 0.26);
+        if (blur > 0) range(16, i => ink(`M-300 ${560+i*74} L1380 ${560+i*74+20*sin(i)}`, 14*blur*(0.4+(i*0.37)%0.6), i%3 ? grey : white));
+      } },
+    // The mug goes, very slowly.
+    { len: 2.9, sfx: [[0.25, "slowmo", 0.9], [0.5, "ringing", 0.9], [2.18, "crash", 1]],
+      draw(u) {
+        floor();
+        const open = ease(u, 0.3, 0.7), fast = ease(u, 2.02, 2.2), y = lerp(1120+150*max(0, min(u, 2.02)-0.4), 1560, fast*fast), hit = u-2.18;
+        const hx = lerp(420, 330, open), hy = lerp(1010, 960, open);
+        ink(`M60 640 Q180 1000 ${hx} ${hy}`, 14);
+        if (hit < 0) {
+          const a = 0.75*ease(u, 0.4, 2.1);
+          mug(540, y, 2.1, a);
+          range(6, i => { const f = max(0, u-0.9-i*0.09); if (f > 0) drop(600+i*26+70*f, y-250-60*sin(min(PI, f*1.8))-(i%3)*34, 1.5); });
+        } else {
+          shards(hit);
+          range(9, i => { const f = min(hit, 0.45); drop(540+(i-4)*300*f, 1570-(500+(i%3)*160)*f+1300*f*f, 1.4*(1-ease(hit, 0.3, 0.5))); });
+          ink(`M${540-190*ease(hit, 0, 0.3)} 1590 Q540 1572 ${540+190*ease(hit, 0, 0.3)} 1590`, 12);
+        }
+        oval(hx, hy, 44, 42, 14);
+        if (open > 0.2) ink(`M${hx+34} ${hy-28} l${46*open} ${-22*open} M${hx+44} ${hy} l${54*open} 0 M${hx+34} ${hy+28} l${46*open} ${22*open}`, 13);
+      } },
+    // Determination.
+    { len: 1.7, cont: true, sfx: [[0.05, "sub_drop", 0.8], [0.3, "riser", 1.1]],
+      draw(u) {
+        const s = 2.5+0.35*u, x = 540+5*sin(u*60), y = 1090+395*s;
+        c.save(); c.beginPath(); c.rect(-300, 0, 1700, 1592); c.clip();
+        man(x, y, s, { worry: -1.1, wide: -0.2, hands: [] });
+        face(x, y, s, 0, 0, () => { eyeCrowns(0.95); mouth("grim"); });
+        c.restore();
+      } },
+    // Montage: hammer, weld, sweat, paint.
+    { len: 1.9, sfx: range(7, i => [0.12+i*STEP, "clang", 0.85, i%2 ? 0.2 : -0.2]).concat(range(14, i => [i*STEP/2, "tom", i%2 ? 0.35 : 0.7])),
+      draw(u) {
+        floor();
+        const p = ((max(0, u)-0.12)/STEP+1)%1, lift = sin(PI*p), n = Math.floor((u-0.12)/STEP)+1, x = 375, lean = 0.1-0.12*lift, a = lerp(0.12, -1, lift), hy = -245-135*lift;
+        ink("M560 1410 L860 1410 Q830 1470 760 1476 L770 1550 L810 1592 L610 1592 L650 1550 L660 1476 Q590 1470 560 1410 Z", 11, white, slate);
+        crown(710, 1408, 0.35+0.075*max(0, n), { color: white });
+        man(x, 1592, 1.1, { worry: -1, angle: lean, look: 0.7, hands: [[-70, -210], [150, hy]] });
+        face(x, 1592, 1.1, 0.7, 0, () => mouth("grim"), lean);
+        place(x+1.1*(150*cos(lean)-hy*sin(lean)), 1592+1.1*(150*sin(lean)+hy*cos(lean)), 1, a, () => { ink("M10 0 L150 -10", 12); ink("M130 -70 L190 -76 L198 40 L138 46 Z", 11, white, slate); });
+        if (n > 0 && p < 0.55) range(9, i => { const b = PI*(1.05+i*0.11), r = 60+300*p; c.save(); c.globalAlpha *= 1-p/0.55; ink(`M${680+r*cos(b)} ${1310+r*sin(b)} l${34*cos(b)} ${34*sin(b)}`, 8, red); c.restore(); });
+      } },
+    { len: 1.9, sfx: [[0.05, "torch", 1], ...range(14, i => [i*STEP/2, "tom", i%2 ? 0.4 : 0.7])],
+      draw(u) {
+        floor();
+        const tx = 520+40*sin(u*3), ty = 1330+20*sin(u*5);
+        crown(700, 1586, 1.7, { color: white });
+        man(260, 1592, 1.1, { look: 0.6, angle: 0.08, hands: [[-66, -190], [140, -225+10*sin(u*30)]] });
+        place(298, 1160, 1.1, 0.08+0.03*sin(u*22), () => { ink("M-74 -84 Q12 -118 98 -84 L98 60 Q12 128 -74 60 Z", 11, white, slate); ink("M-26 -34 L84 -34 L84 2 L-26 2 Z", 9, white, white); });
+        ink(`M418 1345 L${tx-26} ${ty}`, 15);
+        c.save(); c.beginPath(); c.rect(-300, 0, 1700, 1586); c.clip();
+        range(34, i => { const k = (u*2.3+i*0.139)%1, a = PI*(0.62+((i*0.618)%1)*1.1), v = 240+(i*71)%260; c.save(); c.globalAlpha *= 1-k; ink(`M${tx+v*cos(a)*k} ${ty+v*sin(a)*k+330*k*k} l${20*cos(a)} ${20*sin(a)+16*k}`, 9, red); c.restore(); });
+        c.restore();
+        oval(tx, ty, 20+7*sin(u*70), 20+7*sin(u*70), 0, white, white);
+      } },
+    { len: 1.6, sfx: [...range(9, i => [0.1+i*0.16, "plink", 0.8, i%2 ? 0.4 : -0.4]), ...range(12, i => [i*STEP/2, "tom", i%2 ? 0.4 : 0.7])],
+      draw(u) {
+        floor();
+        const x = 540+4*sin(u*55);
+        man(x, 1592, 1.35, { worry: -1, wide: 0.2, hands: [[-58, -290], [58, -290]] });
+        face(x, 1592, 1.35, 0, 0, () => mouth("teeth"));
+        for (const s of [-1, 1]) {
+          range(11, i => { const k = (u*2.6+i/11)%1; drop(x+s*(130+130*k+10*sin(i*3)), 1010-90*sin(PI*min(1, k*1.6))+470*k*k, 1.5); });
+          const bx = 540+s*265, full = ease(u, 0, 0.9);
+          ink(`M${bx-92} 1430 L${bx+92} 1430 L${bx+68} 1590 L${bx-68} 1590 Z`, 11, white, slate);
+          ink(`M${bx-88+22*(1-full)} ${lerp(1580, 1440, full)} q44 ${14*sin(u*14)} 88 0 t${88-44*(1-full)} 0 L${bx+66} 1586 L${bx-66} 1586 Z`, 0, white, "rgba(255,255,255,0.75)");
+          if (u > 0.9) ink(`M${bx+s*94} 1432 Q${bx+s*124} 1450 ${bx+s*118} ${lerp(1450, 1590, ease(u, 0.9, 1.15))}`, 12);
+        }
+      } },
+    { len: 2.7, sfx: [...range(7, i => [0.1+i*0.27, "marker", 1.1, i%2 ? 0.3 : -0.3]), ...range(16, i => [i*STEP/2, "tom", i%2 ? 0.4 : 0.75]), [2.1, "chime", 1]],
+      draw(u) {
+        floor();
+        const k = ease(u, 0.05, 2), x = lerp(190, 830, k), by = 1230+190*sin(u*11.6), s = 2.6, cx = 560;
+        crown(cx, 1586, s, { color: white });
+        c.save(); c.beginPath(); c.rect(-300, 500, x+90+16*sin(u*23)+300, 1200); c.clip(); crown(cx, 1586, s); c.restore();
+        if (u > 2.05) range(9, i => { const a = PI*(1.05+i*0.1125), r = 560+30*sin(u*8); ink(`M${cx+r*cos(a)} ${1500+r*sin(a)} l${60*cos(a)} ${60*sin(a)}`, 8); });
+        const size = 0.9, hx = (x+70-x)/size, hy = (by-1592)/size;
+        man(x, 1592, size, { walk: u < 2 ? u*9 : null, look: 0.5*(1-ease(u, 2, 2.1)), up: 0.4, worry: -0.8, hands: [[-60, -175], [hx, max(-520, hy)]] });
+        ink(`M${x+70} ${max(1124, by)} l26 -58`, 12); ink(`M${x+84} ${max(1124, by)-54} l26 11 l14 -46 l-22 -9 Z`, 8, white, red);
+      } },
+    // Triumph, for one second.
+    { len: 5.8, sfx: [[0.05, "choir", 1], [1.52, "sub_drop", 1.2], [1.52, "stamp", 0.9], [1.9, "creak", 1], [3.5, "creak", 0.9, 0.2], [4.6, "creak", 0.7, -0.2]],
+      draw(u) {
+        c.save(); cam(540, 1190, 1.75, during(u, 2.9, 5.6, 0.6));
+        floor(); burdened(u); c.restore();
+      } },
+    // Pan to the man he was trying to impress.
+    { len: 5.9, cont: true, sfx: [[0.4, "slowmo", 0.35], [3.7, "exhale", 1.1]],
+      draw(u) {
+        const px = 1200*ease(u, 0.4, 1.7), sigh = during(u, 3.6, 5, 0.4), want = ease(u, 2.4, 2.8);
+        floor();
+        c.save(); c.translate(-px, 0);
+        if (px < 1100) burdened(5.8+u);
+        crown(1230, 1580, 0.82, { angle: -0.42 });
+        const rub = 16*sin(u*8)*(1-want*0.6);
+        man(1500, 1592+8*sigh, 1.1, { sit: true, worry: 1, bags: 0, look: lerp(-0.2, 0.95, want), up: 0.15*want-0.2, tilt: lerp(-0.14, 0.08, want), blink: 0.8*during(u, 3.6, 4.3, 0.2), hands: [[-46+rub, -296], [lerp(70, 128, ease(u, 4.5, 5.2)), lerp(-150, -200, ease(u, 4.5, 5.2))]] });
+        if (sigh > 0) range(3, i => { const k = (u-3.7)/1.4-i*0.12; if (k > 0 && k < 1) { c.save(); c.globalAlpha *= 1-k; oval(1610+150*k, 1330+30*k-i*16, 12+22*k, 10+17*k, 6, grey); c.restore(); } });
+        chair(1960);
+        for (const [i, sx] of [2070, 2110, 2146].entries()) place(sx, 1582, 0.7, i*1.4, () => ink("M-22 8 L2 -24 L24 10 Z", 9, white, slate));
+        c.restore();
+      } },
+    // The crown wins.
+    { len: 4.1, cont: true, sfx: [[0.55, "slide_down", 1], [1.75, "squeak", 1.1]],
+      draw(u) {
+        const slip = ease(u, 0.55, 1.7), sway = ease(u, 1.7, 1.9), a = 0.045*sway*sin(u*4.2);
+        night(ease(u, 0, 1)*0.8);
+        floor();
+        place(540, 1592, 1, a, () => {
+          man(3*sin(u*43)*(1-sway*0.6), 0, 1, { legs: `M0 -150 L${-34+4*sin(u*37)} -76 L-26 0 M0 -150 L${34+4*sin(u*41)} -76 L26 0`, worry: 1, wide: 0.6, up: 0.7*slip, hands: [[-60, lerp(-172, -150, sway)], [60, lerp(-172, -150, sway)]] });
+          crown(0, lerp(HEADTOP, -262, slip)+7*pulse(u, 1.72, 0.2), BIG, { angle: 0.05*sin(u*9)*(1-sway)*slip+0.03*sin(u*4.2+1)*sway });
+        });
+      } }
+  ]
+});
+</script>
+</body>
+</html>

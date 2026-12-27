@@ -102,14 +102,15 @@ export function reel({ id, title, duration, says, events, draw, coverAt, coverSa
 
 /** Full-body stickman. (x, y) is the ground between his feet; he is 493 units tall. Hands are in his own units. */
 export function man(x, y, size, {
-  look = 0, up = 0, blink = 0, worry = 0, wide = 0, mouth = 0, angle = 0, tilt = 0, walk = null, sit = false,
+  look = 0, up = 0, blink = 0, worry = 0, wide = 0, mouth = 0, angle = 0, tilt = 0, walk = null, sit = false, legs = null,
   hands = [[-62, -165], [62, -165]], color = white, bags = 0, beard = 0, aid = false
 } = {}) {
   const w = 10/Math.sqrt(size), drop = sit ? 140 : 0;
   place(x, y, size, angle, () => {
     const swing = walk === null ? 0 : 46*Math.sin(walk), bob = walk === null ? 0 : -8*Math.abs(Math.cos(walk));
     const hip = -150+drop+bob, neck = -300+drop+bob;
-    if (sit) ink(`M0 ${hip} Q-60 -62 -118 0 M0 ${hip} Q60 -62 118 0`, w, color);
+    if (legs) ink(legs, w, color);
+    else if (sit) ink(`M0 ${hip} Q-60 -62 -118 0 M0 ${hip} Q60 -62 118 0`, w, color);
     else ink(`M0 ${hip} L${-30+swing} ${walk === null ? 0 : -16*Math.max(0, Math.cos(walk))} M0 ${hip} L${30-swing} ${walk === null ? 0 : -16*Math.max(0, -Math.cos(walk))}`, w, color);
     ink(`M0 ${neck} L0 ${hip}`, w, color);
     for (const [hx, hy] of hands) {

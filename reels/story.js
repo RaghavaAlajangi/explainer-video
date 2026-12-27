@@ -5,8 +5,9 @@ export * from "/reels/reel.js";
 /**
  * scenes: [{ len, text, sfx: [[seconds, name, gain, pan]], cont, draw(u, t) }]
  * u is seconds into the scene. cont keeps the same set, so there is no cut.
+ * small shrinks the set to the middle of the page, like narrate(); for reels without captions.
  */
-export function story({ id, title, cover, scenes }) {
+export function story({ id, title, cover, scenes, small = false }) {
   let total = 0;
   const starts = scenes.map(s => { const at = total; total += s.len; return at; });
   const duration = Math.round(total*30)/30;
@@ -22,6 +23,7 @@ export function story({ id, title, cover, scenes }) {
       const i = Math.max(0, starts.findLastIndex(at => t >= at)), s = scenes[i], u = t-starts[i];
       const cut = i && !s.cont ? ease(u, 0, 0.16) : 1;
       const drift = s.cont || scenes[i+1]?.cont ? 0 : 0.03*u/s.len, z = lerp(0.93, 1, cut)+drift;
+      if (small) { c.translate(540, 1300); c.scale(0.72, 0.72); c.translate(-540, -1592); }
       c.translate(540, 1200); c.scale(z, z); c.translate(-540, -1200);
       s.draw(u, t);
     }

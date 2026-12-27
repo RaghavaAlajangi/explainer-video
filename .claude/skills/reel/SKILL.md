@@ -80,7 +80,11 @@ E
 - Cover: `scene` is the scene's index, from 0. `u` is a second or a word from `say`. Pick the strongest frame.
   `text` uses `/` for a line break and a leading `*` for the red line.
 - Sounds: paper_flip, marker, whoosh, pop, click, keystroke, riser, sub_drop, chime,
-  radar_ping, data_tick, glitch, shutter, stamp. Put each one on a visible action.
+  radar_ping, data_tick, glitch, shutter, stamp, plus birds, sip, ahh, scratch, slowmo, ringing, crash, dun,
+  dun_low, clang, tom, torch, plink, choir, creak, exhale, slide_down, squeak from `reels/foley.py`.
+  Put each one on a visible action. If a script needs another, add a function there.
+- No words at all, when the script says so: use `story({ small: true, ... })` with a `len` per scene. Give only
+  scene 1 a `text`: a short heading that names the topic. As in `reels/the-heavy-crown/index.html`. Check several moments of each scene, since no caption explains it.
 
 ## 3. Caption file
 
