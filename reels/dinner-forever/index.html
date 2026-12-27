@@ -7,7 +7,7 @@
 </head>
 <body>
 <script type="module">
-import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, grey, floorLine, clockFace, cloud, pizza, keys, hits, sin, cos, abs, max, TAU } from "/reels/story.js";
+import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, gold, grey, floorLine, clockFace, cloud, pizza, keys, hits, sin, cos, abs, max, TAU } from "/reels/story.js";
 
 const broccoli = (x, y, s = 1, color = white) => place(x, y, s, 0, () => { ink("M-12 0 L-8 -44 M12 0 L8 -44", 9, color); cloudy(0, -72, 46, 34, color); });
 const cloudy = (x, y, rx, ry, color) => cloud(x, y, rx, ry, color, 8);
@@ -19,7 +19,7 @@ const FOOD = [
   (x, y, s) => broccoli(x, y+48*s, s),
   (x, y, s) => place(x, y, s, 0, () => { ink("M-40 -10 L0 56 L40 -10 Z", 9, white, slate); oval(0, -26, 42, 30, 9, red); }),
   (x, y, s) => place(x, y, s, 0, () => { ink("M-54 30 Q-54 -40 0 -40 Q54 -40 54 30 Z", 9, white, slate); ink("M-36 0 l1 1 M-10 -16 l1 1 M20 -10 l1 1 M30 12 l1 1", 9, red); }),
-  (x, y, s) => place(x, y, s, 0, () => { oval(0, 4, 54, 40, 9); oval(6, 4, 20, 17, 7, red, red); })
+  (x, y, s) => place(x, y, s, 0, () => { oval(0, 4, 54, 40, 9); oval(6, 4, 20, 17, 7, gold, gold); })
 ];
 const table = (y = 1330) => { ink(`M90 ${y} L990 ${y} L990 ${y+34} L90 ${y+34} Z`, 12, white, slate); ink(`M150 ${y+34} L150 1592 M930 ${y+34} L930 1592`, 12); };
 const plate = (x, y) => oval(x, y, 120, 24, 9);

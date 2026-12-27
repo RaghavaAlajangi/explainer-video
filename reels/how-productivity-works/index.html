@@ -7,7 +7,7 @@
 </head>
 <body>
 <script type="module">
-import { reel, man, label, range, during, bounce, steps, TAU, clamp, lerp, ease, pulse, place, ink, oval, dot, cup, slate, white, red, grey } from "/reels/reel.js";
+import { reel, man, label, range, during, bounce, steps, TAU, clamp, lerp, ease, pulse, place, ink, oval, dot, cup, slate, white, red, gold, grey } from "/reels/reel.js";
 const { sin, cos, PI, min, floor } = Math;
 const duration = 16.5, idle = (t, n) => sin(TAU*n*t/duration);
 const TABS = [2.6, 4.9, 7.2, 9.5], END = 12.4;
@@ -82,7 +82,7 @@ reel({
     range(4, i => ink(`M${110+5*(i%2)} ${1560-24*i} l200 0 l0 -20 l-200 0 Z`, 7, grey, slate));
     if (t > 9.95) {
       const fall = ease(t, 9.95, 10.25);
-      ink(`M106 ${lerp(700, 1464, fall)} l208 0 l0 -24 l-208 0 Z`, 9, red, slate);
+      ink(`M106 ${lerp(700, 1464, fall)} l208 0 l0 -24 l-208 0 Z`, 9, gold, slate);
     }
   }
 });

@@ -1,5 +1,5 @@
 // Scene-by-scene stories on top of reel.js, plus the props they share.
-import { reel, man, range, c, dark, TAU, ease, lerp, place, ink, oval, dot, slate, white, red, grey } from "/reels/reel.js";
+import { reel, man, range, c, dark, TAU, ease, lerp, place, ink, oval, dot, slate, white, red, gold, grey } from "/reels/reel.js";
 export * from "/reels/reel.js";
 
 /**
@@ -52,11 +52,11 @@ export function alarm(x, y, s, ring = 0, t = 0, color = white) {
 }
 
 export function trophy(x, y, s = 1) {
-  place(x, y, s, 0, () => ink("M-52 -132 L52 -132 Q50 -52 0 -46 Q-50 -52 -52 -132 Z M0 -46 L0 -10 M-34 -4 L34 -4 M-52 -116 Q-92 -112 -46 -72 M52 -116 Q92 -112 46 -72", 10, red, slate));
+  place(x, y, s, 0, () => ink("M-52 -132 L52 -132 Q50 -52 0 -46 Q-50 -52 -52 -132 Z M0 -46 L0 -10 M-34 -4 L34 -4 M-52 -116 Q-92 -112 -46 -72 M52 -116 Q92 -112 46 -72", 10, gold, slate));
 }
 
 export function confetti(t, n = 26) {
-  range(n, i => { const k = (t*0.5+i*0.137) % 1; ink(`M${40+(i*389)%1000+20*sin(k*9+i)} ${640+930*k} l${10*cos(i+t*6)} 14`, 8, i % 2 ? red : white); });
+  range(n, i => { const k = (t*0.5+i*0.137) % 1; ink(`M${40+(i*389)%1000+20*sin(k*9+i)} ${640+930*k} l${10*cos(i+t*6)} 14`, 8, i % 2 ? gold : white); });
 }
 
 export function cloud(x, y, rx, ry, color = white, w = 9) {
@@ -79,7 +79,7 @@ export function phone(x, y, s, angle, screen) {
   });
 }
 
-export function coin(x, y, r = 30, color = red) {
+export function coin(x, y, r = 30, color = gold) {
   oval(x, y, r, r, r*0.26, color);
   ink(`M${x-r*0.16} ${y-r*0.3} L${x+r*0.08} ${y-r*0.45} L${x+r*0.08} ${y+r*0.45}`, r*0.2, color);
 }
@@ -95,8 +95,8 @@ export function pizza(x, y, r, eaten = 0) {
 
 export function keys(x, y, s = 1, angle = 0) {
   place(x, y, s, angle, () => {
-    oval(0, 0, 24, 24, 8, red);
-    ink("M-10 22 L-20 72 l-14 -3 M-17 56 l-12 -3 M10 22 L18 74 l14 -3 M15 58 l12 -3", 7, red);
+    oval(0, 0, 24, 24, 8, gold);
+    ink("M-10 22 L-20 72 l-14 -3 M-17 56 l-12 -3 M10 22 L18 74 l14 -3 M15 58 l12 -3", 7, gold);
   });
 }
 
@@ -105,14 +105,14 @@ export function spotlight(x, y, h, w, k = 1) {
   if (k <= 0.01) return;
   c.save(); c.globalAlpha *= k;
   ink(`M${x-w*0.2} ${y-h} L${x+w*0.2} ${y-h} L${x+w} ${y} L${x-w} ${y} Z`, 0, white, "rgba(255,200,30,0.2)");
-  oval(x, y, w, w*0.17, 6, red, "rgba(255,200,30,0.28)");
-  ink(`M${x-w*0.17} ${y-h-w*0.3} L${x+w*0.17} ${y-h-w*0.3} L${x+w*0.28} ${y-h+5} L${x-w*0.28} ${y-h+5} Z`, 8, red, slate);
+  oval(x, y, w, w*0.17, 6, gold, "rgba(255,200,30,0.28)");
+  ink(`M${x-w*0.17} ${y-h-w*0.3} L${x+w*0.17} ${y-h-w*0.3} L${x+w*0.28} ${y-h+5} L${x-w*0.28} ${y-h+5} Z`, 8, gold, slate);
   c.restore();
 }
 
 export function sun(x, y, r, t) {
-  oval(x, y, r, r, 9, red, red);
-  range(12, i => { const a = i*TAU/12+t*0.3; ink(`M${x+1.35*r*cos(a)} ${y+1.35*r*sin(a)} L${x+1.75*r*cos(a)} ${y+1.75*r*sin(a)}`, 8, red); });
+  oval(x, y, r, r, 9, gold, gold);
+  range(12, i => { const a = i*TAU/12+t*0.3; ink(`M${x+1.35*r*cos(a)} ${y+1.35*r*sin(a)} L${x+1.75*r*cos(a)} ${y+1.75*r*sin(a)}`, 8, gold); });
 }
 
 /** Bed seen from the foot end. face goes to man(); sit 0..1 raises him. */

@@ -7,7 +7,7 @@
 </head>
 <body>
 <script type="module">
-import { reel, man, label, range, during, bounce, steps, c, dark, TAU, clamp, lerp, ease, pulse, place, ink, oval, slate, white, red, grey } from "/reels/reel.js";
+import { reel, man, label, range, during, bounce, steps, c, dark, TAU, clamp, lerp, ease, pulse, place, ink, oval, slate, white, red, gold, grey } from "/reels/reel.js";
 const { sin, cos, abs, PI } = Math;
 const duration = 20, idle = (t, n) => sin(TAU*n*t/duration);
 const SHOWER = 6.3, IDEA = 8.4, PODIUM = 8.9, CROWD = 10.9, TROPHY = 12.9, OFF = 15.2;
@@ -64,7 +64,7 @@ function shower(t) {
     const drop = ease(t, TROPHY-0.25, TROPHY), hx = 694, hy = lerp(800, 1590+lerp(-250, -470, win), Math.max(drop*win, ease(t, OFF, OFF+0.05)));
     place(hx, hy-14, 1, 0, () => {
       if (on > 0.5) {
-        ink("M-52 -132 L52 -132 Q50 -52 0 -46 Q-50 -52 -52 -132 Z M0 -46 L0 -14 M-32 -8 L32 -8 M-52 -116 Q-92 -112 -46 -72 M52 -116 Q92 -112 46 -72", 10, red, slate);
+        ink("M-52 -132 L52 -132 Q50 -52 0 -46 Q-50 -52 -52 -132 Z M0 -46 L0 -14 M-32 -8 L32 -8 M-52 -116 Q-92 -112 -46 -72 M52 -116 Q92 -112 46 -72", 10, gold, slate);
       } else ink("M-28 -90 L28 -90 L30 10 L-30 10 Z M-12 -90 L-12 -112 L12 -112 L12 -90 M-14 -46 L14 -46 M-14 -26 L14 -26", 9, white, slate);
     });
   }
@@ -76,7 +76,7 @@ function shower(t) {
       c.globalAlpha *= on;
       ink("M-190 -236 L190 -236 L170 -196 L-170 -196 Z M-150 -196 L150 -196 L128 0 L-128 0 Z", 12, red, slate);
       ink("M-40 -236 Q-56 -280 -26 -300", 8, red); oval(-22, -308, 13, 15, 0, red, red);
-      ink("M0 -142 l12 26 l28 3 l-21 19 l6 28 l-25 -15 l-25 15 l6 -28 l-21 -19 l28 -3 Z", 7, red);
+      ink("M0 -142 l12 26 l28 3 l-21 19 l6 28 l-25 -15 l-25 15 l6 -28 l-21 -19 l28 -3 Z", 7, gold);
     });
     c.restore();
   }
@@ -88,7 +88,7 @@ function shower(t) {
     oval(x, y, 60, 59, 10);
     ink(`M${x-22} ${y-16} q8 -10 16 0 M${x+8} ${y-16} q8 -10 16 0`, 7); oval(x, y+18, 15, 13, 7, white, dark);
   });
-  if (win > 0) range(26, i => { const k = ((t-TROPHY)*0.55+i*0.137) % 1; ink(`M${40+(i*389)%1000+20*sin(k*9+i)} ${660+900*k} l${10*cos(i+t*6)} 14`, 8, i % 2 ? red : white); });
+  if (win > 0) range(26, i => { const k = ((t-TROPHY)*0.55+i*0.137) % 1; ink(`M${40+(i*389)%1000+20*sin(k*9+i)} ${660+900*k} l${10*cos(i+t*6)} 14`, 8, i % 2 ? gold : white); });
   // Afterwards, only drips.
   if (t > OFF+0.3) { const k = ((t-OFF-0.3) % 0.9)/0.9; if (k < 0.6) oval(620, 716+870*(k/0.6)**2, 6, 9, 0, grey, grey); }
 }

@@ -3,7 +3,7 @@ import { ExplainerStage } from "/core/runtime/stage.js";
 import { TAU, clamp, lerp } from "/core/runtime/motion.js";
 import { bind, paintGrain, ease, pulse, place, ink, oval, marker, feature, slate, white, red, pink, grey } from "/reels/ink.js";
 export { TAU, clamp, lerp } from "/core/runtime/motion.js";
-export { ease, pulse, place, ink, oval, dot, cup, slate, white, red, pink, grey } from "/reels/ink.js";
+export { ease, pulse, place, ink, oval, dot, cup, slate, white, red, gold, pink, grey } from "/reels/ink.js";
 
 export const dark = "#000000";
 /** Canvas context, available once reel() has run. */
@@ -26,7 +26,7 @@ export function label(text, x, y, { h = 60, color = white, limit = 900, age = 9 
   Object.assign(box, { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
 }
 
-/** A sentence over up to four lines: "/" breaks a line, a leading "*" makes it gold. */
+/** A sentence over up to four lines: "/" breaks a line, a leading "*" makes it red. */
 function sentence(text, age) {
   const lines = text.split("/"), longest = Math.max(...lines.map(l => l.replace("*", "").length));
   const h = Math.min(108, 1250/longest, 265/lines.length), gap = h*1.42;

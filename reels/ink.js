@@ -1,8 +1,9 @@
 // Shared drawing kit for the Minimal Ink reels, adapted from styles/mindset-minimal-ink.
 import { TAU, clamp, smoothstep, createRng, noise2D } from "/core/runtime/motion.js";
 
-// High-contrast palette. `slate` is the page and `red` the accent: the names predate the gold.
-export const slate = "#0F0F11", white = "#FFFFFF", red = "#FFC81E", pink = "#FF5C7A", grey = "#A9A9AE", shade = "#242427";
+// High-contrast palette. `slate` is the page, `red` the ink accent, `gold` only what shines: light, money, prizes.
+export const slate = "#0F0F11", white = "#FFFFFF", red = "#FF332D", gold = "#FFC81E", pink = "#FF5C7A", grey = "#A9A9AE", shade = "#242427";
+const GLOW = { [red]: "rgba(255,40,35,0.6)", [gold]: "rgba(255,190,20,0.6)" };
 let c, grain;
 /** Call once with the stage canvas context before drawing. */
 export function bind(ctx) { c = ctx; grain = paperGrain(); }
@@ -49,7 +50,7 @@ export function ink(path, width = 9, color = white, fill = null) {
   const p = typeof path === "string" ? new Path2D(path) : path;
   if (fill) { c.fillStyle = fill; c.fill(p); }
   if (width > 0) {
-    if (color === red) { c.shadowColor = "rgba(255,190,20,0.6)"; c.shadowBlur = 24; }
+    if (GLOW[color]) { c.shadowColor = GLOW[color]; c.shadowBlur = 24; }
     c.strokeStyle = color; c.lineWidth = width; c.stroke(p);
     c.shadowBlur = 0;
   }

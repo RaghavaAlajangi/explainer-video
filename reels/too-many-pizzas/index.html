@@ -7,7 +7,7 @@
 </head>
 <body>
 <script type="module">
-import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, grey, floorLine, clockFace, phone, pizza, hits, sin, cos, abs, max, min } from "/reels/story.js";
+import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, gold, grey, floorLine, clockFace, phone, pizza, hits, sin, cos, abs, max, min } from "/reels/story.js";
 
 function shop(x, y, s, color = white, sign = false) {
   if (s <= 0.02) return;
@@ -45,7 +45,7 @@ story({
         floorLine(); shop(760, 1590, 1.35, white, true);
         const pick = ease(u, 1.3, 1.6);
         range(3, i => pizza(140+i*175, 900-(i === 1 ? 36*pick : 0), (i === 1 ? 76+10*pick : 70)*bounce(u, 0.25+i*0.2)+0.01));
-        if (pick > 0.9) oval(315, 864, 108, 106, 9, red, "rgba(0,0,0,0)");
+        if (pick > 0.9) oval(315, 864, 108, 106, 9, gold, "rgba(0,0,0,0)");
         man(315, 1590, 1.05, { up: 0.6*(1-ease(u, 2, 2.2)), blink: 0.9*ease(u, 2, 2.2), hands: [[-62, -165], [lerp(62, 40, pick), lerp(-165, -530, pick)]] });
       } },
     { len: 2.8, text: "THEN YOU GET/*40 RESTAURANTS.", sfx: hits(20, 0.15, 0.1, "pop", 0.55),

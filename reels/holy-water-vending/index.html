@@ -7,7 +7,7 @@
 </head>
 <body>
 <script type="module">
-import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, grey, floorLine, coin, hits, sin, cos, abs, max, min } from "/reels/story.js";
+import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, gold, grey, floorLine, coin, hits, sin, cos, abs, max, min } from "/reels/story.js";
 
 function temple(color = grey) {
   ink("M60 830 L540 650 L1020 830 Z", 11, color, slate); ink("M80 830 L1000 830 L1000 880 L80 880 Z", 10, color, slate);
@@ -60,7 +60,7 @@ story({
     { len: 2.4, text: "YOU WANT/*HOLY WATER.", sfx: [[0.5, "chime", 0.8]],
       draw(u) {
         floorLine(); ink("M610 1592 L610 1400 L890 1400 L890 1592", 12, white, slate); urn(750, 1396, 1.15);
-        range(9, i => { const a = Math.PI*(1+i/8), k = 0.5+0.5*sin(u*6+i); ink(`M${750+230*cos(a)} ${1200+230*sin(a)} L${750+(262+30*k)*cos(a)} ${1200+(262+30*k)*sin(a)}`, 8, red); });
+        range(9, i => { const a = Math.PI*(1+i/8), k = 0.5+0.5*sin(u*6+i); ink(`M${750+230*cos(a)} ${1200+230*sin(a)} L${750+(262+30*k)*cos(a)} ${1200+(262+30*k)*sin(a)}`, 8, gold); });
         greek(300, 1590, 1.1, { look: 0.7, wide: 0.8, hands: [[-62, -165], [130, -300]] });
       } },
     { len: 2.6, text: "BUT THERE'S/*A PROBLEM.", sfx: [[0.6, "data_tick", 0.7], [0.9, "sub_drop", 0.6], [1.6, "data_tick", 0.7]],
@@ -98,7 +98,7 @@ story({
         // It is a very small cup.
         const x = 540+110*1.35, y = 1590+1.35*lerp(-250, -470, k)-20;
         ink(`M${x-20} ${y-40} L${x+20} ${y-40} L${x+14} ${y} L${x-14} ${y} Z`, 8, red, slate);
-        range(7, i => { const a = Math.PI*(1.05+i*0.15); ink(`M${x+54*cos(a)} ${y-20+54*sin(a)} L${x+(76+12*sin(u*7+i))*cos(a)} ${y-20+(76+12*sin(u*7+i))*sin(a)}`, 7, red); });
+        range(7, i => { const a = Math.PI*(1.05+i*0.15); ink(`M${x+54*cos(a)} ${y-20+54*sin(a)} L${x+(76+12*sin(u*7+i))*cos(a)} ${y-20+(76+12*sin(u*7+i))*sin(a)}`, 7, gold); });
       } },
     { len: 4.2, text: "EVEN TEMPLES HAD TO/STOP PEOPLE TAKING/*UNLIMITED FREE STUFF.", sfx: [[1, "click", 0.7], [1.1, "chime", 0.4], [2, "click", 0.7], [2.1, "chime", 0.4], [3, "data_tick", 0.7]],
       draw(u) {

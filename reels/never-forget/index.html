@@ -7,14 +7,14 @@
 </head>
 <body>
 <script type="module">
-import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, grey, floorLine, keys, hits, sin, cos, abs, max, min, TAU } from "/reels/story.js";
+import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, gold, grey, floorLine, keys, hits, sin, cos, abs, max, min, TAU } from "/reels/story.js";
 
 // Memories as photographs. 0-3 are nice, 4-9 are not.
 const SCENES = [
   () => { oval(0, 0, 34, 33, 6); ink("M-14 -8 l1 1 M14 -8 l1 1 M-14 10 q14 12 28 0", 7); },
   () => { ink("M-44 40 L-44 0 L0 -36 L44 0 L44 40 Z M-10 40 L-10 14 L12 14 L12 40", 7); },
   () => { ink("M-44 -26 L10 -26 L10 10 L-18 10 L-30 26 L-30 10 L-44 10 Z M20 -4 L46 -4 L46 28 L36 28 L28 40 L26 28 L4 28", 7); },
-  () => { ink("M-36 34 L36 34 L36 0 L-36 0 Z M0 0 L0 -20", 7); dot(0, -28, 6, red); },
+  () => { ink("M-36 34 L36 34 L36 0 L-36 0 Z M0 0 L0 -20", 7); dot(0, -28, 6, gold); },
   () => { ink("M-46 36 L46 36", 5, grey); place(-10, 34, 0.17, 1.4, () => man(0, 0, 1, { mouth: 0.8 })); },
   () => { man(-26, 44, 0.19, { hands: [[-62, -165], [110, -430]] }); man(30, 44, 0.19, { color: grey, look: 0.9 }); },
   () => { ink("M0 34 C-60 -8 -36 -48 -8 -32 L0 -22 L8 -32 C36 -48 60 -8 0 34 Z M4 -24 L-10 -4 L10 8 L-2 30", 7, red); },
@@ -48,7 +48,7 @@ story({
         range(20, i => { const x = 540+(i%5)*95, y = 870+(i/5|0)*92; ink(`M${x-28} ${y-28} l56 0 l0 56 l-56 0 Z`, 5, grey); if (u > 0.2+i*0.06) { ink(`M${x-16} ${y+16} l32 0 l0 -18 l-32 0 Z M${x} ${y-2} l0 -8`, 5, red); } });
         man(260, 1590, 1.15, { look: 0.6, blink: 0.9*during(u, 1.6, 2.8), hands: [[-62, -165], [110, -290]] });
         const x = 260+110*1.15, y = 1590-290*1.15-16, k = bounce(u, 1.4);
-        if (k > 0.02) place(x+30, y, k, 0, () => { ink("M-76 0 L76 0 L70 -66 L-70 -66 Z M-72 -34 q18 14 36 0 t36 0 t36 0 t36 0", 9, white, slate); for (const p of [-36, 0, 36]) { ink(`M${p} -68 l0 -28`, 7); oval(p, -108, 6, 10+3*sin(u*20+p), 0, red, red); } });
+        if (k > 0.02) place(x+30, y, k, 0, () => { ink("M-76 0 L76 0 L70 -66 L-70 -66 Z M-72 -34 q18 14 36 0 t36 0 t36 0 t36 0", 9, white, slate); for (const p of [-36, 0, 36]) { ink(`M${p} -68 l0 -28`, 7); oval(p, -108, 6, 10+3*sin(u*20+p), 0, gold, gold); } });
       } },
     { len: 2.8, text: "OR WHERE YOU/*LEFT YOUR KEYS.", sfx: [[0.5, "radar_ping", 0.9], [0.9, "whoosh", 0.6], [1.3, "chime", 0.8]],
       draw(u) {

@@ -10,7 +10,7 @@
 // 9:16 looping reel. SFX only. Drawing helpers live in reels/ink.js.
 import { ExplainerStage } from "/core/runtime/stage.js";
 import { TAU, clamp, lerp } from "/core/runtime/motion.js";
-import { bind, paintGrain, ease, pulse, place, ink, oval, dot, marker, feature, slate, white, red, grey } from "/reels/ink.js";
+import { bind, paintGrain, ease, pulse, place, ink, oval, dot, marker, feature, slate, white, red, gold, grey } from "/reels/ink.js";
 
 const DUR = 25.4, dark = "#000000";
 const says = [
@@ -126,7 +126,7 @@ function clock(t) {
     ink("M-34 56 L-50 82 M34 56 L50 82 M-50 -58 Q-70 -92 -28 -84 Z M50 -58 Q70 -92 28 -84 Z", 9, white, slate);
     oval(0, 0, 70, 68, 10);
     ink("M0 2 L0 -44 M0 2 L-20 28", 8);
-    if (ring > 0.5) for (const s of [-1, 1]) ink(`M${s*92} -40 q${s*20} 32 0 66 M${s*116} -56 q${s*30} 46 0 98`, 7, red);
+    if (ring > 0.5) for (const s of [-1, 1]) ink(`M${s*92} -40 q${s*20} 32 0 66 M${s*116} -56 q${s*30} 46 0 98`, 7, gold);
   });
 }
 

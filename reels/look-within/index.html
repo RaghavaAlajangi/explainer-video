@@ -11,7 +11,7 @@
 // 9:16 looping reel. SFX only. Drawing helpers live in reels/ink.js.
 import { ExplainerStage } from "/core/runtime/stage.js";
 import { clamp, lerp } from "/core/runtime/motion.js";
-import { bind, paintGrain, ease, pulse, place, ink, oval, dot, marker, feature, cup, slate, white, red } from "/reels/ink.js";
+import { bind, paintGrain, ease, pulse, place, ink, oval, dot, marker, feature, cup, slate, white, red, gold } from "/reels/ink.js";
 
 const dark = "#000000";
 const DUR = 22.4;
@@ -105,7 +105,7 @@ function doorway(t, open, inside) {
   if (drawn < 1) return;
   const a = open*2.05, edge = l+w*cos(a), flare = 20*sin(a);
   ink(`M${l} ${top} L${edge} ${top-flare} L${edge} ${top+h+flare} L${l} ${top+h} Z`, 7, red, slate);
-  dot(lerp(l, edge, 0.8), y+8, 6, red);
+  dot(lerp(l, edge, 0.8), y+8, 6, gold);
 }
 
 function world(t) {

@@ -7,7 +7,7 @@
 </head>
 <body>
 <script type="module">
-import { reel, man, range, during, bounce, steps, c, dark, TAU, clamp, lerp, ease, pulse, ink, oval, dot, slate, white, red } from "/reels/reel.js";
+import { reel, man, range, during, bounce, steps, c, dark, TAU, clamp, lerp, ease, pulse, ink, oval, dot, slate, white, red, gold } from "/reels/reel.js";
 const { sin, cos, hypot } = Math;
 const duration = 14, idle = (t, n) => sin(TAU*n*t/duration);
 const REVEAL = 6.4, OFF = 10.6;
@@ -21,8 +21,8 @@ function spotlight(x, y, k, lean = 0) {
   c.save();
   c.globalAlpha *= k;
   ink(`M${lx-16} ${ly} L${lx+16} ${ly} L${x+82} ${y} L${x-82} ${y} Z`, 0, white, "rgba(255,200,30,0.2)");
-  oval(x, y, 84, 15, 5, red, "rgba(255,200,30,0.28)");
-  ink(`M${lx-13} ${ly-26} L${lx+13} ${ly-26} L${lx+22} ${ly+4} L${lx-22} ${ly+4} Z`, 6, red, slate);
+  oval(x, y, 84, 15, 5, gold, "rgba(255,200,30,0.28)");
+  ink(`M${lx-13} ${ly-26} L${lx+13} ${ly-26} L${lx+22} ${ly+4} L${lx-22} ${ly+4} Z`, 6, gold, slate);
   c.restore();
 }
 

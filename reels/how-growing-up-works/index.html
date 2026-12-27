@@ -7,7 +7,7 @@
 </head>
 <body>
 <script type="module">
-import { reel, man, label, range, during, bounce, steps, c, dark, TAU, clamp, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, grey } from "/reels/reel.js";
+import { reel, man, label, range, during, bounce, steps, c, dark, TAU, clamp, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, gold, grey } from "/reels/reel.js";
 const { sin, cos, abs, PI, floor } = Math;
 const duration = 20, idle = (t, n) => sin(TAU*n*t/duration);
 const JUMPS = [2.9, 3.6, 4.3], SPURTS = [5.4, 5.9, 6.4, 6.9], KEYS = 7.7, UNLOCK = [8.5, 8.75, 9.0], THROUGH = 10.6;
@@ -46,8 +46,8 @@ function wall(t) {
   if (t < UNLOCK[2]) {
     if (t < KEYS) ink("M540 806 L540 826 q14 14 0 18", 8);
     place(keysX, keysY, 1, 0.08*idle(t, 8), () => {
-      oval(0, 0, 24, 24, 8, red);
-      ink("M-10 22 L-20 72 l-14 -3 M-17 56 l-12 -3 M10 22 L18 74 l14 -3 M15 58 l12 -3", 7, red);
+      oval(0, 0, 24, 24, 8, gold);
+      ink("M-10 22 L-20 72 l-14 -3 M-17 56 l-12 -3 M10 22 L18 74 l14 -3 M15 58 l12 -3", 7, gold);
     });
   }
 }

@@ -7,7 +7,7 @@
 </head>
 <body>
 <script type="module">
-import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, grey, floorLine, phone, coin, icon, confetti, hits, sin, cos, abs, max } from "/reels/story.js";
+import { story, man, label, range, during, bounce, c, dark, lerp, ease, pulse, place, ink, oval, dot, slate, white, red, gold, grey, floorLine, phone, coin, icon, confetti, hits, sin, cos, abs, max } from "/reels/story.js";
 
 const GRID = range(9, i => [560+(i%3)*165, 790+(i/3|0)*170]);
 // Nobody remembers signing up with this one.
@@ -53,7 +53,7 @@ story({
         const hit = ease(u, 0.88, 0.95);
         man(300, 1590-30*abs(sin(max(0, u-1)*9))*during(u, 1, 2.6), 1.15, { look: 0.7, wide: 0.5, blink: 0.9*during(u, 1, 2.6), hands: [[-80, -165-240*hit], [lerp(80, 150, ease(u, 0.5, 0.88)), lerp(-200, -300, ease(u, 0.5, 0.88))]] });
         place(720, 1130, 1-0.08*pulse(u, 0.85, 0.2), 0, () => {
-          ink("M-240 -110 L240 -116 L244 108 L-238 114 Z", 13, red, hit > 0.5 ? red : slate);
+          ink("M-240 -110 L240 -116 L244 108 L-238 114 Z", 13, gold, hit > 0.5 ? gold : slate);
           label("FREE", 0, 0, { h: 130, limit: 420, color: hit > 0.5 ? dark : white });
         });
         if (hit > 0.5) label("FOR NOW", 720, 1300, { h: 34, color: grey, age: u-1.5 });

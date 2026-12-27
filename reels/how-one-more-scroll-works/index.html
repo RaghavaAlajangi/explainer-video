@@ -7,7 +7,7 @@
 </head>
 <body>
 <script type="module">
-import { reel, man, label, range, during, c, dark, TAU, clamp, lerp, ease, pulse, place, ink, oval, slate, white, red, grey } from "/reels/reel.js";
+import { reel, man, label, range, during, c, dark, TAU, clamp, lerp, ease, pulse, place, ink, oval, slate, white, red, gold, grey } from "/reels/reel.js";
 const { sin, cos, exp } = Math;
 const duration = 17, idle = (t, n) => sin(TAU*n*t/duration);
 const SCROLLS = [3.2, 5.3, 7.1, 8.6, 9.9, 11.0, 11.9], LEVELS = [0.7, 0.58, 0.46, 0.34, 0.23, 0.13, 0.05, 0.0];
@@ -46,8 +46,8 @@ reel({
     oval(300, 750+260*ease(t, 3, 12), 36, 36, 7, grey);
     const sy = lerp(1080, 850, dawn);
     if (dawn > 0) {
-      oval(240, sy, 62, 62, 9, red, red);
-      for (const i of range(12, k => k)) { const a = i*TAU/12+t*0.3; ink(`M${240+84*cos(a)} ${sy+84*sin(a)} L${240+112*cos(a)} ${sy+112*sin(a)}`, 8, red); }
+      oval(240, sy, 62, 62, 9, gold, gold);
+      for (const i of range(12, k => k)) { const a = i*TAU/12+t*0.3; ink(`M${240+84*cos(a)} ${sy+84*sin(a)} L${240+112*cos(a)} ${sy+112*sin(a)}`, 8, gold); }
     }
     c.restore();
     ink("M90 670 L390 670 L390 970 L90 970 Z M240 670 L240 970 M90 820 L390 820", 10);
