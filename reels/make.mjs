@@ -1,9 +1,10 @@
 // node reels/make.mjs check  <id...>  stills of every scene + cover -> tmp/reels/sheet.png
-// node reels/make.mjs render <id...>  out/<id>.mp4 + out/<id>-cover.png, then measures them
+// <id> is the folder name, with its posting date once it has one: 2026-12-27-how-sleep-works
+// node reels/make.mjs render <id...>  <id>.mp4 + <id>-cover.png in reels/<id>/, then measures them
 // node reels/make.mjs script <id...>  writes reels/<id>/voice.txt, the text to record
 // Reels have sound effects only. Add --voice to check or render to use the recording saved as
 // reels/<id>/voice.mp3 (or .wav, .m4a). Works for narrate() reels.
-// Add --to=<dir> to render somewhere other than out/.
+// Add --to=<dir> to render somewhere other than reels/<id>/.
 import { execFile } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -130,7 +131,7 @@ async function foley(browser, server, id, mp4, bin) {
   const { page } = await open(browser, server, id);
   const { events, duration } = await page.evaluate(() => window.EXPLAINER_META);
   await page.close();
-  const list = path.join(TMP, `${id}-events.json`), wav = path.join(TMP, `${id}-foley.wav`), mixed = at(OUT, `${id}.tmp.mp4`);
+  const list = path.join(TMP, `${id}-events.json`), wav = path.join(TMP, `${id}-foley.wav`), mixed = at(outDir(id), `${id}.tmp.mp4`);
   writeFileSync(list, JSON.stringify(events));
   const { stdout } = await run(bin, ["reels/foley.py", list, String(duration), wav]);
   if (!stdout.includes("mixed")) return;
@@ -140,17 +141,17 @@ async function foley(browser, server, id, mp4, bin) {
 
 async function render(ids, browser, server) {
   const EXPLAINER_PYTHON = await python();
-  mkdirSync(at(OUT), { recursive: true });
   await each(ids, async id => {
-    const mp4 = at(OUT, `${id}.mp4`);
+    const mp4 = at(outDir(id), `${id}.mp4`);
+    mkdirSync(at(outDir(id)), { recursive: true });
     await timing(browser, server, id);
-    await run(process.execPath, ["core/build-film.mjs", `reels/${id}/index.html`, "--aspect", "9:16", "--bgm", "none", "--no-voice", "--out", `${OUT}/${id}.mp4`], { EXPLAINER_PYTHON });
+    await run(process.execPath, ["core/build-film.mjs", `reels/${id}/index.html`, "--aspect", "9:16", "--bgm", "none", "--no-voice", "--out", `${outDir(id)}/${id}.mp4`], { EXPLAINER_PYTHON });
     await foley(browser, server, id, mp4, EXPLAINER_PYTHON);
     await cover(browser, server, id, path.join(TMP, `${id}-cover.png`));
-    copyFileSync(path.join(TMP, `${id}-cover.png`), at(OUT, `${id}-cover.png`));
+    copyFileSync(path.join(TMP, `${id}-cover.png`), at(outDir(id), `${id}-cover.png`));
     if (VOICE) {
       // Effects sit under the voice and dip while it speaks.
-      const mixed = at(OUT, `${id}.tmp.mp4`);
+      const mixed = at(outDir(id), `${id}.tmp.mp4`);
       await ffmpeg("-i", mp4, "-i", recording(id), "-filter_complex",
         "[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-15:TP=-2,aresample=48000,apad,asplit[voice][key];" +
         "[0:a]aresample=48000,volume=-9dB[fx];[fx][key]sidechaincompress=threshold=0.03:ratio=4:attack=10:release=250[low];" +
@@ -160,7 +161,7 @@ async function render(ids, browser, server) {
     }
     let sound = await loudness(mp4);
     if (sound.peak > -0.5) {
-      const fixed = at(OUT, `${id}.tmp.mp4`);
+      const fixed = at(outDir(id), `${id}.tmp.mp4`);
       await ffmpeg("-i", mp4, "-c:v", "copy", "-af", "aresample=192000,alimiter=limit=0.7:level=false:attack=1:release=60,aresample=48000", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", fixed);
       renameSync(fixed, mp4);
       sound = await loudness(mp4);
@@ -172,7 +173,7 @@ async function render(ids, browser, server) {
   });
 }
 
-const args = process.argv.slice(2), OUT = args.find(a => a.startsWith("--to="))?.slice(5) || "out", VOICE = args.includes("--voice");
+const args = process.argv.slice(2), TO = args.find(a => a.startsWith("--to="))?.slice(5), outDir = id => TO || `reels/${id}`, VOICE = args.includes("--voice");
 const [mode, ...ids] = args.filter(a => !a.startsWith("--")), job = { check, render, script }[mode];
 const missing = ids.filter(id => !existsSync(at("reels", id, "index.html")));
 if (!job || !ids.length || missing.length) {

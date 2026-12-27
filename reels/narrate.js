@@ -67,7 +67,7 @@ function layout(words) {
  */
 export async function narrate({ id, title, cover, scenes, tail = 1.4 }) {
   const parsed = scenes.map(s => parse(s.say)), all = parsed.flat(), text = all.map(w => w.word).join(" ");
-  const saved = await fetch(`/reels/${id}/words.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+  const saved = await fetch("words.json").then(r => r.ok ? r.json() : null).catch(() => null);
   const times = saved?.text === text ? saved.words : guess(all);
   all.forEach((w, i) => { [w.start, w.end] = times[i]; });
   const starts = parsed.map((words, i) => i ? Math.max(0, words[0].start-0.12) : 0);

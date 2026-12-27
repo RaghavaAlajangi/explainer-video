@@ -7,9 +7,12 @@ description: Turn a story script or idea into a finished Instagram reel in this 
 
 Input: a story script, or a file of several. Output for each one:
 
-- `out/<id>.mp4`
-- `out/<id>-cover.png`
+- `reels/<id>/<id>.mp4`
+- `reels/<id>/<id>-cover.png`
 - `reels/<id>/ig.txt`, caption and hashtags only, ready to paste
+
+`<id>` is the folder name, which starts with the posting date: `2027-01-25-the-panic-sell`.
+Git ignores the video and cover. Everything else in the folder is tracked.
 
 **Silent is the default**: sound effects only, no voice, one round, straight to the finished video.
 Don't offer or prepare a voiceover. Voice is a switch: only when the user types `/reel voice ...`
@@ -26,8 +29,11 @@ yourself and carry on. Ask only if the script can't be understood.
 - Sound effects only. No music, and no voice unless switched on. It must make sense on mute.
 - Near-black background, white ink, glowing red accent (the page is called redink.logic), grey for background
   things. Pink only for strain (tired eyes, flushed face). In code the page is `slate`.
-- `gold` is a highlight for what shines: light, money, prizes, the thing being chosen. One or two
-  moments a reel, never in captions, never more of it than red.
+- White, red and yellow are the page's three colours, and **every reel uses all three**. Yellow is `gold` in code.
+  It marks what shines: light, money, prizes, the thing being chosen. Give it one or two clear moments a reel,
+  at least one of them on screen for a second or more. Never in captions, never more of it than red.
+  This holds for wordless reels too, and when a script says only one thing is red: that limits red, not yellow.
+  Only leave yellow out if the user asks for that.
 - Text on a red-filled or gold-filled shape is `dark`, never white.
 - The last frame wipes into the first, so it loops.
 - Deadpan. The drawing carries the joke; the caption stays plain.
@@ -49,15 +55,16 @@ yourself and carry on. Ask only if the script can't be understood.
 ## 2. Write the scenes
 
 Read `reels/narrate.js`, `reels/story.js` and `reels/reel.js` for the props and `man()` options, and
-`reels/why-we-keep-boxes/index.html` as the quality bar. Reuse props before drawing new ones.
-Pick a short kebab-case id, then:
+`reels/2027-01-16-why-we-keep-boxes/index.html` as the quality bar. Reuse props before drawing new ones.
+Pick a short kebab-case name without a date, then run this. It creates the folder with the first free posting
+date in front and prints the folder name. Use that printed name as `<id>` everywhere else:
 
 ```bash
-python reels/page.py <id> "<Title>" <<'E'
+python reels/page.py <name> "<Title>" <<'E'
 import { narrate, man, floorLine, ease } from "/reels/narrate.js";
 
 narrate({
-  id: "<id>", title: "<Title>",
+  id: "<name>", title: "<Title>",
   cover: { scene: 0, u: 2, text: "SHORT HOOK./*RED LINE." },
   scenes: [
     { say: "You bought *a plant.*", sfx: [["plant.", "pop", 0.7]],
@@ -84,7 +91,7 @@ E
   dun_low, clang, tom, torch, plink, choir, creak, exhale, slide_down, squeak from `reels/foley.py`.
   Put each one on a visible action. If a script needs another, add a function there.
 - No words at all, when the script says so: use `story({ small: true, ... })` with a `len` per scene. Give only
-  scene 1 a `text`: a short heading that names the topic. As in `reels/the-heavy-crown/index.html`. Check several moments of each scene, since no caption explains it.
+  scene 1 a `text`: a short heading that names the topic. As in `reels/2027-01-22-the-heavy-crown/index.html`. Check several moments of each scene, since no caption explains it.
 
 ## 3. Caption file
 
@@ -98,7 +105,7 @@ node reels/make.mjs check <id...>    # quick stills
 node reels/make.mjs render <id...>   # about 1 to 2 minutes each, four at a time; run in the background
 ```
 
-After `check`, open `tmp/reels/sheet.png` and fix anything cut off, hidden or unclear, or a caption
+After `check`, open `tmp/reels/sheet.png` and fix anything cut off, hidden or unclear, a reel with no yellow, or a caption
 touching the scene. The loop must say "exact". Repeat until clean, then render.
 The render runs the text layout check and fails if text overlaps or leaves the frame.
 Afterwards open each `tmp/reels/<id>-final.png`: motion between scenes can still cross a caption.
@@ -106,8 +113,12 @@ Afterwards open each `tmp/reels/<id>-final.png`: motion between scenes can still
 ## 5. Hand over
 
 A table linking each video, cover and caption, then any wording you changed and any older reel it
-resembles. Say that you can't hear the audio. If `reels/posting-plan.md` exists, offer to add
-the reel to it. Don't commit unless asked.
+resembles. Say that you can't hear the audio. Don't commit unless asked.
+
+Add the reel to `reels/posting-plan.md` on the date in its folder name, without asking: the table row, its own
+section and the results row, like the others. Tell the user the date.
+
+If the date changes, or an old reel without one gets one, rename the folder, the video and the cover, and update the paths in the plan. The `id` in `index.html` stays undated.
 
 ## Voice switch (`/reel voice <script, idea or existing id>`)
 
@@ -121,5 +132,5 @@ Works on a new script or on any existing reel made with `narrate()`. The first 2
    so scenes may need adjusting to the real pace. If too little of the script is heard, the
    recording and the script don't match. If `say` changes, the voice must be recorded again.
 
-`--voice` replaces `out/<id>.mp4`; running without it makes the silent version again.
+`--voice` replaces `reels/<id>/<id>.mp4`; running without it makes the silent version again.
 Never commit a recording without asking: the repo may be public.

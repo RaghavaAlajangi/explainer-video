@@ -7,6 +7,8 @@ __pycache__/
 out
 out/
 renders/
+reels/*/*.mp4
+reels/*/*.png
 tmp/
 *.tmp.*
 .env
