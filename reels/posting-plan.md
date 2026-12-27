@@ -1,48 +1,35 @@
-# Instagram posting plan: 27 Dec 2026 to 15 Jan 2027
+# Instagram posting plan: 26 Dec 2026 to 14 Jan 2027
 
 One reel a day. Times are Berlin time (19:00 is 13:00 in New York).
 
 - Around 5 Jan: compare shares and average watch time, then write 7 to 10 new scripts from the winners.
-- From 16 Jan: post the new reels daily, or slow down if there aren't enough good ones.
+- From 15 Jan: post the new reels daily, or slow down if there aren't enough good ones.
 - Spares, if not posted yet: look-within and breathe-in.
 
 | Done | Date | Time | Reel | Why then |
 |---|---|---|---|---|
-| [ ] | Sun 27 Dec | 19:00 | fridge-refresh | Holiday leftovers week. Easiest to get, so it goes first. |
-| [ ] | Mon 28 Dec | 19:00 | how-sleep-works | Late nights between the holidays. |
-| [ ] | Tue 29 Dec | 19:00 | holy-water-vending | The surprising one. Gives people a fact to share. |
-| [ ] | Wed 30 Dec | 19:00 | how-one-more-scroll-works | Everyone is off work and scrolling. |
+| [x] | Sat 26 Dec | | fridge-refresh | Posted. |
+| [ ] | Sun 27 Dec | 19:00 | how-sleep-works | Late nights between the holidays. |
+| [ ] | Mon 28 Dec | 19:00 | holy-water-vending | The surprising one. Gives people a fact to share. |
+| [ ] | Tue 29 Dec | 19:00 | how-one-more-scroll-works | Everyone is off work and scrolling. |
+| [ ] | Wed 30 Dec | 19:00 | sunk-cost-movie | Holiday week, when people watch films. |
 | [ ] | Thu 31 Dec | 12:00 | forgotten-subscription | Year-end money check. Noon, because the evening is New Year's Eve. |
 | [ ] | Fri 1 Jan | 19:00 | how-regret-works | New Year's Day, when people look back. |
-| [ ] | Sat 2 Jan | 19:00 | how-growing-up-works | A quiet Saturday, nine days before dinner-forever. |
+| [ ] | Sat 2 Jan | 19:00 | how-growing-up-works | A quiet Saturday, a week before dinner-forever. |
 | [ ] | Sun 3 Jan | 19:00 | afraid-of-being-late | Night before many people go back to work and set alarms. |
 | [ ] | Mon 4 Jan | 19:00 | how-meetings-work | First Monday back in meetings. |
-| [ ] | Tue 5 Jan | 19:00 | imaginary-arguments | Nine days before the other argument reel. |
-| [ ] | Wed 6 Jan | 19:00 | how-saving-money-works | After the holiday spending. |
-| [ ] | Thu 7 Jan | 19:00 | too-many-pizzas | Dinner time in Europe. |
-| [ ] | Fri 8 Jan | 19:00 | how-confidence-works | A week before nobody-noticed. |
-| [ ] | Sat 9 Jan | 19:00 | sunk-cost-movie | Saturday, movie night. |
+| [ ] | Tue 5 Jan | 19:00 | imaginary-arguments | Eight days before the other argument reel. |
+| [ ] | Wed 6 Jan | 19:00 | too-many-pizzas | Dinner time in Europe. |
+| [ ] | Thu 7 Jan | 19:00 | how-confidence-works | A week before nobody-noticed. |
+| [ ] | Fri 8 Jan | 19:00 | how-saving-money-works | After the holiday spending. |
+| [ ] | Sat 9 Jan | 19:00 | dinner-forever | Three days after the pizza reel, so the food jokes don't stack. |
 | [ ] | Sun 10 Jan | 19:00 | how-advice-works | A light one for Sunday. |
-| [ ] | Mon 11 Jan | 19:00 | dinner-forever | Four days after the pizza reel, so the food jokes don't stack. |
-| [ ] | Tue 12 Jan | 19:00 | how-productivity-works | Work theme, eight days after meetings. |
-| [ ] | Wed 13 Jan | 19:00 | never-forget | A slower what-if, after the jokes. |
-| [ ] | Thu 14 Jan | 19:00 | how-overthinking-an-argument-works | Nine days after imaginary-arguments. |
-| [ ] | Fri 15 Jan | 19:00 | nobody-noticed | Strong ending. A week after how-confidence-works. |
+| [ ] | Mon 11 Jan | 19:00 | how-productivity-works | Work theme for Monday, a week after meetings. |
+| [ ] | Tue 12 Jan | 19:00 | never-forget | A slower what-if, after the jokes. |
+| [ ] | Wed 13 Jan | 19:00 | how-overthinking-an-argument-works | Eight days after imaginary-arguments. |
+| [ ] | Thu 14 Jan | 19:00 | nobody-noticed | Strong ending. A week after how-confidence-works. |
 
-## 1. Sun 27 Dec, 19:00: fridge-refresh
-
-- Video: `out/high-contrast/fridge-refresh.mp4`
-- Cover: `out/high-contrast/fridge-refresh-cover.png`
-
-```text
-the fridge isn't an app. it doesn't refresh.
-
-checked again while writing this.
-
-#fridge #relatable #observationalcomedy #animation #surrealhumor
-```
-
-## 2. Mon 28 Dec, 19:00: how-sleep-works
+## 2. Sun 27 Dec, 19:00: how-sleep-works
 
 - Video: `out/high-contrast/how-sleep-works.mp4`
 - Cover: `out/high-contrast/how-sleep-works-cover.png`
@@ -55,7 +42,7 @@ he was not waving at me.
 #animation #overthinking #surrealhumor #absurdhumor #cantsleep
 ```
 
-## 3. Tue 29 Dec, 19:00: holy-water-vending
+## 3. Mon 28 Dec, 19:00: holy-water-vending
 
 - Video: `out/high-contrast/holy-water-vending.mp4`
 - Cover: `out/high-contrast/holy-water-vending-cover.png`
@@ -70,7 +57,7 @@ no refunds.
 #history #ancientgreece #invention #animation #todayilearned
 ```
 
-## 4. Wed 30 Dec, 19:00: how-one-more-scroll-works
+## 4. Tue 29 Dec, 19:00: how-one-more-scroll-works
 
 - Video: `out/high-contrast/how-one-more-scroll-works.mp4`
 - Cover: `out/high-contrast/how-one-more-scroll-works-cover.png`
@@ -83,124 +70,7 @@ you can stop after this one.
 #animation #doomscrolling #screentime #surrealhumor #relatable
 ```
 
-## 5. Thu 31 Dec, 12:00: forgotten-subscription
-
-- Video: `out/high-contrast/forgotten-subscription.mp4`
-- Cover: `out/high-contrast/forgotten-subscription-cover.png`
-
-```text
-you might be paying rent to companies you don't remember.
-
-they remember you.
-
-#subscriptions #moneyhumor #adulting #animation #relatable
-```
-
-## 6. Fri 1 Jan, 19:00: how-regret-works
-
-- Video: `out/high-contrast/how-regret-works.mp4`
-- Cover: `out/high-contrast/how-regret-works-cover.png`
-
-```text
-how regret works.
-
-he kept his options open.
-
-#animation #regret #overthinking #surrealhumor #relatable
-```
-
-## 7. Sat 2 Jan, 19:00: how-growing-up-works
-
-- Video: `out/high-contrast/how-growing-up-works.mp4`
-- Cover: `out/high-contrast/how-growing-up-works-cover.png`
-
-```text
-how growing up works.
-
-anyway what do you want for dinner.
-
-#animation #adulting #growingup #surrealhumor #relatable
-```
-
-## 8. Sun 3 Jan, 19:00: afraid-of-being-late
-
-- Video: `out/high-contrast/afraid-of-being-late.mp4`
-- Cover: `out/high-contrast/afraid-of-being-late-cover.png`
-
-```text
-we invented clocks to organise our lives. then organised our lives around clocks.
-
-set an alarm to watch this again.
-
-#alarmclock #modernlife #history #animation #relatable
-```
-
-## 9. Mon 4 Jan, 19:00: how-meetings-work
-
-- Video: `out/high-contrast/how-meetings-work.mp4`
-- Cover: `out/high-contrast/how-meetings-work-cover.png`
-
-```text
-how meetings work.
-
-kevin has been dead since the second agenda item.
-
-#animation #meetings #officehumor #corporatehumor #surrealhumor
-```
-
-## 10. Tue 5 Jan, 19:00: imaginary-arguments
-
-- Video: `out/high-contrast/imaginary-arguments.mp4`
-- Cover: `out/high-contrast/imaginary-arguments-cover.png`
-
-```text
-your brain has won 47 arguments today.
-
-court is back in session tonight at 2am.
-
-#overthinking #psychology #surrealhumor #animation #relatable
-```
-
-## 11. Wed 6 Jan, 19:00: how-saving-money-works
-
-- Video: `out/high-contrast/how-saving-money-works.mp4`
-- Cover: `out/high-contrast/how-saving-money-works-cover.png`
-
-```text
-how saving money works.
-
-the pig is doing great.
-
-#animation #savingmoney #moneyhumor #adulting #surrealhumor
-```
-
-## 12. Thu 7 Jan, 19:00: too-many-pizzas
-
-- Video: `out/high-contrast/too-many-pizzas.mp4`
-- Cover: `out/high-contrast/too-many-pizzas-cover.png`
-
-```text
-you wanted more options.
-
-now you can't choose a pizza.
-
-#pizza #decisionfatigue #psychology #animation #relatable
-```
-
-## 13. Fri 8 Jan, 19:00: how-confidence-works
-
-- Video: `out/high-contrast/how-confidence-works.mp4`
-- Cover: `out/high-contrast/how-confidence-works-cover.png`
-
-```text
-how confidence works.
-
-they're all busy.
-
-#animation #confidence #socialanxiety #surrealhumor #relatable
-```
-
-## 14. Sat 9 Jan, 19:00: sunk-cost-movie
+## 5. Wed 30 Dec, 19:00: sunk-cost-movie
 
 - Video: `out/high-contrast/sunk-cost-movie.mp4`
 - Cover: `out/high-contrast/sunk-cost-movie-cover.png`
@@ -215,20 +85,124 @@ potato 2 was worse.
 #sunkcostfallacy #psychology #decisionmaking #animation #relatable
 ```
 
-## 15. Sun 10 Jan, 19:00: how-advice-works
+## 6. Thu 31 Dec, 12:00: forgotten-subscription
 
-- Video: `out/high-contrast/how-advice-works.mp4`
-- Cover: `out/high-contrast/how-advice-works-cover.png`
+- Video: `out/high-contrast/forgotten-subscription.mp4`
+- Cover: `out/high-contrast/forgotten-subscription-cover.png`
 
 ```text
-how advice works.
+you might be paying rent to companies you don't remember.
 
-mine is different. it's a whole thing.
+they remember you.
 
-#animation #advice #overthinking #surrealhumor #relatable
+#subscriptions #moneyhumor #adulting #animation #relatable
 ```
 
-## 16. Mon 11 Jan, 19:00: dinner-forever
+## 7. Fri 1 Jan, 19:00: how-regret-works
+
+- Video: `out/high-contrast/how-regret-works.mp4`
+- Cover: `out/high-contrast/how-regret-works-cover.png`
+
+```text
+how regret works.
+
+he kept his options open.
+
+#animation #regret #overthinking #surrealhumor #relatable
+```
+
+## 8. Sat 2 Jan, 19:00: how-growing-up-works
+
+- Video: `out/high-contrast/how-growing-up-works.mp4`
+- Cover: `out/high-contrast/how-growing-up-works-cover.png`
+
+```text
+how growing up works.
+
+anyway what do you want for dinner.
+
+#animation #adulting #growingup #surrealhumor #relatable
+```
+
+## 9. Sun 3 Jan, 19:00: afraid-of-being-late
+
+- Video: `out/high-contrast/afraid-of-being-late.mp4`
+- Cover: `out/high-contrast/afraid-of-being-late-cover.png`
+
+```text
+we invented clocks to organise our lives. then organised our lives around clocks.
+
+set an alarm to watch this again.
+
+#alarmclock #modernlife #history #animation #relatable
+```
+
+## 10. Mon 4 Jan, 19:00: how-meetings-work
+
+- Video: `out/high-contrast/how-meetings-work.mp4`
+- Cover: `out/high-contrast/how-meetings-work-cover.png`
+
+```text
+how meetings work.
+
+kevin has been dead since the second agenda item.
+
+#animation #meetings #officehumor #corporatehumor #surrealhumor
+```
+
+## 11. Tue 5 Jan, 19:00: imaginary-arguments
+
+- Video: `out/high-contrast/imaginary-arguments.mp4`
+- Cover: `out/high-contrast/imaginary-arguments-cover.png`
+
+```text
+your brain has won 47 arguments today.
+
+court is back in session tonight at 2am.
+
+#overthinking #psychology #surrealhumor #animation #relatable
+```
+
+## 12. Wed 6 Jan, 19:00: too-many-pizzas
+
+- Video: `out/high-contrast/too-many-pizzas.mp4`
+- Cover: `out/high-contrast/too-many-pizzas-cover.png`
+
+```text
+you wanted more options.
+
+now you can't choose a pizza.
+
+#pizza #decisionfatigue #psychology #animation #relatable
+```
+
+## 13. Thu 7 Jan, 19:00: how-confidence-works
+
+- Video: `out/high-contrast/how-confidence-works.mp4`
+- Cover: `out/high-contrast/how-confidence-works-cover.png`
+
+```text
+how confidence works.
+
+they're all busy.
+
+#animation #confidence #socialanxiety #surrealhumor #relatable
+```
+
+## 14. Fri 8 Jan, 19:00: how-saving-money-works
+
+- Video: `out/high-contrast/how-saving-money-works.mp4`
+- Cover: `out/high-contrast/how-saving-money-works-cover.png`
+
+```text
+how saving money works.
+
+the pig is doing great.
+
+#animation #savingmoney #moneyhumor #adulting #surrealhumor
+```
+
+## 15. Sat 9 Jan, 19:00: dinner-forever
 
 - Video: `out/high-contrast/dinner-forever.mp4`
 - Cover: `out/high-contrast/dinner-forever-cover.png`
@@ -241,7 +215,20 @@ so what do you want to eat.
 #adulting #dinner #growingup #animation #relatable
 ```
 
-## 17. Tue 12 Jan, 19:00: how-productivity-works
+## 16. Sun 10 Jan, 19:00: how-advice-works
+
+- Video: `out/high-contrast/how-advice-works.mp4`
+- Cover: `out/high-contrast/how-advice-works-cover.png`
+
+```text
+how advice works.
+
+mine is different. it's a whole thing.
+
+#animation #advice #overthinking #surrealhumor #relatable
+```
+
+## 17. Mon 11 Jan, 19:00: how-productivity-works
 
 - Video: `out/high-contrast/how-productivity-works.mp4`
 - Cover: `out/high-contrast/how-productivity-works-cover.png`
@@ -254,7 +241,7 @@ the notebook was essential.
 #animation #productivity #procrastination #surrealhumor #relatable
 ```
 
-## 18. Wed 13 Jan, 19:00: never-forget
+## 18. Tue 12 Jan, 19:00: never-forget
 
 - Video: `out/high-contrast/never-forget.mp4`
 - Cover: `out/high-contrast/never-forget-cover.png`
@@ -267,7 +254,7 @@ you'd find your keys. you'd also find 2014.
 #memory #whatif #psychology #animation #thoughtexperiment
 ```
 
-## 19. Thu 14 Jan, 19:00: how-overthinking-an-argument-works
+## 19. Wed 13 Jan, 19:00: how-overthinking-an-argument-works
 
 - Video: `out/high-contrast/how-overthinking-an-argument-works.mp4`
 - Cover: `out/high-contrast/how-overthinking-an-argument-works-cover.png`
@@ -280,7 +267,7 @@ undefeated in the shower.
 #animation #overthinking #showerthoughts #surrealhumor #relatable
 ```
 
-## 20. Fri 15 Jan, 19:00: nobody-noticed
+## 20. Thu 14 Jan, 19:00: nobody-noticed
 
 - Video: `out/high-contrast/nobody-noticed.mp4`
 - Cover: `out/high-contrast/nobody-noticed-cover.png`
@@ -303,18 +290,18 @@ Fill in 7 days after each post. For the 5 Jan check, use what you have so far.
 | how-sleep-works | | | | | |
 | holy-water-vending | | | | | |
 | how-one-more-scroll-works | | | | | |
+| sunk-cost-movie | | | | | |
 | forgotten-subscription | | | | | |
 | how-regret-works | | | | | |
 | how-growing-up-works | | | | | |
 | afraid-of-being-late | | | | | |
 | how-meetings-work | | | | | |
 | imaginary-arguments | | | | | |
-| how-saving-money-works | | | | | |
 | too-many-pizzas | | | | | |
 | how-confidence-works | | | | | |
-| sunk-cost-movie | | | | | |
-| how-advice-works | | | | | |
+| how-saving-money-works | | | | | |
 | dinner-forever | | | | | |
+| how-advice-works | | | | | |
 | how-productivity-works | | | | | |
 | never-forget | | | | | |
 | how-overthinking-an-argument-works | | | | | |
