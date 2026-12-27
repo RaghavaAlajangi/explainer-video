@@ -45,7 +45,7 @@ function heading({ lines: [first, last] = [], text }, age) {
  * Run a 9:16 loop. draw(t) must accept slightly negative t: the final page wipe
  * reveals draw(t - duration), so idle motion has to use whole cycles per loop.
  */
-export function reel({ id, title, duration, says, events, draw, coverAt, coverSay = says[0] }) {
+export function reel({ id, title, duration, says, events, draw, coverAt, coverSay = says[0], narration = null }) {
   const cover = new URLSearchParams(window.location.search).get("cover") === "1";
   const captions = says.map(({ start, end, lines, text }) => ({ start, end, text: (text?.replaceAll("*", "").replaceAll("/", " ") ?? lines.join(" ")).trim() }));
   const stage = new ExplainerStage({
@@ -54,6 +54,7 @@ export function reel({ id, title, duration, says, events, draw, coverAt, coverSa
     events: [...events, { t: duration-0.5, sfx: "paper_flip", gain: 0.9 }].sort((a, b) => a.t - b.t)
   });
   stage.meta.bgm = "none";
+  window.NARRATION = narration; // read by make.mjs
   bind(stage.ctx);
   c = stage.ctx;
 

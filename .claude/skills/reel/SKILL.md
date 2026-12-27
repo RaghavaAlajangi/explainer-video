@@ -1,6 +1,6 @@
 ---
 name: reel
-description: Turn a story script or idea into a finished Instagram reel in this repo's house format (high-contrast white and red stickman on near-black, hand-lettered captions, sound effects only, 9:16, seamless loop). Use whenever the user gives a story script, idea or topic and wants a reel or video, unless they ask for a different style.
+description: Turn a story script or idea into a finished Instagram reel in this repo's house format (high-contrast white and red stickman on near-black, small centred scenes, captions that appear word by word, sound effects only, 9:16, seamless loop). `/reel voice` adds the user's ElevenLabs voiceover. Use whenever the user gives a story script, idea or topic and wants a reel or video, or wants a voice on one, unless they ask for a different style.
 ---
 
 # Reel
@@ -11,62 +11,74 @@ Input: a story script, or a file of several. Output for each one:
 - `out/<id>-cover.png`
 - `reels/<id>/ig.txt`, caption and hashtags only, ready to paste
 
+**Silent is the default**: sound effects only, no voice, one round, straight to the finished video.
+Don't offer or prepare a voiceover. Voice is a switch: only when the user types `/reel voice ...`
+or asks for a voice in words, follow "Voice switch" below as well. It applies to that request only.
+
 This format is already agreed. Don't brainstorm, propose styles, or use the
 explainer-video workflow. If the user gives only a topic, write the script
 yourself and carry on. Ask only if the script can't be understood.
 
 ## Fixed format
 
-- 1080x1920, 30 fps, about 25 to 35 seconds, 9 to 12 scenes of 2 to 4.6 seconds.
+- 1080x1920, 30 fps, about 25 to 35 seconds, 7 to 12 scenes.
+- Small and centred: the scene fills the middle, captions sit just above it, the lower third stays empty.
+- Sound effects only. No music, and no voice unless switched on. It must make sense on mute.
 - Near-black background, white ink, glowing red accent (the page is called redink.logic), grey for background
   things. Pink only for strain (tired eyes, flushed face). In code the page is `slate`.
 - `gold` is a highlight for what shines: light, money, prizes, the thing being chosen. One or two
   moments a reel, never in captions, never more of it than red.
 - Text on a red-filled or gold-filled shape is `dark`, never white.
-- Sound effects only. No music, no voice. It must make sense on mute.
 - The last frame wipes into the first, so it loops.
 - Deadpan. The drawing carries the joke; the caption stays plain.
 
 ## 1. Script to scenes
 
-- Scene 1 is the hook: readable at once, 3 to 3.8 seconds.
+- Scene 1 is the hook: it must land in the first 3 seconds.
 - One idea per scene. Escalate, then turn. The final scene is the punchline,
-  with one small extra visual joke, and gets 3.2 to 4.6 seconds.
-- Keep the user's wording. Shorten only what can't be read in time, and tell them what changed.
-- Captions: capitals, `/` for a line break, a leading `*` for the red line.
-  Aim for 20 characters a line; 4 lines at most.
-- Lettering has A-Z, 0-9 and `. , ' " ? & …` only. No `!`, `:`, `-` or `$`: a missing glyph crashes the page.
+  with one small extra visual joke.
+- `say` is the caption, written as normal sentences that also sound right read aloud, so a voice can be added later.
+  `*red words*` marks the red part, `|` starts a new caption in the same scene.
+  Up to about 12 words a caption: three lines at most, longer throws an error.
+- 50 to 70 words make 25 to 35 seconds. Short sentences: the pauses carry the deadpan.
+- Keep the user's wording. Shorten only what runs too long, and tell them what changed.
+- Lettering has A-Z, 0-9 and `. , ' " ? ! : - & $ % …`. Anything else is dropped from the caption.
 - Facts: don't overclaim. Prefer "described" to "invented the first", and follow any accuracy notes in the script.
 - Look at the existing `reels/` folders. If a new one is close to an old one, stage it differently and say so.
 
 ## 2. Write the scenes
 
-Read `reels/story.js` and `reels/reel.js` for the props and `man()` options, and
-`reels/sunk-cost-movie/index.html` as the quality bar. Reuse props before drawing new ones.
+Read `reels/narrate.js`, `reels/story.js` and `reels/reel.js` for the props and `man()` options, and
+`reels/why-we-keep-boxes/index.html` as the quality bar. Reuse props before drawing new ones.
 Pick a short kebab-case id, then:
 
 ```bash
 python reels/page.py <id> "<Title>" <<'E'
-import { story, man, floorLine, ease, hits } from "/reels/story.js";
+import { narrate, man, floorLine, ease } from "/reels/narrate.js";
 
-story({
+narrate({
   id: "<id>", title: "<Title>",
-  cover: { scene: 0, u: 2.4, text: "SHORT HOOK./*RED LINE." },
+  cover: { scene: 0, u: 2, text: "SHORT HOOK./*RED LINE." },
   scenes: [
-    { len: 3.4, text: "PLAIN LINE/*RED LINE.", sfx: [[0.5, "pop", 0.7]],
-      draw(u) { floorLine(); man(540, 1590, 1.2, { look: 0.6*ease(u, 0.4, 0.6) }); } }
+    { say: "You bought *a plant.*", sfx: [["plant.", "pop", 0.7]],
+      draw(u, { len, at }) { floorLine(); man(540, 1590, 1.2, { look: 0.6*ease(u, at("plant."), at("plant.")+0.2) }); } }
   ]
 });
 E
 ```
 
 - `u` is seconds into the scene. `cont: true` keeps the same set with no cut.
-- Captions sit above y 560. Keep art between y 620 and 1600; nothing may cross the caption.
+- The words set every scene's length, so never write one. `len` is that length, and `at("word")` is when
+  the word appears. Put each reveal and sound on its word, not on a fixed second. If a word comes
+  twice in a scene, `at` means the first.
+- Draw on the usual set: floor at y 1592, art between y 620 and 1600, x 0 to 1080. It is then shrunk to
+  the middle of the page, so off-screen means x below -270 or above 1350.
+- Dark rooms use `night()`. Never fill a page-sized rectangle, its edges would show.
 - Something must move in every scene. Vary the framing: close-up, crowd, dark room, object only.
 - Scene 1 must also draw correctly for slightly negative `u`: the closing wipe shows it early.
-- Draw only from `u`. Never use `Math.random()` or `Date.now()`.
-- Cover: `scene` is the scene's index, from 0. Pick the strongest frame, and keep it inside
-  y 240 to 1680, which survives the profile grid crop.
+- Draw only from `u`, `len` and `at`. Never use `Math.random()` or `Date.now()`.
+- Cover: `scene` is the scene's index, from 0. `u` is a second or a word from `say`. Pick the strongest frame.
+  `text` uses `/` for a line break and a leading `*` for the red line.
 - Sounds: paper_flip, marker, whoosh, pop, click, keystroke, riser, sub_drop, chime,
   radar_ping, data_tick, glitch, shutter, stamp. Put each one on a visible action.
 
@@ -79,11 +91,11 @@ joke instead of repeating it, then exactly 5 hashtags. Name the real concept if 
 
 ```bash
 node reels/make.mjs check <id...>    # quick stills
-node reels/make.mjs render <id...>   # about 2 minutes each, four at a time; run in the background
+node reels/make.mjs render <id...>   # about 1 to 2 minutes each, four at a time; run in the background
 ```
 
-After `check`, open `tmp/reels/sheet.png` and fix anything overlapping the caption, cut off,
-hidden or unclear. The loop must say "exact". Repeat until clean, then render.
+After `check`, open `tmp/reels/sheet.png` and fix anything cut off, hidden or unclear, or a caption
+touching the scene. The loop must say "exact". Repeat until clean, then render.
 The render runs the text layout check and fails if text overlaps or leaves the frame.
 Afterwards open each `tmp/reels/<id>-final.png`: motion between scenes can still cross a caption.
 
@@ -92,3 +104,18 @@ Afterwards open each `tmp/reels/<id>-final.png`: motion between scenes can still
 A table linking each video, cover and caption, then any wording you changed and any older reel it
 resembles. Say that you can't hear the audio. If `reels/posting-plan.md` exists, offer to add
 the reel to it. Don't commit unless asked.
+
+## Voice switch (`/reel voice <script, idea or existing id>`)
+
+Works on a new script or on any existing reel made with `narrate()`. The first 22 reels use the older
+`story()` and can't take a voice unless they are rewritten; say so if asked.
+
+1. Write and `check` the scenes as above (skip for an existing reel). Then run
+   `node reels/make.mjs script <id>`, give the user the text of `reels/<id>/voice.txt`, ask them to save
+   the ElevenLabs download as `reels/<id>/voice.mp3`, and stop. If that file is already there, go on.
+2. Run `check` and then `render` with `--voice`. Every word is timed to the recording on this computer,
+   so scenes may need adjusting to the real pace. If too little of the script is heard, the
+   recording and the script don't match. If `say` changes, the voice must be recorded again.
+
+`--voice` replaces `out/<id>.mp4`; running without it makes the silent version again.
+Never commit a recording without asking: the repo may be public.

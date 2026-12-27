@@ -1,8 +1,11 @@
 // node reels/make.mjs check  <id...>  stills of every scene + cover -> tmp/reels/sheet.png
 // node reels/make.mjs render <id...>  out/<id>.mp4 + out/<id>-cover.png, then measures them
+// node reels/make.mjs script <id...>  writes reels/<id>/voice.txt, the text to record
+// Reels have sound effects only. Add --voice to check or render to use the recording saved as
+// reels/<id>/voice.mp3 (or .wav, .m4a). Works for narrate() reels.
 // Add --to=<dir> to render somewhere other than out/.
 import { execFile } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { launchHeadlessBrowser } from "../core/render/browser.mjs";
@@ -14,11 +17,15 @@ const ffmpeg = (...args) => run("ffmpeg", ["-hide_banner", "-nostats", "-y", ...
 const at = (...parts) => path.join(REPO_ROOT, ...parts);
 const TMP = at("tmp", "reels");
 
-async function python() {
+async function python(...extra) {
   const dir = at("reels", ".venv"), bin = process.platform === "win32" ? path.join(dir, "Scripts", "python.exe") : path.join(dir, "bin", "python");
   if (!existsSync(bin)) await run(process.platform === "win32" ? "python" : "python3", ["-m", "venv", dir]);
   try { await run(bin, ["-c", "import numpy, scipy.signal, PIL"]); }
   catch { console.log("Installing audio tools (first run only)"); await run(bin, ["-m", "pip", "install", "-q", "numpy", "scipy", "pillow"]); }
+  for (const [module, name] of extra) await run(bin, ["-c", `import ${module}`]).catch(() => {
+    console.log(`Installing ${name} (first run only)`);
+    return run(bin, ["-m", "pip", "install", "-q", name]);
+  });
   return bin;
 }
 
@@ -40,6 +47,43 @@ async function open(browser, server, id, query = "") {
   return { page, errors };
 }
 
+const recording = id => ["mp3", "wav", "m4a"].map(x => at("reels", id, `voice.${x}`)).find(existsSync);
+
+async function narration(browser, server, id) {
+  const { page } = await open(browser, server, id);
+  const lines = await page.evaluate(() => window.NARRATION ?? null);
+  await page.close();
+  return lines;
+}
+
+/** words.json (made from the recording) switches the page to the voice's timing, so it only exists in voice mode. */
+async function timing(browser, server, id) {
+  if (!VOICE) { rmSync(at("reels", id, "words.json"), { force: true }); return; }
+  const lines = await narration(browser, server, id);
+  if (!lines) throw new Error("--voice only works for narrate() reels");
+  if (!recording(id)) throw new Error(`Save the recording as reels/${id}/voice.mp3 first`);
+  await align(id, lines);
+}
+
+/** Times every scripted word against the recording. Skipped when words.json is still current. */
+async function align(id, lines) {
+  const voice = recording(id), out = at("reels", id, "words.json"), text = lines.join(" ");
+  if (existsSync(out) && statSync(out).mtimeMs > statSync(voice).mtimeMs && JSON.parse(readFileSync(out, "utf8")).text === text) return;
+  const script = path.join(TMP, `${id}-script.txt`);
+  writeFileSync(script, text);
+  const { stdout } = await run(await python(["faster_whisper", "faster-whisper"]), ["reels/align.py", voice, script, out], { PYTHONUTF8: "1" });
+  console.log(`${id}: ${stdout.trim()}`);
+}
+
+async function script(ids, browser, server) {
+  await each(ids, async id => {
+    const lines = await narration(browser, server, id);
+    if (!lines) throw new Error("not a narrate() reel");
+    writeFileSync(at("reels", id, "voice.txt"), `${lines.join("\n\n")}\n`);
+    console.log(`reels/${id}/voice.txt (${lines.join(" ").split(/\s+/).length} words)`);
+  });
+}
+
 async function cover(browser, server, id, file) {
   const { page, errors } = await open(browser, server, id, "&cover=1");
   await page.evaluate(() => window.seekTo(0));
@@ -51,6 +95,7 @@ async function cover(browser, server, id, file) {
 async function check(ids, browser, server) {
   const rows = new Map();
   await each(ids, async id => {
+    await timing(browser, server, id);
     const file = n => path.join(TMP, `${id}-${String(n).padStart(2, "0")}.png`);
     await cover(browser, server, id, file(0));
     const { page, errors } = await open(browser, server, id);
@@ -85,9 +130,20 @@ async function render(ids, browser, server) {
   mkdirSync(at(OUT), { recursive: true });
   await each(ids, async id => {
     const mp4 = at(OUT, `${id}.mp4`);
+    await timing(browser, server, id);
     await run(process.execPath, ["core/build-film.mjs", `reels/${id}/index.html`, "--aspect", "9:16", "--bgm", "none", "--no-voice", "--out", `${OUT}/${id}.mp4`], { EXPLAINER_PYTHON });
     await cover(browser, server, id, path.join(TMP, `${id}-cover.png`));
     copyFileSync(path.join(TMP, `${id}-cover.png`), at(OUT, `${id}-cover.png`));
+    if (VOICE) {
+      // Effects sit under the voice and dip while it speaks.
+      const mixed = at(OUT, `${id}.tmp.mp4`);
+      await ffmpeg("-i", mp4, "-i", recording(id), "-filter_complex",
+        "[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-15:TP=-2,aresample=48000,apad,asplit[voice][key];" +
+        "[0:a]aresample=48000,volume=-9dB[fx];[fx][key]sidechaincompress=threshold=0.03:ratio=4:attack=10:release=250[low];" +
+        "[low][voice]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.8:level=false[out]",
+        "-map", "0:v", "-map", "[out]", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", mixed);
+      renameSync(mixed, mp4);
+    }
     let sound = await loudness(mp4);
     if (sound.peak > -0.5) {
       const fixed = at(OUT, `${id}.tmp.mp4`);
@@ -102,11 +158,11 @@ async function render(ids, browser, server) {
   });
 }
 
-const args = process.argv.slice(2), OUT = args.find(a => a.startsWith("--to="))?.slice(5) || "out";
-const [mode, ...ids] = args.filter(a => !a.startsWith("--to=")), job = { check, render }[mode];
+const args = process.argv.slice(2), OUT = args.find(a => a.startsWith("--to="))?.slice(5) || "out", VOICE = args.includes("--voice");
+const [mode, ...ids] = args.filter(a => !a.startsWith("--")), job = { check, render, script }[mode];
 const missing = ids.filter(id => !existsSync(at("reels", id, "index.html")));
 if (!job || !ids.length || missing.length) {
-  console.error(missing.length ? `No such reel: ${missing.join(", ")}` : "Usage: node reels/make.mjs check|render <id...>");
+  console.error(missing.length ? `No such reel: ${missing.join(", ")}` : "Usage: node reels/make.mjs script|check|render <id...> [--voice]");
   process.exit(1);
 }
 mkdirSync(TMP, { recursive: true });

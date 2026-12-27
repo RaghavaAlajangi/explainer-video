@@ -144,8 +144,16 @@ const letters = {
   r: [38, "M1 35 L2 99 Q0 37 36 36"],
   ".": [8, "M4 96 l1 2"],
   "…": [65, "M0 96 l1 1 M32 96 l1 2 M64 96 l1 1"],
+  "!": [8, "M4 0 L4 68 M4 96 l1 2"],
+  ":": [8, "M4 44 l1 2 M4 94 l1 2"],
+  "-": [34, "M0 54 L34 52"],
+  "$": [54, "M50 18 C31 -8 -10 10 8 38 C17 50 64 50 52 80 C45 100 17 104 0 86 M28 -10 L26 112"],
+  "%": [66, "M58 0 L8 100 M16 4 C-2 4 -2 38 16 38 C34 38 34 4 16 4 Z M50 62 C32 62 32 96 50 96 C68 96 68 62 50 62 Z"],
   " ": [22, ""]
 };
+/** Painted width of upper-case text at cap height h. */
+export const textWidth = (text, h) => ([...text].reduce((n, k) => n+letters[k][0]+29, -29)+16)*h/100;
+export const drawable = text => [...text].filter(k => letters[k]).join("");
 export function marker(st, text, cx, cy, limit, height, color, t) {
   const glyphs = [...text].map(k => letters[k]);
   const mixed = /[a-z]/.test(text), gap = mixed ? 23 : 29;

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why We Keep Boxes</title>
+</head>
+<body>
+<script type="module">
+import { narrate, man, floorLine, phone, label, range, bounce, during, pulse, ease, lerp, place, ink, oval, c, slate, white, red, gold, grey, sin, abs } from "/reels/narrate.js";
+
+/** Open cardboard box, (x, y) is the middle of its base. */
+function box(x, y, s, { color = white, open = 0, eyes = 0, angle = 0, tape = red } = {}) {
+  if (s <= 0.02) return;
+  place(x, y, s, angle, () => {
+    const w = 11/Math.sqrt(s);
+    if (open > 0) ink(`M-130 -170 L${-130-70*open} ${-170-60*open} M130 -170 L${130+70*open} ${-170-60*open}`, w, color);
+    ink("M-130 0 L-130 -170 L130 -170 L130 0 Z", w, color, slate);
+    if (open < 0.5) ink("M-24 -170 L-24 -112 L24 -112 L24 -170", w*0.7, tape);
+    if (eyes > 0) for (const k of [-1, 1]) oval(k*36, -62, 11, 19*eyes, 0, white, white);
+  });
+}
+const rays = (x, y, r, u, k) => { if (k > 0.02) range(11, i => { const a = Math.PI*(1+i/10), l = 26+14*sin(u*5+i); ink(`M${x+r*Math.cos(a)} ${y+r*sin(a)} L${x+(r+l*k)*Math.cos(a)} ${y+(r+l*k)*sin(a)}`, 9, gold); }); };
+const PILE = range(12, i => [345+(i%4)*190+(i/4|0)%2*40, 1592-(i/4|0)*127]);
+
+narrate({
+  id: "why-we-keep-boxes", title: "Why We Keep Boxes",
+  cover: { scene: 4, u: 2.2, text: "WHY DO WE KEEP/*EVERY BOX?" },
+  scenes: [
+    { say: "You bought a phone in 2019. | You still have *the box.*", sfx: [["phone", "pop", 0.7], ["box.", "stamp", 0.8]],
+      draw(u, { at }) {
+        floorLine();
+        const k = bounce(u, at("phone")), b = bounce(u, at("box."));
+        man(330, 1590, 1.35, { look: 0.7, wide: 0.4*b, blink: pulse(u, 0.6, 0.15), hands: [[-62, -165], [120, -290]] });
+        phone(520, 1150, 0.42*k+0.001, 0.08);
+        box(810, 1590, 1.25*b);
+      } },
+    { say: "It's a *good box.*", sfx: [["good", "chime", 0.8]],
+      draw(u, { at }) {
+        floorLine();
+        const k = ease(u, at("good"), at("good")+0.4);
+        rays(540, 1330, 360, u, k); box(540, 1590-14*pulse(u, at("good"), 0.4), 2.2);
+      } },
+    { say: "You might need it, if you *ever move.*", sfx: [["ever", "pop", 0.5]],
+      draw(u) {
+        floorLine();
+        man(540, 1590, 1.35, { look: -0.5+0.2*sin(u*2), up: 0.5, blink: pulse(u, 1.2, 0.15), hands: [[-90, -262], [90, -262]] });
+        box(540, 1370+6*sin(u*4), 0.95);
+      } },
+    { say: "You moved. *Twice.* | The box *came too.*", sfx: [["moved.", "whoosh", 0.6], ["Twice.", "whoosh", 0.7], ["box", "pop", 0.7]],
+      draw(u, { len }) {
+        floorLine(); const x = lerp(-420, 760, u/len), go = u*13;
+        for (const [hx, s] of [[250, 1], [860, 0.86]]) place(hx, 1590, s, 0, () => { ink("M-120 0 L-120 -230 L0 -340 L120 -230 L120 0 Z", 9, grey, slate); ink("M-30 0 L-30 -110 L30 -110 L30 0", 8, grey); });
+        man(x, 1590, 1.05, { walk: go, look: 0.7, worry: 0.3, hands: [[-60, -250], [130, -250]] });
+        box(x+140, 1360-8*abs(sin(go)), 0.8, { eyes: 1 });
+      } },
+    { say: "Now it lives with *the other boxes.*", sfx: range(12, i => [0.25+i*0.13, "stamp", 0.4, i%2 ? 0.2 : -0.2]),
+      draw(u) {
+        floorLine();
+        PILE.forEach(([x, y], i) => box(x, lerp(y-160, y, bounce(u, 0.2+i*0.13)), 0.72*Math.min(1, Math.max(0, (u-0.2-i*0.13)*9)), { color: i%3 ? white : grey, eyes: i === 5 ? 1 : 0 }));
+        man(130, 1590, 1.05, { look: 0.8, up: 0.5, wide: 0.6, worry: 0.6*ease(u, 1, 1.6), hands: [[-62, -165], [62, -165]] });
+      } },
+    { say: "One of them is full of *smaller boxes.*", sfx: [["full", "whoosh", 0.6], ["smaller", "pop", 0.7], ["boxes.", "pop", 0.7]],
+      draw(u, { at }) {
+        floorLine(); const k = ease(u, at("full"), at("full")+0.35);
+        range(7, i => { const a = -1.35+i*0.45, f = bounce(u, at("smaller")-0.2+i*0.07); box(540+430*sin(a)*f, 1290-400*Math.cos(a)*f, 0.34*Math.min(1, f), { angle: 0.4*sin(i*3+u*1.5), color: i%2 ? white : grey }); });
+        box(540, 1590, 1.9, { open: k });
+      } },
+    { say: "You don't own boxes. | The boxes *own a house.*", sfx: [["own", "sub_drop", 0.7], ["house.", "stamp", 0.9]],
+      // He is in the box now. The boxes have the sofa and the lamp.
+      draw(u, { at }) {
+        floorLine();
+        const h = ease(u, at("house.")-0.35, at("house.")+0.1);
+        if (h > 0) { c.save(); c.setLineDash([3400*h, 3400]); ink("M90 1592 L90 1010 L540 690 L990 1010 L990 1592", 13, red); c.restore(); }
+        c.save(); c.beginPath(); c.rect(0, 0, 1080, 1580); c.clip(); man(270, 1690, 0.95, { up: 0.3, look: 0.6, worry: 0.8, blink: pulse(u, 1.6, 0.16), hands: [] }); c.restore();
+        ink("M150 1590 L150 1400 L390 1400 L390 1590 Z", 12, white, slate); ink("M246 1400 L246 1450 L294 1450 L294 1400", 8, red);
+        ink("M540 1592 L540 1410 Q540 1370 580 1370 L880 1370 Q920 1370 920 1410 L920 1592 M540 1490 L920 1490", 12, white, slate);
+        box(650, 1488, 0.56, { eyes: 1-0.9*pulse(u, 2.1, 0.15) }); box(815, 1488, 0.62, { eyes: 1-0.9*pulse(u, 2.5, 0.15) });
+        const lamp = ease(u, at("house.")+0.2, at("house.")+0.3);
+        if (lamp > 0) ink("M650 1060 L810 1060 L900 1350 L560 1350 Z", 0, white, `rgba(255,200,30,${0.16*lamp})`);
+        ink("M730 850 L730 1000 M670 1060 L700 1000 L760 1000 L790 1060 Z", 9, lamp > 0.5 ? gold : grey, slate);
+      } }
+  ]
+});
+</script>
+</body>
+</html>
