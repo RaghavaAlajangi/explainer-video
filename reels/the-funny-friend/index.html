@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Funny Friend</title>
+</head>
+<body>
+<script type="module">
+import { story, man, night, range, ease, lerp, during, place, ink, oval, c, slate, white, red, pink, grey, sin, cos, abs, PI, TAU, max, min } from "/reels/narrate.js";
+
+// No words after the opening heading. Red is only for the balls: bright while anyone is watching, dark iron after.
+const X = 540, S = 1.1, GROUND = 1592, BAR = 1.2;
+const CUT = 17*BAR;                        // the last person is gone and the music stops here
+const floor = () => ink(`M-320 ${GROUND} L1400 ${GROUND}`, 8, grey);
+/** Points the camera at (x, y): k 0 is the normal framing, 1 is zoom z on the target. */
+function cam(x, y, z, k = 1) {
+  c.translate(540, 1040); c.scale(1+(z-1)*k, 1+(z-1)*k); c.translate(-lerp(540, x, k), -lerp(1040, y, k));
+}
+const fade = (k, draw) => { c.save(); c.globalAlpha *= max(0, min(1, k)); draw(); c.restore(); };
+
+/** man() with a big smile: grin 0..1 opens it, teeth clenches it, flush reddens the cheeks. */
+function person(x, y, size, pose, { grin = 0, teeth = false, flush = 0 } = {}) {
+  man(x, y, size, pose);
+  const bob = pose.walk == null ? 0 : -8*abs(cos(pose.walk));
+  place(x, y, size, pose.angle ?? 0, () => place(0, -395+bob, 98/270, pose.tilt ?? 0, () => {
+    c.translate((pose.look ?? 0)*62, -(pose.up ?? 0)*56);
+    if (flush > 0) fade(flush, () => { for (const s of [-1, 1]) ink(`M${s*150-26} 118 l16 -26 M${s*150} 118 l16 -26 M${s*150+26} 118 l16 -26`, 13, pink); });
+    if (grin <= 0.02) return;
+    oval(0, 166, 92, 46, 0, slate, slate);
+    const w = lerp(60, 122, grin), top = lerp(160, 112, grin), low = lerp(170, 236, grin);
+    ink(`M${-w} ${top} Q0 ${top+44*grin} ${w} ${top} Q${w*0.8} ${low} 0 ${low} Q${-w*0.8} ${low} ${-w} ${top} Z`, 17, white, teeth ? white : "#000000");
+    if (teeth) ink(`M${-w*0.86} ${lerp(top, low, 0.52)} Q0 ${lerp(top, low, 0.72)} ${w*0.86} ${lerp(top, low, 0.52)} ${[-0.5, 0, 0.5].map(k => `M${k*w} ${top+20*grin} L${k*w*0.9} ${low-10*grin}`).join(" ")}`, 9, slate);
+  }));
+}
+
+/** iron 0 is a light glowing ball, 1 a dark cannonball. */
+function ball(x, y, r, iron = 0) {
+  if (r < 2) return;
+  oval(x, y, r, r, 9, red, red);
+  if (iron > 0) fade(iron, () => { oval(x, y, r-3, r-3, 0, red, "#3A0B0C"); ink(`M${x-r*0.55} ${y-r*0.2} Q${x-r*0.45} ${y-r*0.58} ${x-r*0.05} ${y-r*0.62}`, 7, red); });
+}
+
+// ---- Juggling, in the juggler's own units. A ball's phase runs 0..2: 0..1 is left hand to right hand.
+const HALF = 0.9, HOLD = 0.7, HAND = -235;
+const mod = (a, n) => ((a%n)+n)%n;
+const phase = (t, off) => mod(t/HALF+HOLD+off, 2);
+function flight(p, high) {
+  const side = p < 1 ? -1 : 1, q = p%1;
+  if (q < HOLD) { const s = q/HOLD; return [side*lerp(110, -150, (1-cos(PI*s))/2), HAND-4*high*s*(1-s)]; }
+  const s = (q-HOLD)/(1-HOLD);
+  return [-side*lerp(150, 110, s), HAND+26*sin(PI*s)];
+}
+/** A hand holds its ball, or travels from the last throw to the next catch. */
+function hand(side, phases) {
+  const own = phases.map(p => mod(p-(side > 0 ? HOLD : 1+HOLD), 2)), hold = 1-HOLD;
+  const held = own.find(q => q < hold);
+  if (held !== undefined) { const s = held/hold; return [side*lerp(150, 110, s), HAND+26*sin(PI*s)+22]; }
+  const since = min(...own)-hold, next = 2-max(...own), k = since/(since+next);
+  return [side*lerp(110, 150, k), HAND+22-14*sin(PI*k)];
+}
+const FOURTH = 7.7, FIFTH = 10.7, FLIP = 12.3, FLIPS = 0.95;
+/** Phase offsets while the 4th and 5th balls join. in: 0..1, how far a new ball has joined. */
+function pattern(t) {
+  const a = ease(t, FOURTH, FOURTH+0.5), b = ease(t, FIFTH, FIFTH+0.5);
+  const list = [[0, 0, 0], [2/3, 0.5, 0.4], [4/3, 1.25, 1.2]].map(([p, q, r]) => ({ off: lerp(lerp(p, q, a), r, b), in: 1 }));
+  if (t > FOURTH) list.push({ off: lerp(1.75, 1.6, b), in: ease(t, FOURTH, FOURTH+0.35) });
+  if (t > FIFTH) list.push({ off: 0.8, in: ease(t, FIFTH, FIFTH+0.35) });
+  return list;
+}
+const three = () => range(3, i => ({ off: i*2/3, in: 1 }));
+function juggle(t, list, high) {
+  return {
+    balls: list.map(b => { const [x, y] = flight(phase(t, b.off), high); return { x: lerp(0, x, b.in), y: lerp(-170, y, b.in), r: 34*b.in }; }),
+    hands: [-1, 1].map(s => hand(s, list.filter(b => b.in > 0.9).map(b => phase(t, b.off))))
+  };
+}
+/** A sound for every catch between a and b (whole-reel seconds), relative to `from`. */
+function catches(a, b, from, list, name, gain) {
+  const out = [], turn = (t, i) => Math.floor(t/HALF+list(t)[i].off);
+  for (let t = a; t < b; t += 1/60) list(t).forEach((_, i) => {
+    if (list(t-1/60)[i] && turn(t, i) > turn(t-1/60, i)) out.push([t-from, name, gain, i%2 ? 0.3 : -0.3]);
+  });
+  return out;
+}
+
+// Legs as [knee, foot, knee, foot], from a hip at (0, -150).
+const STORK = [4, -75, 4, 0, 74, -118, 44, -44], STAND = [-18, -75, -30, 0, 18, -75, 30, 0], KNEEL = [-48, -76, -108, -74, 48, -76, 108, -74], BENT = [-58, -84, -40, 0, 58, -84, 40, 0];
+const mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+const legs = p => `M0 -150 L${p[0]} ${p[1]} L${p[2]} ${p[3]} M0 -150 L${p[4]} ${p[5]} L${p[6]} ${p[7]}`;
+
+const drop = (x, y, s = 1) => ink(`M${x} ${y-16*s} Q${x+13*s} ${y+4*s} ${x} ${y+8*s} Q${x-13*s} ${y+4*s} ${x} ${y-16*s} Z`, 4, white, white);
+const sweat = (x, y, r, u, n = 6, s = 1) => range(n, i => {
+  const k = mod(u*1.4+i*0.37, 1), d = i%2 ? 1 : -1;
+  fade(1-k, () => drop(x+d*(r+70*k*s), y-r*0.5+((i%3)*24-60*k+170*k*k)*s, s));
+});
+const heart = (x, y, s, a) => place(x, y, s, a, () => ink("M0 34 C-52 -4 -34 -40 -8 -26 L0 -16 L8 -26 C34 -40 52 -4 0 34 Z", 8, white, white));
+
+// ---- The show, up to CUT.
+const CROWD = [-100, 50, 205, 875, 1030, 1180], YAWNER = 4, PS = 0.74;
+const LEAVE = [16.6, 16.9, 17.3, 17.5, CUT-1.5, 16.9];
+function crowd(t) {
+  CROWD.forEach((home, i) => {
+    const side = home < X ? -1 : 1, gone = max(0, t-LEAVE[i]), go = ease(gone, 0, 0.25), x = home+side*gone*(i === YAWNER ? 246 : 270);
+    if (x < -330 || x > 1400) return;
+    const bye = ease(t, 15.4+i*0.07, 15.7+i*0.07), wild = ease(t, 8, 8.6), bored = i === YAWNER ? 1-ease(t, 8, 8.4) : 0;
+    const gape = i === YAWNER ? during(t, 4.05, 5.3, 0.35) : 0, beat = t*(9+2*wild)+i*1.3;
+    const g = 12+32*abs(sin(beat)), hop = (10+34*wild*(i%2 ? 1 : 0.6))*abs(sin(beat/2))*(1-bye)*(1-bored);
+    const clap = [[-g, -262], [g, -262]];
+    const wave = [[-60*side, -175], [side*(-146+26*sin(t*11+i)), -480]].sort((a, b) => a[0]-b[0]);
+    const still = [[-46, -170], lerp2([46, -170], [92, -318], gape)];
+    const hands = [0, 1].map(h => lerp2(lerp2(clap[h], still[h], bored), wave[h], bye));
+    const joy = 1-max(bored, 0);
+    person(x, GROUND-hop, PS, {
+      hands, look: lerp(-0.8*side, 0.8*side, go), up: 0.35*(1-go), walk: gone > 0 ? gone*10 : null,
+      blink: max(joy*(0.5+0.5*sin(t*2+i*2) > 0.45 ? 1 : 0)*(1-bye), gape, 0.45*bored), mouth: 1.6*gape, tilt: 0.08*sin(beat/2)*joy-0.16*gape
+    }, { grin: joy*(0.55+0.2*sin(beat)) });
+  });
+}
+const lerp2 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+
+function show(t) {
+  const panic = during(t, 5.6, 8.3, 0.2), list = pattern(t), high = 380+20*(list.length-3);
+  const { balls, hands } = juggle(t, list, high);
+  const f = max(0, min(1, (t-FLIP)/FLIPS)), air = sin(PI*f), spin = -TAU*ease(f, 0.08, 0.92), sway = 0.045*sin(t*2.6)*(1-air);
+  const eyes = 0.75*max(during(t, 5.75, 7.6, 0.12), ease(t, 18.9, 19.3));
+  // The flip turns around his middle, not his feet.
+  const cy = GROUND-S*(250+230*air), a = spin+sway, fx = X-sin(spin)*250*S, fy = cy+cos(spin)*250*S;
+  floor();
+  crowd(t);
+  person(X+(fx-X), fy, S, {
+    angle: a, legs: legs(mix(STORK, BENT, air)), hands: hands.map((h, i) => lerp2(h, [i ? 120 : -120, -390], min(1, air*3))),
+    look: eyes+0.12*sin(t*2.6)*(1-panic), up: 0.25*(1-panic), wide: 0.25+0.8*panic, worry: 0.9*panic
+  }, { grin: 1-0.25*panic+0.05*sin(t*8), teeth: true });
+  place(X, GROUND-340*air*S, S, sway, () => { for (const b of balls) ball(b.x, b.y, b.r); });
+  if (panic > 0) fade(panic, () => sweat(X, GROUND-395*S, 112, t));
+  const love = t-12.6;
+  if (love > 0 && t < 16.4) range(20, i => {
+    const k = (love-i*0.13)/1.7, home = CROWD[i%6], side = home < X ? 1 : -1;
+    if (k > 0 && k < 1) fade(sin(PI*min(1, k*1.05))*1.6, () => heart(home+side*(30+110*k+(i%4)*14)+16*sin(k*7+i), 1200-(430+(i*53)%160)*k, 0.55+(i%3)*0.18, 0.25*sin(k*6+i)));
+  });
+}
+
+// ---- Alone. v counts from CUT.
+const STOP = 1.5, DOWN = 3.0, LIFT = 10.8, HEAVE = 12.8, R = 60;
+const SPOTS = [30, 185, 340, 745, 900];
+const FALL = (() => {
+  const from = juggle(CUT+STOP, pattern(CUT+STOP), 420).balls.map(b => ({ x: X+S*b.x, y: GROUND+S*b.y }));
+  const low = [...from].sort((a, b) => b.y-a.y);
+  return [...from].sort((a, b) => a.x-b.x).map((p, i) => ({ ...p, to: SPOTS[i], hit: STOP+0.34+0.19*low.indexOf(p) }));
+})();
+const HITS = FALL.map(b => b.hit).sort();
+const PICK = { 1: 0, 2: 2, 3: 1 };          // which fallen balls he lifts, and their place in the pile
+const PILE = [[-60, -150], [60, -150], [0, -244]];
+const STEP = 0.45, ENTER = 5.6;
+
+function crack(x, u) {
+  const k = ease(u, 0, 0.12)*(1.25+0.45*sin(x));
+  for (const s of [-1, 1]) ink(`M${x+s*16} ${GROUND+3} l${s*34*k} ${26*k} l${s*30*k} ${-8*k} l${s*44*k} ${30*k} M${x+s*50*k} ${GROUND+29*k} l${s*-10*k} ${32*k}`, 7, grey);
+  if (u < 0.6) for (const s of [-1, 1]) range(3, i => fade(1-u/0.6, () => {
+    const f = u*(1+i*0.4); ink(`M${x+s*(50+190*f)} ${GROUND-8-(260+60*i)*f+620*f*f} l12 -8 l8 14 Z`, 7, white, slate);
+  }));
+}
+
+function alone(v) {
+  const t = CUT+v;
+  night(0.6*ease(v, 0, 0.5));
+  const jolt = HITS.reduce((n, h) => n+(v > h ? Math.exp(-(v-h)*9) : 0), 0)+0.5*(v > DOWN+0.25 ? Math.exp(-(v-DOWN-0.25)*10) : 0);
+  c.save();
+  c.translate(9*jolt*sin(v*83), 20*jolt*cos(v*71));
+  cam(540, 1340, 1.55, during(v, 3.3, 6.7, 1.1));
+  floor();
+  for (const b of FALL) if (v > b.hit) crack(b.to, v-b.hit);
+
+  const drops = ease(v, STOP, STOP+0.25), knees = ease(v, DOWN, DOWN+0.28)*(1-ease(v, LIFT+0.9, HEAVE-0.25)), strain = during(v, LIFT, HEAVE+0.4, 0.3);
+  const again = ease(v, HEAVE, HEAVE+0.4), stork = ease(v, HEAVE+1.5, HEAVE+1.9), fake = ease(v, 10, 10.45), breath = during(v, 8.65, 9.9, 0.4);
+  const shake = knees*(1-breath)*(1-fake)+0.9*strain, x = X+3.4*shake*sin(v*53), y = GROUND+72*S*knees-7*breath*S;
+  const early = juggle(t, pattern(t), 420), late = juggle(t, three(), 370);
+  const seen = ease(v, 6.5, 6.8)*(1-ease(v, 8.4, 8.7)), show = ease(v, 10.5, 10.7);
+  const rest = i => lerp2([i ? 58 : -58, -172], [i ? 52 : -52, -112], knees);
+  const reach = during(v, LIFT, LIFT+0.65, 0.25), carry = ease(v, LIFT+0.45, LIFT+0.7);
+  const hands = [0, 1].map(i => {
+    let h = lerp2(early.hands[i], rest(i), drops);
+    h = lerp2(h, [i ? 122 : -122, -105], reach);
+    h = lerp2(h, [i ? 88 : -88, -108], carry);
+    return lerp2(h, late.hands[i], again);
+  });
+  let pose = mix(mix(STORK, STAND, drops), KNEEL, knees);
+  pose = mix(pose, BENT, 0.75*strain*(1-knees));
+  pose = mix(pose, STORK, stork).map((n, i) => i%4 === 0 ? n+5*(strain+0.5*again)*sin(v*47+i) : n);
+  const hollow = ease(v, 0.7, 1.4), sad = hollow*(1-fake), sway = 0.05*sin(v*2.6)*stork;
+  person(x, y, S, {
+    legs: legs(pose), hands, angle: sway, tilt: 0.1*knees*(1-seen)*(1-fake), worry: max(sad, 0.85*strain, 0.45*again), wide: 0.25-0.35*sad+0.3*fake,
+    look: 0.75*(1-ease(v, 0.5, 0.9))+0.8*seen+0.7*show*(1-0.6*strain), up: lerp(0.25, -0.75*(1-seen), hollow)*(1-fake), blink: max(0.55*knees*(1-seen)*(1-fake), breath)
+  }, { grin: max(1-hollow, fake*(0.86+0.05*sin(v*31)*(1+strain))), teeth: true, flush: max(strain, 0.6*again) });
+  if (strain+again > 0) fade(strain+0.6*again, () => sweat(x, y-395*S, 112, v));
+
+  FALL.forEach((b, i) => {
+    const g = max(0, min(1, (v-STOP)/(b.hit-STOP))), n = PICK[i];
+    if (v < STOP) return;
+    let bx = lerp(b.x, b.to, g), by = lerp(b.y, GROUND-R+18, g*g), r = lerp(34*S, R, g);
+    if (n !== undefined && v > LIFT) {
+      const k = ease(v, LIFT+0.15+0.12*n, LIFT+0.65+0.12*n), [px, py] = lerp2(PILE[n], [late.balls[n].x, late.balls[n].y], again);
+      const cx = x+S*(px*cos(sway)-py*sin(sway)), cy = y+S*(px*sin(sway)+py*cos(sway));
+      bx = lerp(bx, cx, k); by = lerp(by, cy, k)-60*sin(PI*k); r = lerp(R, 50, again);
+    }
+    ball(bx, by, r, ease(g, 0.6, 1));
+  });
+  if (v < STOP) place(X, GROUND, S, 0, () => { for (const b of early.balls) ball(b.x, b.y, b.r); });
+
+  if (breath > 0) range(3, i => { const k = (v-9.15)/1-i*0.12; if (k > 0 && k < 1) fade(1-k, () => oval(X+130+120*k, GROUND-325+30*k-i*18, 14+24*k, 11+18*k, 7, grey)); });
+
+  const fxEnd = ENTER+5*STEP, fx = 1080+max(0, fxEnd-v)*190, better = ease(v, HEAVE+1.2, HEAVE+1.8), joy = 14+26*abs(sin(v*8));
+  if (v > ENTER-0.5) person(fx, GROUND, 0.95, {
+    walk: v < fxEnd ? (v-ENTER)*PI/STEP : null, look: -0.6, up: lerp(-0.7, 0.2, better), tilt: lerp(-0.16, 0, better), worry: 1-better, blink: 0.4*(1-better),
+    hands: [lerp2([-40, -150], [-joy, -245], better), lerp2([40, -150], [joy, -245], better)]
+  }, { grin: 0.45*better });
+  c.restore();
+}
+
+const TUNE = "abcd", END = CUT+16.2;
+const music = (from, to) => range(Math.round((to-from)/BAR), i => [i*BAR, `oompah_${TUNE[i%4]}`, 0.55]);
+story({
+  id: "the-funny-friend", title: "The Funny Friend", small: true,
+  cover: { scene: 10, u: 2.75, text: "THE FUNNY/FRIEND" },
+  scenes: [
+    // Already juggling. The whole tune is placed here; it stops on CUT.
+    { len: 3.9, text: "THE FUNNY/FRIEND", sfx: [...music(0, CUT), [0, "applause", 0.6], [0.3, "laugh", 0.7, -0.4], [2, "laugh", 0.6, 0.4], [1.9, "applause", 0.5], ...catches(0.02, 3.9, 0, pattern, "plink", 0.3)],
+      draw(u, t) { show(t); } },
+    // One yawn.
+    { len: 1.7, sfx: [[0.15, "yawn", 1.1, 0.2]],
+      draw(u, t) { cam(1030, 1300, 2.3); show(t); } },
+    // Panic.
+    { len: 1.6, sfx: [[0.15, "squeak", 1], [0.3, "riser", 0.6]],
+      draw(u, t) { cam(X, 1150, 2.4+0.25*ease(u, 0.1, 0.35)+0.1*u); show(t); } },
+    { len: 3.0, sfx: [[FOURTH-7.2, "pop", 1], [0.8, "applause", 0.7], [0.9, "laugh", 0.7, 0.4], ...catches(8, 10.2, 7.2, pattern, "plink", 0.3)],
+      draw(u, t) { show(t); } },
+    { len: 4.8, cont: true, sfx: [[FIFTH-10.2, "pop", 1], [FLIP-10.2, "whoosh", 1], [FLIP+FLIPS-10.2, "stamp", 0.5], [2.5, "cheer", 1.1], [3, "applause", 0.9], ...range(5, i => [2.6+i*0.3, "pop", 0.35, i%2 ? 0.5 : -0.5]), ...catches(13.3, 15, 10.2, pattern, "plink", 0.25)],
+      draw(u, t) { show(t); } },
+    // Everyone goes home happy.
+    { len: 5.4, cont: true, sfx: [[0.3, "cheer", 0.45], [0.6, "laugh", 0.4, 0.5], ...range(11, i => [1.7+i*0.32, "click", 0.4, i%2 ? 0.7 : -0.7]), ...catches(15, CUT, 15, pattern, "plink", 0.25)],
+      draw(u, t) { show(t); } },
+    // Silence, then the real weight.
+    { len: 5.4, cont: true, sfx: [...catches(CUT, CUT+STOP, CUT, pattern, "plink", 0.22), ...HITS.map((h, i) => [h, "iron_thud", i ? 1.1 : 1.4, [0, -0.5, 0.5, -0.3, 0.3][i]]), [DOWN+0.25, "tom", 1]],
+      draw(u) { alone(u); } },
+    // Someone sadder arrives.
+    { len: 3.0, cont: true, sfx: range(5, i => [ENTER-5.4+(i+0.5)*STEP, "step", 0.12+0.04*i, 0.8-0.1*i]),
+      draw(u) { alone(5.4+u); } },
+    { len: 2.4, cont: true, sfx: [[0.75, "exhale", 0.4], [1.65, "squeak", 0.5]],
+      draw(u) { alone(8.4+u); } },
+    { len: 2.0, cont: true, sfx: [[0.1, "creak", 1], [0.9, "creak", 1.1, 0.2]],
+      draw(u) { alone(LIFT+u); } },
+    // The tune starts over and runs into the loop.
+    { len: 3.4, cont: true, sfx: [[0, "whoosh", 0.6], ...catches(CUT+HEAVE+0.3, END-0.1, CUT+HEAVE, three, "clang", 0.45), [1, "oompah_c", 0.5], [2.2, "oompah_d", 0.55]],
+      draw(u) { alone(HEAVE+u); } }
+  ]
+});
+</script>
+</body>
+</html>

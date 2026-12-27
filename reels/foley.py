@@ -161,7 +161,82 @@ def squeak(rng):
     return (np.sin(phase)+0.35*np.sin(2*phase))*np.sin(np.pi*t/t[-1])**0.7*0.26
 
 
+def oompah(bar):
+    """One 1.2 s bar of a circus tune. Nothing rings past the bar, so the music can stop dead."""
+    root, fifth, third, tune = (
+        (0, 7, 4, (4, 3, 4, 7, 0, None, 4, None)), (5, 12, 9, (9, 8, 9, 12, 5, None, 9, None)),
+        (7, 14, 11, (11, 9, 7, 5, 2, None, 5, None)), (0, 7, 4, (4, 7, 4, 2, 0, None, 0, None)))[bar]
+    out = np.zeros(int(1.2*SR))
+
+    def note(at, semitone, octave, seconds, gain, harmonics):
+        t, freq = axis(seconds), 261.63*2**(octave+semitone/12)
+        tone = sum(np.sin(TAU*freq*k*t)*g for k, g in harmonics)*np.exp(-t*2.5/seconds)*swell(t, 0.006, 0.02)*gain
+        a = int(at*SR)
+        out[a:a+len(t)] += tone[:len(out)-a]
+
+    for at, semitone in ((0, root), (0.6, fifth-12)):
+        note(at, semitone, -1, 0.26, 0.5, ((1, 1), (2, 0.6), (3, 0.35), (4, 0.15)))
+    for at in (0.3, 0.9):
+        for semitone in (root, third, fifth):
+            note(at, semitone, 0, 0.13, 0.13, ((1, 1), (2, 0.4), (3, 0.2)))
+    for i, semitone in enumerate(tune):
+        if semitone is not None:
+            note(i*0.15, semitone, 1, 0.14 if i < 4 else 0.27, 0.3, ((1, 1), (2, 0.5), (3, 0.12)))
+    return out*0.6
+
+
+def applause(rng):
+    t = axis(2.6)
+    out = np.zeros(len(t))
+    for _ in range(95):
+        a, n = int(rng.uniform(0, 2.4)*SR), int(0.05*SR)
+        s = t[:n]
+        out[a:a+n] += noise(s, rng.uniform(700, 1300), rng.uniform(2400, 4500), rng)*np.exp(-s*110)*rng.uniform(0.3, 1)
+    return out*swell(t, 0.15, 0.6)*0.6
+
+
+def laugh(rng):
+    t = axis(1.7)
+    out = np.zeros(len(t))
+    for start, pitch in ((0, 185), (0.13, 270), (0.3, 150)):
+        for i in range(7):
+            s = axis(0.12)
+            ha = vowel(buzz(np.full(len(s), pitch*(1.12-0.04*i))))*0.5+noise(s, 700, 3500, rng)*0.2
+            a = int((start+i*0.18)*SR)
+            out[a:a+len(s)] += (ha*np.sin(np.pi*s/s[-1])*(1-i*0.09))[:len(out)-a]
+    return out*0.45
+
+
+def cheer(rng):
+    t = axis(2.4)
+    voices = sum(vowel(buzz(f*(1+0.18*np.sin(np.pi*t/t[-1])+0.01*np.sin(TAU*rng.uniform(4, 7)*t)), 14)) for f in rng.uniform(170, 420, 9))
+    whistle = np.sin(glide(1900+900*np.sin(np.pi*np.clip((t-0.4)/0.6, 0, 1))))*swell(np.clip(t-0.4, 0, 0.6), 0.05, 0.1)
+    return np.tanh(voices*0.13+noise(t, 600, 3200, rng)*0.4+whistle*0.1)*swell(t, 0.2, 1.1)*0.7
+
+
+def yawn(rng):
+    t = axis(1.35)
+    return (vowel(buzz(150+90*np.sin(np.pi*(t/t[-1])**0.6)))*0.5+noise(t, 400, 2200, rng)*0.2)*swell(t, 0.3, 0.6)
+
+
+def iron_thud(rng):
+    """A cannonball hitting a stone floor."""
+    t = axis(1.9)
+    boom = np.sin(glide(36+90*np.exp(-t*26)))*np.exp(-t*4)*1.5
+    iron = sum(np.sin(TAU*f*rng.uniform(0.98, 1.02)*t)*np.exp(-t*d)*g for f, d, g in
+               ((118, 3, 0.7), (187, 3.4, 0.55), (311, 4.2, 0.45), (523, 5.5, 0.35), (874, 8, 0.25), (1490, 13, 0.18)))
+    rubble = noise(t, 150, 2600, rng)*(np.exp(-t*45)*2+np.exp(-t*7)*0.22)
+    return np.tanh((boom+iron+rubble)*1.5)*swell(t, 0.001, 0.4)*0.95
+
+
+def step(rng):
+    t = axis(0.22)
+    return (np.sin(glide(70+60*np.exp(-t*50)))*np.exp(-t*26)+noise(t, 250, 1800, rng)*np.exp(-t*55)*0.7)*0.6
+
+
 SOUNDS = {
+    **{f"oompah_{k}": lambda rng, bar=i: oompah(bar) for i, k in enumerate("abcd")},
+    "applause": applause, "laugh": laugh, "cheer": cheer, "yawn": yawn, "iron_thud": iron_thud, "step": step,
     "birds": birds, "sip": sip, "ahh": ahh, "scratch": scratch, "slowmo": slowmo, "ringing": ringing, "crash": crash,
     "dun": lambda rng: stab(98.0, 0.75, rng), "dun_low": lambda rng: stab(69.3, 1.9, rng),
     "clang": clang, "tom": tom, "torch": torch, "plink": plink, "choir": choir, "creak": creak,
